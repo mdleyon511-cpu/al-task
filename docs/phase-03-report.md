@@ -1,0 +1,42 @@
+# Phase 03 report — Authentication & Account Onboarding (final audit revision v2)
+
+**Status: all code fixes (previous round + the final two) implemented and unit-tested; NOT verified against the real merged project and NOT production-ready.** The npm registry was blocked in this environment (policy denial, not circumvented) and the Phase 01 `src/` tree was never provided. `npm run lint`, `typecheck` and `build` have **never been run** on this code. Do not treat Phase 03 as integrated until you complete `docs/phase-03-integration.md` §5.
+
+## 0. The final two fixes (this ZIP)
+1. **CAPTCHA null-IP shared bucket.** `/api/captcha` used `captcha:${ip}` with `ip === null` when `TRUSTED_IP_HEADER` is unset, so every visitor on an instance shared one 30-per-10-minutes bucket. Now `limitCaptchaIssue()` applies the per-IP limit only for a trusted, valid IP; otherwise there is no per-IP limit and no shared key. No instance-wide ceiling was added (one client could exhaust it for everyone). All other flows were checked: they already skip IP keys when the IP is null (regression test across all five flows). Per-IP CAPTCHA limiting therefore **requires a trusted hosting-platform header** (documented); the limiter remains best-effort, per instance; Supabase Auth's own limits must stay enabled.
+2. **Integration script preflight.** Rewritten as Phase A (read-only plan including every conflict) and Phase B (apply only if zero blocking conflicts). With any conflict: exit 1, nothing copied, nothing edited, no `.bak`. Blocking: differing existing files, any middleware/other proxy location, existing non-Phase-03 `test` script, missing dependencies, unusable `package.json`/`tsconfig.json`. Without conflicts: copies new files only, skips identical ones, never overwrites, merges only the approved entries; idempotent; never opens `.env.local`; CRLF/BOM preserved; paths with spaces tested.
+
+## 1. Fixes from the previous round (unchanged in this ZIP)
+| # | Item | Result |
+|---|---|---|
+| 1 | Profile save bug | `key` remount removed. The Server Action returns `values` (display) and `saved` (baseline); after success they hold the normalised stored values; after an error the typed input is kept and `saved` is unchanged; completion % uses `saved`; `/account` and `/profile` are revalidated; refresh loads from the DB. |
+| 2 | Login enumeration | Wrong password, unknown email and unconfirmed email return the **identical** generic message. Resend-confirmation flow added (`/resend-confirmation`), neutral, 60 s per-address cooldown, rate-limited. Sign-up and forgot-password remain neutral. |
+| 3 | CAPTCHA store | Unexpired nonces are never evicted; a full store fails closed (`unavailable`); consumption on every attempt (wrong/malformed/empty answers included). **Still process-local — not globally strict one-use; a persistent shared store is required before multi-instance production.** No public DB-write endpoint added. |
+| 4 | Canonical URL | Production: only a valid https `NEXT_PUBLIC_SITE_URL` (URL parser; no credentials/path/query/fragment); headers never trusted; fail closed. Dev: configured URL or loopback host or `http://localhost:3000`. |
+| 5 | Verified-email guard | Profile pages and `saveProfileAction` use `getUser()` and require `email_confirmed_at`. RLS is unchanged (Phase 02) and remains the ownership boundary; it does not itself check email confirmation. |
+| 6 | Rate-limit trust | `X-Forwarded-For` not trusted. `TRUSTED_IP_HEADER` opt-in; otherwise IP limits are skipped and per-address limits apply. All limiters are best-effort, per instance, not distributed. Supabase Auth limits must remain enabled. |
+| 7 | UI review | CAPTCHA input resets with each new challenge; Cooldown no longer sets state during render; no nested forms. **Reviewed by reading the code, not run in a browser.** |
+| 8 | Integration | Prepared, **not verified** (Phase 01 unseen): `scripts/phase03-integrate.mjs` + `docs/phase-03-integration.md`. The ZIP no longer carries `package.json`, `tsconfig.json`, `.env.example`; the script merges them. |
+
+## 2. Test results (kept separate)
+**Unit tests** — `node --test` (Node 22.23.4, type-stripping, mock Supabase clients, no network): **83 / 83 passed**, 0 failed; the full suite was run 20 times in a row with no failure (the previous 65-test set had been run 60 times). New in the final two fixes: 6 CAPTCHA-limit tests (null / undefined / empty IP create no key; trusted-IP limit, Retry-After, per-visitor isolation, window expiry, key namespacing), 1 regression test that no flow creates a null/unknown limiter key, 11 integration-script tests (normal integration, identical files skipped, differing file → exit 1, middleware → exit 1, 8 blocking scenarios + a late-detected conflict write nothing, idempotent second apply, `.env.local` untouched — including as a directory that would break any file read — static check that the script never opens it, CRLF/BOM preservation, bad root → exit 2). Previously covered: identical login response for 4 failure kinds; resend confirmation; sign-up/login without a trusted IP; CAPTCHA store exhaustion, non-eviction, expired purge, replay, brute-force limit; 7 site-URL groups (valid/invalid production, header distrust, dev fallback, malformed hosts); profile verified-email guard; three profile **regression** tests (saved values after success, typed input after errors, baseline after DB failure, sanitising of the browser-supplied baseline).
+**Mutation checks executed:** re-introducing a distinct unconfirmed message → 1 test failed; evicting live nonces → 2 failed; using stale props after save → 2 failed. Final-two mutation checks: copying files during preflight → 2 integration tests failed; making the script read `.env.local` → the static check failed (the runtime test alone would not catch a swallowed read error). Originals restored; 83/83 afterwards.
+**Database pgTAP 1.3.5** (scratch PostgreSQL 16.15, stubbed Supabase auth — not Supabase): last run in the previous round, **502 / 502 passed**, 0 SQL errors. **Not re-run for this ZIP** because no database file changed in the final two fixes.
+**Static:** strict `tsc` on the 7 framework-free core modules (incl. the new `captcha-limit.ts`) — passed; `node --check` on the integration script and every test file — passed. `tsc` over all `src` files found no syntax errors; remaining diagnostics are caused by `react`/`next`/`@supabase` type packages being uninstallable here (so they are not evidence either way). Secret scan: nothing found; no `.env.local`.
+**Integration script** exercised only against throw-away simulated projects (by the 11 tests above); **never against your real project**.
+
+## 3. NOT executed
+`npm run lint`, `npm run typecheck`, `npm run build`; any browser/manual test (profile save UX, CAPTCHA reset, cooldown, password toggle); a React/UI-level test of the profile form (no React/DOM test tooling available — the regression is covered at the flow/action-state level only); Proxy and Server Actions inside Next 16.4.5 with `cacheComponents`; real Supabase email delivery, redirect enforcement, rate limits and `getClaims()`; `supabase test db`; merge against the real Phase 01 `src/`.
+
+## 4. Security notes
+Unchanged guarantees: no passwords stored/logged; publishable key only; `CAPTCHA_SECRET` server-only; profile writes via the user's session (RLS + column grants), no `service_role`; no role/admin/metadata at sign-up; open-redirect allow-list. New in this round: identical login errors; fail-closed CAPTCHA and site URL; `getUser()`-based verification gate; no trust in forwarded headers. Residual limits: per-instance limiter and CAPTCHA store; a victim's per-address login allowance can be exhausted by an attacker for a minute; response-time differences are not equalised.
+
+## 5. Manual steps for you
+See `docs/phase-03-integration.md` (apply script, resolve conflicts, set `CAPTCHA_SECRET` and — for production — `NEXT_PUBLIC_SITE_URL`, Dashboard URLs/templates, then lint/typecheck/build and the browser checklist).
+
+## 6. Remaining blockers
+1. lint/typecheck/build and browser checks outstanding (send me the output if anything fails).
+2. Phase 01 `src/` integration unverified (middleware/proxy, client duplication, theme).
+3. Shared CAPTCHA/rate-limit store needed before multi-instance production.
+4. No terms checkbox (no approved text); avatar upload deferred (Storage policies).
+5. Git: nothing committed, branched or pushed.
