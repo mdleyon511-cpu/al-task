@@ -52,11 +52,10 @@ async function AccountContent() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2" aria-label="Panels">
-        {["Worker panel", "Advertiser panel"].map((name) => (
-          <div key={name} className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
+        {[["Worker panel", "/worker"], ["Advertiser panel", "/advertiser"]].map(([name, href]) => (
+          <div key={name} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-base font-semibold text-slate-900">{name}</h2>
-            <p className="mt-1 text-sm text-slate-600">Coming in a later phase.</p>
-            <span className="mt-3 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">Upcoming</span>
+            <p className="mt-3 text-sm"><Link className={linkClass} href={href}>Open {name.toLowerCase()}</Link></p>
           </div>
         ))}
       </section>

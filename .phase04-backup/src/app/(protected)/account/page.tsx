@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { logoutAction } from "@/app/(auth)/actions";
+import { Avatar } from "@/components/auth/Avatar";
+import { linkClass } from "@/components/auth/ui";
+import { profileCompletion } from "@/lib/auth/core/validation";
+import { PROFILE_SELECT, requireVerifiedUser } from "@/lib/auth/session";
+
+export const metadata = { title: "Your account — AL Task" };
+
+export default function AccountPage() {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-10">
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true" />}>
+        <AccountContent />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AccountContent() {
+  const { supabase, user } = await requireVerifiedUser("/account");
+  const { data: profile } = await supabase.from("profiles").select(PROFILE_SELECT).eq("id", user.id).maybeSingle();
+  const progress = profileCompletion(profile);
+  const display = profile?.username ?? user.email ?? "Member";
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <Avatar name={display} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold text-slate-900">Welcome, {display}</h1>
+          <p className="truncate text-sm text-slate-600">{user.email}</p>
+        </div>
+        <form action={logoutAction}>
+          <button type="submit" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+            Sign out
+          </button>
+        </form>
+      </div>
+
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Status">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-700">Email</h2>
+          <p className="mt-1 text-base font-medium text-green-800">Verified</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-700">Profile completion</h2>
+          <p className="mt-1 text-base font-medium text-slate-900">{progress.percent}% ({progress.filled}/{progress.total} fields)</p>
+          <p className="mt-2 text-sm"><Link className={linkClass} href={progress.percent < 100 ? "/profile/setup" : "/profile"}>{progress.percent < 100 ? "Complete your profile" : "Edit your profile"}</Link></p>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Panels">
+        {["Worker panel", "Advertiser panel"].map((name) => (
+          <div key={name} className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
+            <h2 className="text-base font-semibold text-slate-900">{name}</h2>
+            <p className="mt-1 text-sm text-slate-600">Coming in a later phase.</p>
+            <span className="mt-3 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">Upcoming</span>
+          </div>
+        ))}
+      </section>
+      <p className="text-sm"><Link className={linkClass} href="/profile">Edit profile</Link></p>
+    </div>
+  );
+}

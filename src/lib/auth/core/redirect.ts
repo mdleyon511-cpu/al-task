@@ -4,6 +4,8 @@
 export const SAFE_REDIRECT_PREFIXES: readonly string[] = [
   "/account",
   "/profile",
+  "/worker",
+  "/advertiser",
 ];
 
 export const DEFAULT_AFTER_LOGIN = "/account";

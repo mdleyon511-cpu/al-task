@@ -1,0 +1,68 @@
+// Navigation model + mobile-menu state. Pure module.
+import { MODE_HOME, type Mode } from "./modes.ts";
+
+export type IconName = "home" | "search" | "wallet" | "withdraw" | "user" | "megaphone" | "plus";
+
+export type NavItem = {
+  id: string;
+  label: string;
+  /** null = feature belongs to a later phase: rendered disabled with a "Soon" badge, not linked. */
+  href: string | null;
+  icon: IconName;
+};
+
+export const NAV: Record<Mode, readonly NavItem[]> = {
+  worker: [
+    { id: "dashboard", label: "Dashboard", href: "/worker", icon: "home" },
+    { id: "find-tasks", label: "Find Tasks", href: null, icon: "search" },
+    { id: "withdraw", label: "Withdraw", href: null, icon: "withdraw" },
+    { id: "profile", label: "Profile", href: "/profile", icon: "user" },
+  ],
+  advertiser: [
+    { id: "overview", label: "Overview", href: "/advertiser", icon: "home" },
+    { id: "campaigns", label: "Campaigns", href: null, icon: "megaphone" },
+    { id: "add-funds", label: "Add Funds", href: null, icon: "plus" },
+    { id: "profile", label: "Profile", href: "/profile", icon: "user" },
+  ],
+};
+
+export function navFor(mode: Mode): readonly NavItem[] {
+  return NAV[mode];
+}
+
+/** Active when the path equals the item's href or is below it (the dashboard roots match exactly). */
+export function isActive(pathname: string, href: string | null): boolean {
+  if (!href) return false;
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (href === MODE_HOME.worker || href === MODE_HOME.advertiser) return clean === href;
+  return clean === href || clean.startsWith(href + "/");
+}
+
+/**
+ * Mobile menu state is "the pathname the menu was opened on" (or null).
+ * The menu is open only while the current path still equals it, so every
+ * navigation closes it without an effect that sets state.
+ */
+export type MenuState = string | null;
+export const isMenuOpen = (state: MenuState, pathname: string): boolean => state !== null && state === pathname;
+export const toggleMenu = (state: MenuState, pathname: string): MenuState => (isMenuOpen(state, pathname) ? null : pathname);
+export const closeMenu = (): MenuState => null;
+export const menuKeyHandler = (state: MenuState, pathname: string, key: string): MenuState =>
+  key === "Escape" && isMenuOpen(state, pathname) ? closeMenu() : state;
+
+/** Elements that can take keyboard focus inside the mobile dialog (disabled items are <span>/disabled buttons, so they are skipped). */
+export const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Focus trap for the open mobile menu. `active` = index of the focused element among the dialog's
+ * focusable elements (-1 = focus is outside the dialog). Returns the index that must receive focus
+ * instead of the browser's default Tab behaviour, or null when the default is fine (stays inside).
+ *   Tab on the last element  -> first;  Shift+Tab on the first -> last;  focus outside -> first/last.
+ */
+export function cycleFocus(active: number, count: number, shift: boolean): number | null {
+  if (count <= 0) return null;
+  if (active < 0 || active >= count) return shift ? count - 1 : 0;
+  if (!shift && active === count - 1) return 0;
+  if (shift && active === 0) return count - 1;
+  return null;
+}

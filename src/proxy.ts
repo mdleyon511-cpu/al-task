@@ -4,7 +4,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/auth/supabase-proxy";
 
-const PROTECTED = ["/account", "/profile"];
+const PROTECTED = ["/account", "/profile", "/worker", "/advertiser"];
 const AUTH_ONLY = ["/login", "/signup", "/forgot-password"];
 
 const matches = (path: string, bases: string[]) =>
