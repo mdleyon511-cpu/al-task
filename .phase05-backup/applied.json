@@ -1,0 +1,253 @@
+{
+  "phase": 5,
+  "created": [
+    {
+      "rel": "docs/phase-05-changelog.md",
+      "sha": "22c09cecb08de022abf920468ead85f20e7bbde66a3a24ff3586eb5b40dded8e"
+    },
+    {
+      "rel": "docs/phase-05-file-manifest.md",
+      "sha": "0b74d1008dfbcb7cb61fd2aa168248f68754331a368f194c0ac0c44fa6901690"
+    },
+    {
+      "rel": "docs/phase-05-integration.md",
+      "sha": "3fd5a4d40826ab2a2b831136a93b19108c156afe82417ff8fc3ea5ad8750b1c9"
+    },
+    {
+      "rel": "docs/phase-05-manual-checklist.md",
+      "sha": "829a65c23f0ad499439482b7d51256c817636946b0adc45a5c6d9182a3846a9c"
+    },
+    {
+      "rel": "docs/phase-05-network-rules.md",
+      "sha": "d2ecd5e87d58903f6a7ea8fff71ec11322fbf85c0dc7cf87980c793b0629ba59"
+    },
+    {
+      "rel": "docs/phase-05-plan.md",
+      "sha": "df9701efc9f85fc4f670690aac683653403f6bb50579fbfd1a7d770b4d287ff4"
+    },
+    {
+      "rel": "docs/phase-05-test-report.md",
+      "sha": "3c1afada4c9b4a5a281ce857971f50a329f7938615219e78892773726f5b74f8"
+    },
+    {
+      "rel": "public/logos/networks/README.md",
+      "sha": "60ec2bc6cb60d1d427bbfb4ab28155d5047a6389018f3f2398cbf644b98c8a4e"
+    },
+    {
+      "rel": "scripts/phase05-check-logos.mjs",
+      "sha": "fcd8c04db8a09dadf890027d56763b3db9db81997ffb70878ff12d12bc7fadf1"
+    },
+    {
+      "rel": "src/app/(dashboard)/worker/accounts/error.tsx",
+      "sha": "1e3cd2e3c9b5a2511c73278a68c114b6ccf52883175c9225130bba58a8229eb2"
+    },
+    {
+      "rel": "src/app/(dashboard)/worker/accounts/loading.tsx",
+      "sha": "374f28b0994cd93620a09e2863f08944b4861c97426b86744f93347ad19e995f"
+    },
+    {
+      "rel": "src/app/(dashboard)/worker/accounts/page.tsx",
+      "sha": "835a6c2ddccc2ae510db63cabe9fd560cb461e289621cc630760bbbc4261ed78"
+    },
+    {
+      "rel": "src/components/networks/AddAccountView.tsx",
+      "sha": "6957a135527e235799d39b90084614ad39afdb65530c2c9e589e11d664524322"
+    },
+    {
+      "rel": "src/components/networks/DetailsDialog.tsx",
+      "sha": "0da0cef00be1c015f7b2c2288c3f785423af116afaf6934acade8d7fd194881a"
+    },
+    {
+      "rel": "src/components/networks/LinkDialog.tsx",
+      "sha": "3b0ec8d7b1d2b4efe9e5b5c44276d31f4f089c7cecf264767cb3da7f0ecd3a9b"
+    },
+    {
+      "rel": "src/components/networks/Modal.tsx",
+      "sha": "cb944d19890427450cfd9c0c580da1ffead6e99f4fd2602ee80882a6b6430013"
+    },
+    {
+      "rel": "src/components/networks/NetworkLogo.tsx",
+      "sha": "b93c37ea55da639b922e6a4e6dc91094b70ea1669ac94b4a757bf9aa8e591de6"
+    },
+    {
+      "rel": "src/components/networks/StatusBadge.tsx",
+      "sha": "9c23fa08d84b16261bb388f96ad896798235c1f8395161545c11a7f51324bb33"
+    },
+    {
+      "rel": "src/components/networks/UnlinkDialog.tsx",
+      "sha": "fad09e0eca7402b0dde1b0220ccc123501cf0520caba90e09ef0818ed4ae22f7"
+    },
+    {
+      "rel": "src/lib/networks/actions.ts",
+      "sha": "7df4d59e87c2258fef62aa85d156e1e9c5405ced77ab7baaeb6adce44b59f65f"
+    },
+    {
+      "rel": "src/lib/networks/core/catalog.ts",
+      "sha": "c73759fa9046e4d1a03ade00bcadecd1cdc76afd94eaaa14ac35e55e023cfe61"
+    },
+    {
+      "rel": "src/lib/networks/core/data.ts",
+      "sha": "ff3ff08063cddfd0db502f0c56ce1fc8e6eefc7b6c3b26a11be9633e79edcf7b"
+    },
+    {
+      "rel": "src/lib/networks/core/flows.ts",
+      "sha": "1d8e0c0f489a270becd835cbbfafcdd8f3fd982cf8b33267b7e5e6e3e4eff813"
+    },
+    {
+      "rel": "src/lib/networks/core/model.ts",
+      "sha": "c3a3b9cab6a91befedb307a3f00dceb59b59d2160549a54b88b4f18cda5369b0"
+    },
+    {
+      "rel": "src/lib/networks/core/status.ts",
+      "sha": "b51e0d1c65023fe1b08414a3367d6b774cd2bb0507ddf94168b0deca79e28be1"
+    },
+    {
+      "rel": "src/lib/networks/core/validation.ts",
+      "sha": "ba64477b461597a300d59f60e59875b1ba968669c3dabe2f928ffaf28208a04c"
+    },
+    {
+      "rel": "supabase/migrations/20261117120000_phase05_network_account_management.sql",
+      "sha": "2b2ebe5450fdc672f3dfa8cfde607c0157001d0425d9781971848ca890628b51"
+    },
+    {
+      "rel": "supabase/proposed/20261117130000_PROPOSED_canonical_percent_decoding.rollback.sql",
+      "sha": "7d0bd0b0d66e3221c5bb4448e052aa0f50719992f9de2f7fbdbd72f6d4e01b9d"
+    },
+    {
+      "rel": "supabase/proposed/20261117130000_PROPOSED_canonical_percent_decoding.sql",
+      "sha": "c0dd1a01849ce24b4901657e63daa8c368d44cb5e6dc790a844b803f149c044c"
+    },
+    {
+      "rel": "supabase/proposed/tests/run-proposed-check.sh",
+      "sha": "d47e708fe4a0717ea749d1d62a44c76c102acb2fadc93dbafd4e01a14f170435"
+    },
+    {
+      "rel": "supabase/rollback/20261117120000_phase05_rollback.sql",
+      "sha": "6182d88b500a2b8ab3cfaef8293e95676d08d9a0ca59301b5e254090022b97af"
+    },
+    {
+      "rel": "supabase/tests/database/14_phase05_network_account_management.test.sql",
+      "sha": "ada937271b8e845effd61fa651003a37698bdeb47cea0843c9c71efa2793ea14"
+    },
+    {
+      "rel": "supabase/tests/database/15_phase05_verification_sync_and_privileges.test.sql",
+      "sha": "2ebcc3eb5390f6cff8c886775e15c8e57661e10db6594fbd3df0daa973939785"
+    },
+    {
+      "rel": "supabase/tests/database/16_phase05_audit_actor_retention.test.sql",
+      "sha": "980524f6d0cb1a3aa5d38295cf7cf7f6a0f76fbda8021756aadd306b612a2b25"
+    },
+    {
+      "rel": "supabase/tests/manual/phase05-concurrency.sh",
+      "sha": "84a787baebeaa304cc9a25d943aab2bf927b4385f6e92be0994697a2410e908a"
+    },
+    {
+      "rel": "supabase/tests/manual/phase05-constraints-precheck.sql",
+      "sha": "935316c4609e21f56a616c0a9b1e91a6585c0674edb69506eb03a7541d914175"
+    },
+    {
+      "rel": "supabase/tests/manual/phase05-privileges.sql",
+      "sha": "ff496f3339a715590122871a10c2537d702e59340619c5e6996a4e16d7cd12be"
+    },
+    {
+      "rel": "supabase/tests/manual/phase05-unicode-identity-limitation.test.sql",
+      "sha": "1a3ecce14f457a0fcb6ac0a97c07441491fb83432765ae634df3ae247a083c2f"
+    },
+    {
+      "rel": "tests/networks/browser/actions-stub.js",
+      "sha": "f9bdaaf49751386e3fbf3f9b880ea53647252e037af7c7fa75affc3b9bcb896f"
+    },
+    {
+      "rel": "tests/networks/browser/add-account.browser.test.mjs",
+      "sha": "3f4e4a57d9fc13b2cb60dd27ba37d807d95f0f6e367e14ecdc80a1d7648058f5"
+    },
+    {
+      "rel": "tests/networks/browser/harness.jsx",
+      "sha": "97c96279fd609bbad9fb27e3356227018c8f8530cb43bf40f666f235c1dd2ac0"
+    },
+    {
+      "rel": "tests/networks/catalog.test.mjs",
+      "sha": "c12d6f79b7c2a6ac3a2a923066cdf99cc155ba8ebff693bc0a46f75d83f3ebd4"
+    },
+    {
+      "rel": "tests/networks/contract.test.mjs",
+      "sha": "4fd5e14e43cfeb845535e57eb5c1b1c269b231c414ac642d2791f94c57665e78"
+    },
+    {
+      "rel": "tests/networks/data.test.mjs",
+      "sha": "00ba9852f2e9cdc228db75bb9e0285a2a4f07da45fe058cc836e860be4c9ab0a"
+    },
+    {
+      "rel": "tests/networks/db-parity.test.mjs",
+      "sha": "b4b88877ce56e6985743846e472262deeb37692dff76ba7207ccbe33d809427f"
+    },
+    {
+      "rel": "tests/networks/flows.test.mjs",
+      "sha": "0d42bc3d34a09788ac815e3c58fe19a02c93bb8722145832fdf7852f8f10970f"
+    },
+    {
+      "rel": "tests/networks/helpers.mjs",
+      "sha": "7c29b97c315268950aca42afa890afe5bb80d68b397651fa30ef8236d2191398"
+    },
+    {
+      "rel": "tests/networks/integrate-script.test.mjs",
+      "sha": "9a3db608b6b8619300f1d247e81333575740bb64a7872114435c1455071e2de9"
+    },
+    {
+      "rel": "tests/networks/loader.mjs",
+      "sha": "260903a3cd214a58e286f0c2ddfeb2647c4509f029fb103b837511f0dceb3c6f"
+    },
+    {
+      "rel": "tests/networks/network-rules.test.mjs",
+      "sha": "812473c417d868816af962f929d0732d86cd2bbc24aeaa51bab240be754d1a71"
+    },
+    {
+      "rel": "tests/networks/render.test.mjs",
+      "sha": "4df4bf1ce4dec27179596a6103821749b14ca6d796f82e128999ced87f493530"
+    },
+    {
+      "rel": "tests/networks/status-model.test.mjs",
+      "sha": "def2e5d9d92fa3e361d473f5618eca613b3c1b867db927622a9cd295981b4004"
+    },
+    {
+      "rel": "tests/networks/stubs/account-actions.mjs",
+      "sha": "49497a1e424cbbb1b012dfa6e3e78f1c1c3cedcb5251d517d5019a656702dcdb"
+    },
+    {
+      "rel": "tests/networks/stubs/actions.mjs",
+      "sha": "9d50b6fa7e4f8b065dd97079e7487b7825a59471930b7ed10f1659930dd70335"
+    },
+    {
+      "rel": "tests/networks/stubs/link.mjs",
+      "sha": "f8977cdbd5dcf1ccea963ae99c702dc9c2c97eb3a22caa42bc3dd55c8ab2e790"
+    },
+    {
+      "rel": "tests/networks/stubs/navigation.mjs",
+      "sha": "bfe21ea327264d7e1738ac0c5008a0fc0924b22787c5f339de13f6e3326a07fc"
+    },
+    {
+      "rel": "tests/networks/validation.test.mjs",
+      "sha": "82687171d06756a9c654535e943b2cfadf1f180b836e4095043f6c141ab44e08"
+    }
+  ],
+  "edited": [
+    {
+      "rel": "src/lib/dashboard/core/nav.ts",
+      "backupRel": "src/lib/dashboard/core/nav.ts",
+      "afterSha": "dbb394093862ba23ecff0ba50b248b34af00b0a043998b5c84e20a2a924dd2f7"
+    }
+  ],
+  "madeDirs": [
+    "//?/C:/al-task/.phase05-backup",
+    "//?/C:/al-task/public/logos/networks",
+    "//?/C:/al-task/src/app/(dashboard)/worker/accounts",
+    "//?/C:/al-task/src/components/networks",
+    "//?/C:/al-task/src/lib/networks",
+    "//?/C:/al-task/src/lib/networks/core",
+    "//?/C:/al-task/supabase/proposed",
+    "//?/C:/al-task/supabase/proposed/tests",
+    "//?/C:/al-task/supabase/rollback",
+    "//?/C:/al-task/tests/networks",
+    "//?/C:/al-task/tests/networks/stubs"
+  ]
+}

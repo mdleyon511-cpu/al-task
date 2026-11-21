@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/auth/captcha-limit.test.mjs tests/auth/captcha.test.mjs tests/auth/flows.test.mjs tests/auth/site-url.test.mjs tests/auth/validation-redirect.test.mjs tests/dashboard/*.test.mjs"
+    "test": "node --test tests/auth/captcha-limit.test.mjs tests/auth/captcha.test.mjs tests/auth/flows.test.mjs tests/auth/site-url.test.mjs tests/auth/validation-redirect.test.mjs tests/dashboard/*.test.mjs tests/networks/*.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

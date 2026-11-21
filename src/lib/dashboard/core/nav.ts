@@ -14,6 +14,7 @@ export type NavItem = {
 export const NAV: Record<Mode, readonly NavItem[]> = {
   worker: [
     { id: "dashboard", label: "Dashboard", href: "/worker", icon: "home" },
+    { id: "accounts", label: "Add Account", href: "/worker/accounts", icon: "plus" },
     { id: "find-tasks", label: "Find Tasks", href: null, icon: "search" },
     { id: "withdraw", label: "Withdraw", href: null, icon: "withdraw" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
