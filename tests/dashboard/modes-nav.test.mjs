@@ -55,9 +55,14 @@ test("switching is plain navigation between fixed home paths (no role value is s
 });
 
 // ---- 9. mobile navigation behaviour
-test("nav: Find Tasks and Withdraw exist and are disabled (later phases); active state", () => {
+test("nav: Find Tasks, My Tasks and Withdraw link to their Phase 06 pages; active state", () => {
   const w = navFor("worker");
-  for (const id of ["find-tasks", "withdraw"]) assert.equal(w.find((i) => i.id === id)?.href, null, id);
+  assert.equal(w.find((i) => i.id === "find-tasks")?.href, "/worker/tasks");
+  assert.equal(w.find((i) => i.id === "my-tasks")?.href, "/worker/my-tasks");
+  assert.equal(w.find((i) => i.id === "withdraw")?.href, "/worker/withdraw");
+  const a = navFor("advertiser");
+  assert.equal(a.find((i) => i.id === "campaigns")?.href, "/advertiser/campaigns");
+  assert.equal(a.find((i) => i.id === "add-funds")?.href, "/advertiser/add-funds");
   assert.equal(isActive("/worker", "/worker"), true);
   assert.equal(isActive("/worker/", "/worker"), true);
   assert.equal(isActive("/worker/x", "/worker"), false);       // dashboard root is exact

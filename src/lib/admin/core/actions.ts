@@ -1,0 +1,183 @@
+// Admin action registry + flow. Pure module, injected deps.
+// An action is looked up by id on the SERVER; the browser only sends the id, the row key and the field values. The permission is
+// checked here against permissions the server loaded from the database for the signed-in user, and again by the database function /
+// RLS policy the action calls. Unknown ids, unknown fields and unexpected columns are rejected (allow-lists, no dynamic SQL).
+import { fail, gate, isUuid, mapError, ok, GENERIC, SIGN_IN, type ActionState, type BaseDeps } from "../../common/core/flow.ts";
+
+export type FieldKind = "text" | "textarea" | "bool" | "int" | "decimal" | "select" | "uuid" | "json";
+export type Field = { name: string; label: string; kind: FieldKind; required?: boolean; max?: number; options?: readonly string[]; hint?: string };
+type V = Record<string, unknown>;
+
+export type ActionDef = {
+  id: string; label: string; permission: string; fields: readonly Field[];
+  /** "uuid" for ids, "key" for site_settings keys, "none" for actions without a row. */
+  row: "uuid" | "key" | "none";
+  confirm?: string; success: string;
+  call:
+    | { rpc: string; args: (v: V, row: string, requestId: string) => V }
+    | { update: { table: string; keyCol: string; patch: (v: V) => V } }
+    | { insert: { table: string; row: (v: V, userId: string) => V } };
+};
+
+const reason = (required = true): Field => ({ name: "reason", label: "Reason", kind: "textarea", required, max: 500 });
+const T = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+export const ACTIONS: readonly ActionDef[] = [
+  { id: "user-status", label: "Change user status", permission: "users.manage", row: "uuid", success: "User status updated.", confirm: "This changes what the user can do on AL Task.",
+    fields: [{ name: "status", label: "New status", kind: "select", required: true, options: ["active", "restricted", "suspended"] }, reason()],
+    call: { rpc: "admin_set_account_status", args: (v, id) => ({ p_user_id: id, p_status: v.status, p_reason: v.reason }) } },
+  { id: "verify-approve", label: "Approve account", permission: "verification.review", row: "uuid", success: "Account verified.",
+    fields: [
+      { name: "observed", label: "Identifier you saw on the profile", kind: "text", required: true, max: 200, hint: "Must match the linked account." },
+      { name: "photo", label: "The profile has a profile photo", kind: "bool" }, { name: "public", label: "The profile is public", kind: "bool" },
+      { name: "posts", label: "Public posts / items seen", kind: "int", required: true }, { name: "note", label: "Note", kind: "textarea", max: 500 }],
+    call: { rpc: "admin_decide_verification", args: (v, id) => ({ p_account_id: id, p_decision: "approve", p_note: T(v.note), p_photo_present: v.photo === true, p_profile_public: v.public === true, p_public_post_count: v.posts, p_observed_identifier: v.observed }) } },
+  { id: "verify-reject", label: "Reject account", permission: "verification.review", row: "uuid", success: "Account rejected.", confirm: "The worker's network slot is released.",
+    fields: [{ name: "note", label: "Reason shown in the history", kind: "textarea", required: true, max: 500 }],
+    call: { rpc: "admin_decide_verification", args: (v, id) => ({ p_account_id: id, p_decision: "reject", p_note: v.note, p_photo_present: null, p_profile_public: null, p_public_post_count: null, p_observed_identifier: null }) } },
+  { id: "network-toggle", label: "Enable / disable network", permission: "networks.manage", row: "uuid", success: "Network updated.", confirm: "Disabled networks disappear from new accounts and campaigns.",
+    fields: [{ name: "enabled", label: "Enabled", kind: "bool" }], call: { update: { table: "networks", keyCol: "id", patch: (v) => ({ is_enabled: v.enabled === true }) } } },
+  { id: "service-toggle", label: "Enable / disable service", permission: "services.manage", row: "uuid", success: "Service updated.",
+    fields: [{ name: "enabled", label: "Enabled", kind: "bool" }], call: { update: { table: "services", keyCol: "id", patch: (v) => ({ is_enabled: v.enabled === true }) } } },
+  { id: "service-prices", label: "Edit prices (per 1,000)", permission: "services.manage", row: "uuid", success: "Prices updated. Running campaigns keep their launch snapshot.", confirm: "New campaigns use the new prices. Existing campaigns are not changed.",
+    fields: [{ name: "worker", label: "Worker pool (USD)", kind: "decimal", required: true }, { name: "al", label: "AL Task revenue (USD)", kind: "decimal", required: true }],
+    // advertiser = worker + al is computed here with integer maths and re-checked by the services_price_split constraint
+    call: { update: { table: "services", keyCol: "id", patch: (v) => { const w = BigInt(String(v.worker_units)), a = BigInt(String(v.al_units)); const f = (x: bigint) => `${x / 10000n}.${(x % 10000n).toString().padStart(4, "0")}`; return { worker_reward_per_1000: f(w), platform_commission_per_1000: f(a), advertiser_price_per_1000: f(w + a) }; } } } },
+  { id: "service-instructions", label: "Edit worker instructions", permission: "services.manage", row: "uuid", success: "A new instruction revision was saved.",
+    fields: [{ name: "title", label: "Title", kind: "text", required: true, max: 120 }, { name: "instructions", label: "Instructions", kind: "textarea", required: true, max: 4000 }],
+    call: { rpc: "admin_save_instruction_template", args: (v, id) => ({ p_service_id: id, p_title: v.title, p_instructions: v.instructions }) } },
+  { id: "campaign-cancel", label: "Cancel campaign", permission: "campaigns.manage", row: "uuid", success: "Campaign cancelled. No refund is issued.", confirm: "Final. The advertiser is NOT refunded and in-progress workers are released.",
+    fields: [reason()], call: { rpc: "admin_cancel_campaign", args: (v, id) => ({ p_campaign_id: id, p_reason: v.reason }) } },
+  { id: "submission-approve", label: "Approve submission", permission: "task_reviews.review", row: "uuid", success: "Approved. The worker reward was credited once.",
+    fields: [], call: { rpc: "admin_review_queue_submission", args: (_v, id) => ({ p_submission_id: id, p_approve: true, p_reason: null }) } },
+  { id: "submission-reject", label: "Reject submission", permission: "task_reviews.review", row: "uuid", success: "Rejected. The slot is not returned to the campaign.", confirm: "A rejection never returns the slot.",
+    fields: [reason()], call: { rpc: "admin_review_queue_submission", args: (v, id) => ({ p_submission_id: id, p_approve: false, p_reason: v.reason }) } },
+  // Manual-review (Pro) submissions are in status "pending" and use the Phase 02 review function.
+  { id: "submission-manual-approve", label: "Approve Pro submission", permission: "task_reviews.review", row: "uuid", success: "Approved. The worker reward was credited once.",
+    fields: [], call: { rpc: "admin_review_submission", args: (_v, id) => ({ p_submission_id: id, p_approve: true, p_reason: null }) } },
+  { id: "submission-manual-reject", label: "Reject Pro submission", permission: "task_reviews.review", row: "uuid", success: "Rejected. The slot is not returned to the campaign.", confirm: "A rejection never returns the slot.",
+    fields: [reason()], call: { rpc: "admin_review_submission", args: (v, id) => ({ p_submission_id: id, p_approve: false, p_reason: v.reason }) } },
+  { id: "report-reviewed", label: "Mark report reviewed", permission: "task_reports.manage", row: "uuid", success: "Report marked as reviewed.",
+    fields: [{ name: "note", label: "Note", kind: "textarea", max: 500 }], call: { rpc: "admin_resolve_task_report", args: (v, id) => ({ p_report_id: id, p_status: "reviewed", p_note: T(v.note) }) } },
+  { id: "report-dismiss", label: "Dismiss report", permission: "task_reports.manage", row: "uuid", success: "Report dismissed.",
+    fields: [{ name: "note", label: "Note", kind: "textarea", max: 500 }], call: { rpc: "admin_resolve_task_report", args: (v, id) => ({ p_report_id: id, p_status: "dismissed", p_note: T(v.note) }) } },
+  { id: "pro-approve", label: "Approve Pro request", permission: "pro_campaigns.review", row: "uuid", success: "Approved. The advertiser was charged and the Pro campaign is live.", confirm: "The advertiser's wallet is charged now.",
+    fields: [], call: { rpc: "admin_review_pro_campaign_request", args: (_v, id) => ({ p_request_id: id, p_approve: true, p_reason: null }) } },
+  { id: "pro-reject", label: "Reject Pro request", permission: "pro_campaigns.review", row: "uuid", success: "Rejected. No money moved.",
+    fields: [reason()], call: { rpc: "admin_review_pro_campaign_request", args: (v, id) => ({ p_request_id: id, p_approve: false, p_reason: v.reason }) } },
+  { id: "deposit-approve", label: "Approve deposit", permission: "deposits.review", row: "uuid", success: "Deposit approved and credited once.", confirm: "Only approve after you verified this transaction hash and amount on the blockchain.",
+    fields: [], call: { rpc: "admin_review_deposit", args: (_v, id) => ({ p_request_id: id, p_approve: true, p_reason: null }) } },
+  { id: "deposit-reject", label: "Reject deposit", permission: "deposits.review", row: "uuid", success: "Deposit rejected.",
+    fields: [reason()], call: { rpc: "admin_review_deposit", args: (v, id) => ({ p_request_id: id, p_approve: false, p_reason: v.reason }) } },
+  { id: "method-edit", label: "Edit payment method", permission: "payment_methods.manage", row: "uuid", success: "Payment method updated.", confirm: "Double-check the address: funds sent to a wrong address cannot be recovered.",
+    fields: [{ name: "address", label: "Deposit address (leave empty to remove)", kind: "text", max: 120 }, { name: "enabled", label: "Deposits enabled", kind: "bool" }, { name: "wenabled", label: "Withdrawals enabled", kind: "bool" }],
+    call: { update: { table: "payment_methods", keyCol: "id", patch: (v) => ({ deposit_address: T(v.address), is_enabled: v.enabled === true, withdrawal_enabled: v.wenabled === true }) } } },
+  { id: "withdrawal-complete", label: "Mark withdrawal paid", permission: "withdrawals.process", row: "uuid", success: "Withdrawal marked as paid.", confirm: "Only after you sent the payment and have its transaction hash.",
+    fields: [{ name: "hash", label: "Transaction hash", kind: "text", required: true, max: 200 }], call: { rpc: "admin_complete_withdrawal", args: (v, id) => ({ p_request_id: id, p_tx_hash: v.hash }) } },
+  { id: "withdrawal-reject", label: "Reject withdrawal", permission: "withdrawals.process", row: "uuid", success: "Rejected. The amount minus the $1 penalty returned to the wallet.", confirm: "The user gets the amount back minus a $1 penalty.",
+    fields: [reason()], call: { rpc: "admin_reject_withdrawal", args: (v, id) => ({ p_request_id: id, p_reason: v.reason }) } },
+  { id: "wallet-adjust", label: "Adjust wallet", permission: "wallets.adjust", row: "uuid", success: "Wallet adjusted (ledger entry created).", confirm: "Creates a permanent ledger entry. Use a negative amount to deduct.",
+    fields: [{ name: "amount", label: "Amount in USD (negative to deduct)", kind: "decimal", required: true }, reason()],
+    call: { rpc: "admin_adjust_wallet", args: (v, id, req) => ({ p_user_id: id, p_amount: v.amount, p_reason: v.reason, p_idempotency_key: `admin-adjust:${req}` }) } },
+  { id: "announcement-create", label: "New announcement", permission: "announcements.manage", row: "none", success: "Announcement saved.",
+    fields: [{ name: "title", label: "Title", kind: "text", required: true, max: 120 }, { name: "body", label: "Message", kind: "textarea", required: true, max: 2000 }, { name: "audience", label: "Audience", kind: "select", required: true, options: ["all", "worker", "advertiser"] }, { name: "important", label: "Important", kind: "bool" }, { name: "published", label: "Publish now", kind: "bool" }],
+    call: { insert: { table: "announcements", row: (v, uid) => ({ title: v.title, body: v.body, audience: v.audience, is_important: v.important === true, is_published: v.published === true, published_at: v.published === true ? new Date().toISOString() : null, created_by: uid }) } } },
+  { id: "announcement-toggle", label: "Publish / unpublish", permission: "announcements.manage", row: "uuid", success: "Announcement updated.",
+    fields: [{ name: "published", label: "Published", kind: "bool" }], call: { update: { table: "announcements", keyCol: "id", patch: (v) => ({ is_published: v.published === true, published_at: v.published === true ? new Date().toISOString() : null }) } } },
+  { id: "guide-toggle", label: "Publish / unpublish", permission: "guides.manage", row: "uuid", success: "Guide updated.",
+    fields: [{ name: "published", label: "Published", kind: "bool" }], call: { update: { table: "guides", keyCol: "id", patch: (v) => ({ is_published: v.published === true, published_at: v.published === true ? new Date().toISOString() : null }) } } },
+  { id: "setting-edit", label: "Edit setting", permission: "settings.manage", row: "key", success: "Setting saved.",
+    fields: [{ name: "value", label: "Value (JSON)", kind: "json", required: true, max: 4000, hint: 'For example true, 5, or "text".' }], call: { update: { table: "site_settings", keyCol: "key", patch: (v) => ({ value: v.value }) } } },
+  { id: "admin-role-assign", label: "Assign Admin role", permission: "admin_security.manage", row: "none", success: "Role assigned.", confirm: "Gives this user Admin powers. Only assign roles you intend.",
+    fields: [{ name: "user", label: "User id", kind: "uuid", required: true }, { name: "role", label: "Role", kind: "select", required: true, options: ["moderator", "support_admin", "finance_admin", "super_admin"] }],
+    call: { rpc: "admin_assign_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role }) } },
+  { id: "admin-role-revoke", label: "Revoke Admin role", permission: "admin_security.manage", row: "none", success: "Role revoked.", confirm: "Removes this user's Admin powers.",
+    fields: [{ name: "user", label: "User id", kind: "uuid", required: true }, { name: "role", label: "Role", kind: "select", required: true, options: ["moderator", "support_admin", "finance_admin", "super_admin"] }],
+    call: { rpc: "admin_revoke_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role }) } },
+];
+export const actionById = (id: string): ActionDef | undefined => ACTIONS.find((a) => a.id === id);
+
+export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
+  not_authorised: "You do not have permission for this action.",
+  cannot_review_own_request: "You cannot review your own request.",
+  cannot_adjust_own_wallet: "You cannot adjust your own wallet.",
+  rejection_reason_required: "A reason is required.",
+  transaction_hash_required: "Enter the transaction hash.",
+  deposit_request_not_pending: "This deposit was already reviewed.",
+  withdrawal_request_not_pending: "This withdrawal was already processed.",
+  pro_request_not_pending: "This request was already reviewed.",
+  insufficient_balance: "The advertiser's balance is too low. The request stays pending.",
+  invalid_adjustment_amount: "Enter a valid non-zero amount.",
+  only_super_admin_can_manage_super_admin: "Only a Super Admin can manage Super Admin roles.",
+  admin_role_not_found: "This role does not exist.",
+  user_not_found: "This user was not found.",
+};
+
+function parseField(f: Field, raw: unknown): { ok: true; value: unknown } | { ok: false; error: string } {
+  const s = typeof raw === "string" ? raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : raw;
+  if (f.kind === "bool") return { ok: true, value: s === true || s === "on" || s === "true" || s === "1" };
+  if (s === undefined || s === null || s === "") return f.required ? { ok: false, error: `${f.label} is required.` } : { ok: true, value: null };
+  if (typeof s !== "string") return { ok: false, error: `${f.label} is not valid.` };
+  if (f.max && s.length > f.max) return { ok: false, error: `${f.label} is too long.` };
+  switch (f.kind) {
+    case "text": case "textarea": return { ok: true, value: s };
+    case "select": return f.options?.includes(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} is not valid.` };
+    case "uuid": return isUuid(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} must be a valid id.` };
+    case "int": return /^\d{1,7}$/.test(s) ? { ok: true, value: Number(s) } : { ok: false, error: `${f.label} must be a whole number.` };
+    case "decimal": return /^-?\d{1,8}(\.\d{1,4})?$/.test(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} must be a number (up to 4 decimals).` };
+    case "json": try { return { ok: true, value: JSON.parse(s) }; } catch { return { ok: false, error: `${f.label} must be valid JSON.` }; }
+  }
+}
+const toUnits4 = (s: string): bigint | null => { const m = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(s); return m ? BigInt(m[1]) * 10000n + BigInt((m[2] ?? "").padEnd(4, "0")) : null; };
+
+export interface AdminClient {
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
+  /** Must return the number of rows changed: RLS silently updates 0 rows when the policy denies it. */
+  update(table: string, keyCol: string, key: string, patch: Record<string, unknown>): PromiseLike<{ count: number; error: { message?: string; code?: string } | null }>;
+  insert(table: string, row: Record<string, unknown>): PromiseLike<{ error: { message?: string; code?: string } | null }>;
+}
+export type AdminDeps = Omit<BaseDeps, "client"> & { client: AdminClient; permissions: ReadonlySet<string> };
+
+const KEY_RE = /^[a-z0-9_.-]{1,80}$/;
+
+export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; rowId?: unknown; values?: Record<string, unknown>; requestId?: unknown }): Promise<ActionState> {
+  if (!d.user) return fail(SIGN_IN);
+  const def = typeof raw.actionId === "string" ? actionById(raw.actionId) : undefined;
+  if (!def) return fail("Unknown action.");
+  // Permission first: an Admin without it learns nothing and consumes no rate budget of the real actions.
+  if (!d.permissions.has(def.permission)) return fail("You do not have permission for this action.");
+  const b = gate(d, "admin-action", { max: 60, windowMs: 10 * 60_000 }); if (b) return b;
+  const rowId = def.row === "none" ? "" : typeof raw.rowId === "string" ? raw.rowId : "";
+  if (def.row === "uuid" && !isUuid(rowId)) return fail("This item was not found.");
+  if (def.row === "key" && !KEY_RE.test(rowId)) return fail("This item was not found.");
+  const values: V = {};
+  const errors: Record<string, string> = {};
+  for (const f of def.fields) {
+    const r = parseField(f, raw.values?.[f.name]);
+    if (r.ok) values[f.name] = r.value; else errors[f.name] = r.error;
+  }
+  if (def.id === "service-prices" && !Object.keys(errors).length) {
+    const w = toUnits4(String(values.worker)), a = toUnits4(String(values.al));
+    if (w === null || w <= 0n) errors.worker = "The worker pool must be greater than 0.";
+    else if (a === null) errors.al = "Enter the AL Task revenue (0 or more).";
+    else { values.worker_units = w.toString(); values.al_units = a.toString(); }
+  }
+  if (def.id === "wallet-adjust" && !Object.keys(errors).length && (/^-?0+(\.0+)?$/.test(String(values.amount)))) errors.amount = "Enter a non-zero amount.";
+  if (Object.keys(errors).length) return fail(Object.values(errors)[0], errors);
+  try {
+    const req = isUuid(raw.requestId) ? raw.requestId : (d.uuid ?? (() => crypto.randomUUID()))();
+    if ("rpc" in def.call) {
+      const r = await d.client.rpc(def.call.rpc, def.call.args(values, rowId, req));
+      if (r.error) return fail(mapError(r.error, ADMIN_ERRORS));
+    } else if ("update" in def.call) {
+      const u = def.call.update;
+      const r = await d.client.update(u.table, u.keyCol, rowId, u.patch(values));
+      if (r.error) return fail(mapError(r.error, ADMIN_ERRORS));
+      if (r.count !== 1) return fail("The change was not applied (not found, or you may not edit it).");
+    } else {
+      const r = await d.client.insert(def.call.insert.table, def.call.insert.row(values, d.user.id));
+      if (r.error) return fail(mapError(r.error, ADMIN_ERRORS));
+    }
+    return ok(def.success);
+  } catch (e) { d.onError?.(e); return fail(GENERIC); }
+}

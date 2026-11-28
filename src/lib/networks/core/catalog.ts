@@ -53,6 +53,8 @@ const BSKY_HANDLE = /^(?=.{3,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9
 /** Known GitHub application routes (curated, NOT an official list). These names cannot be user accounts. */
 export const GITHUB_RESERVED_ROUTES: readonly string[] = ["about", "account", "apps", "codespaces", "collections", "contact", "copilot", "customer-stories", "dashboard", "enterprise", "events", "explore", "features", "issues", "join", "login", "logout", "marketplace", "new", "notifications", "orgs", "organizations", "password_reset", "pricing", "pulls", "readme", "resources", "search", "security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars", "topics", "trending", "watching"];
 
+/** AT Protocol DID (did:plc, 24 base32 chars): the permanent identifier of a Bluesky account. */
+const BSKY_DID = /^did:plc:[a-z2-7]{24}$/;
 const L = (slug: string) => `/logos/networks/${slug}.svg`;
 const UNVERIFIED = (note: string): RuleSource => ({ status: "unverified", note });
 
@@ -108,7 +110,7 @@ export const NETWORKS: readonly NetworkDef[] = [
     rules: { status: "unverified", source: ["https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids"], note: "Spotify documents a user id only as 'the unique string identifying the user' (example: wizzler) and does not document the open.spotify.com/user/<id> link or any character/length rule, so the pattern is a permissive assumption." } },
   { slug: "facebook", name: "Facebook", aliases: ["fb"], hosts: ["facebook.com", "fb.com"], paths: [/^\/([A-Za-z0-9.]{1,50})$/],
     username: /^[A-Za-z0-9.]{1,50}$/, usernameHint: "The part after facebook.com/ (letters, numbers or dots)", usernamePlaceholder: "your.username", urlPlaceholder: "https://www.facebook.com/your.username", logo: L("facebook"),
-    rules: UNVERIFIED("Facebook's help pages disallow automated reading. profile.php?id=<number> links cannot be accepted: the database derives the account identity from the last path segment, which would be 'profile.php' for every such profile. Such users enter their username (or their numeric id as the username).") },
+    rules: UNVERIFIED("Facebook's help pages disallow automated reading. profile.php?id=<digits> links on facebook.com are accepted (Phase 06): the database keeps the id as the identity \"profile.php?id=<digits>\". A username and the numeric id of the SAME account are different identities for duplicate detection (known limit).") },
   { slug: "snapchat", name: "Snapchat", aliases: ["snap"], hosts: ["snapchat.com"], paths: [/^\/add\/([A-Za-z](?:[A-Za-z0-9._-]{1,13}[A-Za-z0-9]))$/],
     username: /^[A-Za-z](?:[A-Za-z0-9._-]{1,13}[A-Za-z0-9])$/, usernameHint: "3-15 characters, starts with a letter, ends with a letter or number; letters, numbers, - _ or .", usernamePlaceholder: "your_username", urlPlaceholder: "https://www.snapchat.com/add/your_username", logo: L("snapchat"),
     rules: { status: "verified", source: ["https://help.snapchat.com/hc/en-us/articles/7012349845140-How-do-I-change-my-Snapchat-username"], note: "3-15 characters; Latin letters, numbers and - _ . ; must start with a letter and end with a letter or number. The /add/<username> link format is the commonly shared one and is not covered by that article." } },
@@ -121,11 +123,11 @@ export const NETWORKS: readonly NetworkDef[] = [
   { slug: "vk", name: "VK", aliases: ["vkontakte"], hosts: ["vk.com", "vk.ru"], paths: [/^\/([A-Za-z0-9_.]{1,64})$/],
     username: /^[A-Za-z0-9_.]{1,64}$/, usernameHint: "Your page address: the part after vk.com/ (for example your short name or id123456)", usernamePlaceholder: "your_page", urlPlaceholder: "https://vk.com/your_page", logo: L("vk"),
     rules: UNVERIFIED("VK's help centre could not be read here. Accepts short names and id<number> pages.") },
-  { slug: "bluesky", name: "Bluesky", aliases: ["bsky"], hosts: ["bsky.app"], paths: [/^\/profile\/((?=.{3,253}$)(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z0-9-]{1,63})$/],
+  { slug: "bluesky", name: "Bluesky", aliases: ["bsky"], hosts: ["bsky.app"], paths: [/^\/profile\/((?=.{3,253}$)(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z0-9-]{1,63})$/, /^\/profile\/(did:plc:[a-z2-7]{24})$/],
     // AT Protocol handle syntax: DNS-like, >= 2 labels of 1-63 chars (letters, digits, hyphen; not starting/ending with a hyphen),
     // total <= 253, last label must not start with a digit.
-    username: BSKY_HANDLE, identityCheck: (id) => BSKY_HANDLE.test(id), usernameHint: "Your full handle, for example name.bsky.social", usernamePlaceholder: "name.bsky.social", urlPlaceholder: "https://bsky.app/profile/name.bsky.social", logo: L("bluesky"),
-    rules: { status: "verified", source: ["https://atproto.com/specs/handle"], note: "Handle syntax per the AT Protocol specification. Links of the form /profile/did:plc:... are not accepted (enter the handle instead); the bsky.app/profile/<handle> link format is the common one and is not defined by that specification." } },
+    username: new RegExp(`${BSKY_HANDLE.source}|${BSKY_DID.source}`), identityCheck: (id) => BSKY_HANDLE.test(id) || BSKY_DID.test(id), usernameHint: "Your full handle, for example name.bsky.social", usernamePlaceholder: "name.bsky.social", urlPlaceholder: "https://bsky.app/profile/name.bsky.social", logo: L("bluesky"),
+    rules: { status: "verified", source: ["https://atproto.com/specs/handle"], note: "Handle syntax per the AT Protocol specification. did:plc: identifiers (Phase 06) are accepted in links and as the username; the bsky.app/profile/<handle> link format is the common one and is not defined by that specification." } },
   { slug: "max", name: "MAX", aliases: [], hosts: ["max.ru"], paths: [/^\/([A-Za-z0-9._-]{1,64})$/],
     username: /^[A-Za-z0-9._-]{1,64}$/, usernameHint: "Your MAX username or the part after max.ru/", usernamePlaceholder: "your_username", urlPlaceholder: "https://max.ru/your_username", logo: L("max"),
     rules: UNVERIFIED("No official MAX documentation on usernames or public profile links could be read here. Everything about this rule is an assumption; keep manual verification.") },

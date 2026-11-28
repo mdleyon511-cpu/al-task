@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AccountNotice, DisabledAction, PageSkeleton, SoonBadge, WalletCard } from "@/components/dashboard/parts";
+import { AccountNotice, ActionLink, PageSkeleton, SoonBadge, WalletCard } from "@/components/dashboard/parts";
 import { requireMode } from "@/lib/dashboard/access";
 import { loadAdvertiserOverview } from "@/lib/dashboard/core/data";
 import { welcomeName } from "@/lib/dashboard/core/format";
@@ -27,7 +27,7 @@ async function AdvertiserOverview() {
       </header>
       <AccountNotice profile={d.profile} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <WalletCard wallet={d.wallet} actions={<DisabledAction label="Add Funds" />} />
+        <WalletCard wallet={d.wallet} actions={<><ActionLink href="/advertiser/add-funds" label="Add Funds" /><ActionLink href="/advertiser/campaigns/new" label="New campaign" /></>} />
         {[["Campaigns", "Create and manage your campaigns."], ["Reports", "Results and spending for your campaigns."]].map(([t, s]) => (
           <section key={t} className="rounded-2xl border border-dashed border-slate-300 bg-white p-5" aria-label={t}>
             <h2 className="text-base font-semibold text-slate-900">{t}</h2>

@@ -15,14 +15,16 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
   worker: [
     { id: "dashboard", label: "Dashboard", href: "/worker", icon: "home" },
     { id: "accounts", label: "Add Account", href: "/worker/accounts", icon: "plus" },
-    { id: "find-tasks", label: "Find Tasks", href: null, icon: "search" },
-    { id: "withdraw", label: "Withdraw", href: null, icon: "withdraw" },
+    { id: "find-tasks", label: "Find Tasks", href: "/worker/tasks", icon: "search" },
+    { id: "my-tasks", label: "My Tasks", href: "/worker/my-tasks", icon: "home" },
+    { id: "withdraw", label: "Withdraw", href: "/worker/withdraw", icon: "withdraw" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
   advertiser: [
     { id: "overview", label: "Overview", href: "/advertiser", icon: "home" },
-    { id: "campaigns", label: "Campaigns", href: null, icon: "megaphone" },
-    { id: "add-funds", label: "Add Funds", href: null, icon: "plus" },
+    { id: "campaigns", label: "Campaigns", href: "/advertiser/campaigns", icon: "megaphone" },
+    { id: "pro", label: "Pro Campaigns", href: "/advertiser/pro", icon: "megaphone" },
+    { id: "add-funds", label: "Add Funds", href: "/advertiser/add-funds", icon: "plus" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
 };

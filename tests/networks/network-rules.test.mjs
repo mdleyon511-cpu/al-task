@@ -99,10 +99,24 @@ test("N13 the existing look-alike / scheme protections still hold for every netw
     noUrl(n.slug, "javascript:alert(1)"); noUrl(n.slug, "data:text/html,x");
   }
 });
-test("N14 Facebook profile.php?id= links are refused with a clear message (the database cannot derive an identity from them)", () => {
-  const r = run("facebook", { url: "https://www.facebook.com/profile.php?id=100012345678901" });
-  assert.equal(r.ok, false); assert.match(r.errors.url, /profile\.php/);
+test("N14 Facebook profile.php?id=<digits> links are accepted on facebook.com (Phase 06); malformed ones are refused", () => {
+  okUrl("facebook", "https://www.facebook.com/profile.php?id=100012345678901");
+  okUrl("facebook", "https://m.facebook.com/profile.php?id=100012345678901&ref=x");
+  for (const bad of ["https://www.facebook.com/profile.php", "https://www.facebook.com/profile.php?id=abc", "https://www.facebook.com/profile.php?id=12", "https://www.facebook.com/profile.php?id=123456&id=654321", "https://fb.com/profile.php?id=100012345678901", "https://www.facebook.com/profile.php?name=x"]) noUrl("facebook", bad);
+  assert.equal(run("facebook", { url: "https://www.facebook.com/profile.php?id=100012345678901" }).ok, true);
   okUrl("facebook", "https://www.facebook.com/some.name"); okUrl("facebook", "https://m.facebook.com/some.name"); okUrl("facebook", "https://fb.com/some.name");
+});
+test("N14b Bluesky did:plc: identifiers are accepted in links and as username; look-alikes are refused", () => {
+  const did = "did:plc:abcdefghijklmnopqrstuvwx";
+  okUrl("bluesky", `https://bsky.app/profile/${did}`); okUser("bluesky", did);
+  okUrl("bluesky", "https://bsky.app/profile/name.bsky.social");
+  for (const bad of ["did:plc:short", "did:plc:ABCDEFGHIJKLMNOPQRSTUVWX", "did:web:example.com", "did:plc:abcdefghijklmnopqrstuvwx1"]) { noUser("bluesky", bad); noUrl("bluesky", `https://bsky.app/profile/${bad}`); }
+});
+test("N14c YouTube: Unicode handles and percent-encoded links give the same identity; malformed escapes are refused", () => {
+  const u = run("youtube", { username: "عربي" }); assert.equal(u.ok, true);
+  okUrl("youtube", "https://www.youtube.com/@%D8%B9%D8%B1%D8%A8%D9%8A");
+  assert.equal(run("youtube", { username: "عربي", url: "https://www.youtube.com/@%D8%B9%D8%B1%D8%A8%D9%8A" }).ok, true);
+  noUrl("youtube", "https://www.youtube.com/@%ZZ"); noUrl("youtube", "https://www.youtube.com/@%2F");
 });
 test("N15 every network has exactly one catalog entry per slug in the approved order, and Discord has no link", () => {
   assert.deepEqual(NETWORKS.map((n) => n.slug), ["instagram", "youtube", "threads", "x-twitter", "linkedin", "github", "tiktok", "telegram", "reddit", "soundcloud", "discord", "quora", "spotify", "facebook", "snapchat", "pinterest", "likee", "vk", "bluesky", "max"]);

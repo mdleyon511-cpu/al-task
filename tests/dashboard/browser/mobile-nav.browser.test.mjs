@@ -87,11 +87,11 @@ test("browser: if focus is outside the open dialog, Tab pulls it back in", { ski
   await page.close();
 });
 
-test("browser: disabled 'Soon' items (Find Tasks, Withdraw) are never reachable by Tab", { skip }, async () => {
+test("browser: Find Tasks and Withdraw are real links and reachable by Tab", { skip }, async () => {
   await fresh(); await open();
   const names = new Set();
   for (let i = 0; i < 20; i++) { await page.keyboard.press("Tab"); names.add(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "")); }
-  assert.ok(![...names].some((t) => /Find Tasks|Withdraw/.test(t)), [...names].join("|"));
+  assert.ok([...names].some((t) => /Find Tasks/.test(t)) && [...names].some((t) => /Withdraw/.test(t)), [...names].join("|"));
   assert.ok([...names].some((t) => /Dashboard/.test(t)) && [...names].some((t) => /Profile/.test(t)));
   await page.close();
 });

@@ -1,0 +1,56 @@
+"use client";
+
+import { useActionState, useId } from "react";
+import { adminAction } from "@/lib/admin/actions";
+import { IDLE, type ActionState } from "@/lib/common/core/flow";
+import { FieldError, Message, SubmitButton, fieldErrors, inputCls } from "./ui";
+
+export type FieldDto = { name: string; label: string; kind: string; required?: boolean; max?: number; options?: readonly string[]; hint?: string };
+export type ActionDto = { id: string; label: string; tone?: "primary" | "danger"; confirm?: string; fields: FieldDto[] };
+
+/** Renders one registry action. It only sends the action id, the row key and the declared fields; the server decides everything else. */
+export function AdminActionForm({ action: a, rowId, requestId }: { action: ActionDto; rowId: string; requestId: string }) {
+  const uid = useId();
+  const [state, run] = useActionState<ActionState<unknown>, FormData>(adminAction, IDLE);
+  const fe = fieldErrors(state);
+  return (
+    <details className="rounded-lg border border-slate-200 bg-white">
+      <summary className={`cursor-pointer select-none rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${a.tone === "danger" ? "text-red-800" : "text-indigo-800"}`}>{a.label}</summary>
+      <form action={run} className="space-y-2 border-t border-slate-100 p-3">
+        <input type="hidden" name="actionId" value={a.id} />
+        <input type="hidden" name="rowId" value={rowId} />
+        <input type="hidden" name="requestId" value={requestId} />
+        <Message state={state} />
+        {a.fields.map((f) => {
+          const id = `${uid}-${f.name}`;
+          return (
+            <div key={f.name}>
+              {f.kind === "bool" ? (
+                <label className="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" name={f.name} value="true" className="h-4 w-4" />{f.label}</label>
+              ) : (
+                <>
+                  <label htmlFor={id} className="text-xs font-medium text-slate-800">{f.label}{f.required ? " *" : ""}</label>
+                  {f.kind === "select" ? (
+                    <select id={id} name={f.name} required={f.required} className={inputCls} defaultValue="">
+                      <option value="" disabled>Choose…</option>{f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : f.kind === "textarea" || f.kind === "json" ? (
+                    <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} className={inputCls} />
+                  ) : (
+                    <input id={id} name={f.name} required={f.required} maxLength={f.max} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} className={inputCls} />
+                  )}
+                </>
+              )}
+              {f.hint ? <p className="text-xs text-slate-600">{f.hint}</p> : null}
+              <FieldError id={`${id}-e`} text={fe[f.name]} />
+            </div>
+          );
+        })}
+        {a.confirm ? (
+          <label className="flex items-start gap-2 text-xs text-slate-800"><input type="checkbox" required className="mt-0.5 h-4 w-4" /><span>{a.confirm} I confirm.</span></label>
+        ) : null}
+        <SubmitButton tone={a.tone === "danger" ? "danger" : "primary"} pending="Working…">{a.label}</SubmitButton>
+      </form>
+    </details>
+  );
+}

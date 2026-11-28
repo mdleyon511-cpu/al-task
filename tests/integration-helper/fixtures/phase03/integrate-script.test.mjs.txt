@@ -1,0 +1,200 @@
+// Regression tests for scripts/phase03-integrate.mjs. They run the real script in
+// child processes against throw-away project folders (no network, no real project).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const PATCH = resolve(here, "..", "..");
+const SCRIPT = join(PATCH, "scripts", "phase03-integrate.mjs");
+
+const PKG = (over = {}) => JSON.stringify({
+  name: "al-task", version: "0.1.0", private: true,
+  scripts: { dev: "next dev", build: "next build", lint: "eslint", typecheck: "tsc --noEmit" },
+  dependencies: { "@supabase/ssr": "^0.12.7", "@supabase/supabase-js": "^2.119.0", next: "16.4.5", react: "19.3.0", "react-dom": "19.3.0" },
+  ...over,
+}, null, 2) + "\n";
+const TSCONFIG = '{\n  "compilerOptions": {\n    "target": "ES2017",\n    "strict": true,\n    "noEmit": true,\n    "module": "esnext"\n  },\n  "include": ["**/*.ts"]\n}\n';
+const ENVEX = "NEXT_PUBLIC_SUPABASE_URL=\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=\n";
+
+const made = [];
+function project(extra = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "al task proj ")); // space in the path on purpose (Windows-style paths)
+  made.push(dir);
+  const files = { "package.json": PKG(), "tsconfig.json": TSCONFIG, ".env.example": ENVEX, "package-lock.json": '{"lockfileVersion":3}\n', "src/app/page.tsx": "export default function Home(){return null}\n", "src/lib/supabase/server.ts": "export function createClient(){}\n", ...extra };
+  for (const [rel, content] of Object.entries(files)) {
+    if (content === null) continue;
+    const p = join(dir, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, content);
+  }
+  return dir;
+}
+test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
+
+function snapshot(dir) {
+  const out = {};
+  const walk = (d) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      const rel = p.slice(dir.length + 1).split("\\").join("/");
+      if (statSync(p).isDirectory()) { out[rel + "/"] = "dir"; walk(p); }
+      else out[rel] = createHash("sha256").update(readFileSync(p)).digest("hex");
+    }
+  };
+  walk(dir);
+  return out;
+}
+function run(root, ...flags) {
+  const r = spawnSync(process.execPath, [SCRIPT, "--root", root, "--patch", PATCH, ...flags], { encoding: "utf8" });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
+test("1. normal project: dry run writes nothing; apply integrates and keeps existing files/scripts", () => {
+  const root = project();
+  const before = snapshot(root);
+  const dry = run(root);
+  assert.equal(dry.code, 0, dry.out);
+  assert.deepEqual(snapshot(root), before); // dry run is read-only
+
+  const res = run(root, "--apply");
+  assert.equal(res.code, 0, res.out);
+  for (const f of ["src/proxy.ts", "src/lib/auth/core/flows.ts", "src/app/(auth)/login/page.tsx", "tests/auth/flows.test.mjs", "docs/phase-03-report.md"]) assert.ok(existsSync(join(root, f)), f);
+  assert.ok(!existsSync(join(root, "scripts")), "the helper itself is not copied");
+
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(pkg.scripts.test, 'node --test "tests/auth/*.test.mjs"');
+  assert.equal(pkg.scripts.dev, "next dev");
+  assert.equal(pkg.scripts.typecheck, "tsc --noEmit");
+  assert.equal(pkg.dependencies.next, "16.4.5"); // dependencies untouched
+  const ts = readFileSync(join(root, "tsconfig.json"), "utf8");
+  assert.match(ts, /"noEmit": true,\n    "allowImportingTsExtensions": true,\n    "module": "esnext"/);
+  assert.ok(ts.includes('"target": "ES2017"') && ts.includes('"include"'));
+  const env = readFileSync(join(root, ".env.example"), "utf8");
+  assert.ok(env.startsWith(ENVEX));
+  for (const k of ["CAPTCHA_SECRET=", "NEXT_PUBLIC_SITE_URL=", "TRUSTED_IP_HEADER="]) assert.ok(env.includes(k), k);
+  // untouched by design
+  const after = snapshot(root);
+  for (const f of ["package-lock.json", "src/app/page.tsx", "src/lib/supabase/server.ts"]) assert.equal(after[f], before[f], f);
+});
+
+test("2. existing IDENTICAL files are skipped (not rewritten, not a conflict)", () => {
+  const root = project({ "src/proxy.ts": readFileSync(join(PATCH, "src/proxy.ts"), "utf8") });
+  const res = run(root, "--apply");
+  assert.equal(res.code, 0, res.out);
+  assert.match(res.out, /skip 1 identical/);
+  assert.equal(readFileSync(join(root, "src/proxy.ts"), "utf8"), readFileSync(join(PATCH, "src/proxy.ts"), "utf8"));
+});
+
+test("3. an existing, DIFFERENT file is a conflict: non-zero exit, existing file kept", () => {
+  const root = project({ "src/lib/auth/limiter.ts": "// my own limiter\n" });
+  const res = run(root, "--apply");
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /File exists and differs: src\/lib\/auth\/limiter\.ts/);
+  assert.equal(readFileSync(join(root, "src/lib/auth/limiter.ts"), "utf8"), "// my own limiter\n");
+});
+
+test("4. an existing middleware.ts (root or src) is a conflict: non-zero exit", () => {
+  for (const mw of ["middleware.ts", "src/middleware.ts"]) {
+    const root = project({ [mw]: "export function middleware(){}\n" });
+    const res = run(root, "--apply");
+    assert.equal(res.code, 1, mw + "\n" + res.out);
+    assert.match(res.out, /Existing .*middleware\.ts/);
+  }
+});
+
+test("5. with ANY blocking conflict nothing is written: no copies, no edits, no .bak, no new folders", () => {
+  const scenarios = {
+    "existing different file": { "src/lib/auth/session.ts": "// mine\n" },
+    "middleware.ts": { "src/middleware.ts": "export function middleware(){}\n" },
+    "existing proxy.ts elsewhere": { "proxy.ts": "export function proxy(){}\n" },
+    "existing test script": { "package.json": PKG({ scripts: { test: "vitest" } }) },
+    "missing dependency": { "package.json": PKG({ dependencies: { next: "16.4.5", react: "19.3.0" } }) },
+    "tsconfig flag false": { "tsconfig.json": TSCONFIG.replace('"noEmit": true,', '"noEmit": true,\n    "allowImportingTsExtensions": false,') },
+    "tsconfig without noEmit": { "tsconfig.json": '{ "compilerOptions": { "strict": true } }\n' },
+    "invalid package.json": { "package.json": "{ not json" },
+  };
+  for (const [name, files] of Object.entries(scenarios)) {
+    const root = project(files);
+    const before = snapshot(root);
+    const res = run(root, "--apply");
+    assert.equal(res.code, 1, `${name}\n${res.out}`);
+    assert.match(res.out, /BLOCKED: .*Nothing was written/, name);
+    assert.deepEqual(snapshot(root), before, `${name}: project changed although the script was blocked`);
+    assert.ok(!Object.keys(snapshot(root)).some((k) => k.endsWith(".bak")), `${name}: .bak created`);
+    assert.ok(!existsSync(join(root, "src/proxy.ts")), `${name}: proxy.ts copied`);
+  }
+});
+
+test("5b. a conflict that is detected LAST (config) still blocks the copying of every earlier file", () => {
+  const root = project({ "package.json": PKG({ scripts: { test: "vitest" } }) });
+  const before = snapshot(root);
+  assert.equal(run(root, "--apply").code, 1);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("6. a second successful apply is idempotent", () => {
+  const root = project();
+  assert.equal(run(root, "--apply").code, 0);
+  const afterFirst = snapshot(root);
+  const second = run(root, "--apply");
+  assert.equal(second.code, 0, second.out);
+  assert.deepEqual(snapshot(root), afterFirst);
+  assert.match(second.out, /copy 0 new file/);
+  assert.match(second.out, /tests\/auth" ?script already runs|already runs tests\/auth/);
+});
+
+test("7. .env.local is never read, written or listed (a directory named .env.local would make any file read fail)", () => {
+  const root = project();
+  mkdirSync(join(root, ".env.local"));
+  writeFileSync(join(root, ".env.local", "sentinel"), "SECRET=do-not-touch\n");
+  const before = snapshot(root);
+  const res = run(root, "--apply");
+  assert.equal(res.code, 0, res.out); // would be non-zero (EISDIR/EPERM) if the script opened it as a file
+  const after = snapshot(root);
+  for (const k of Object.keys(before).filter((k) => k.startsWith(".env.local"))) assert.equal(after[k], before[k], k);
+  assert.ok(!res.out.includes("do-not-touch"));
+  // and a normal .env.local file keeps its exact bytes
+  const root2 = project({ ".env.local": "NEXT_PUBLIC_SUPABASE_URL=https://example.invalid\nCAPTCHA_SECRET=keep-me\n" });
+  const b2 = snapshot(root2);
+  assert.equal(run(root2, "--apply").code, 0);
+  assert.equal(snapshot(root2)[".env.local"], b2[".env.local"]);
+});
+
+test("7b. static check: the script source never opens .env.local", () => {
+  const src = readFileSync(SCRIPT, "utf8").split(/\r?\n/);
+  for (const line of src.filter((l) => l.includes(".env.local")))
+    assert.ok(!/readFileSync|writeFileSync|copyFileSync|existsSync|statSync|readdirSync|text\(|bytes\(/.test(line), `file access near .env.local: ${line.trim()}`);
+  assert.ok(!/\.env\.local/.test(src.filter((l) => /join\(|resolve\(/.test(l)).join("\n")), "path built for .env.local");
+});
+
+test("8. CRLF files (Windows) keep their line endings; existing BOM in package.json is preserved", () => {
+  const root = project({
+    "package.json": "\uFEFF" + PKG().replace(/\n/g, "\r\n"),
+    "tsconfig.json": TSCONFIG.replace(/\n/g, "\r\n"),
+    ".env.example": ENVEX.replace(/\n/g, "\r\n"),
+  });
+  const res = run(root, "--apply");
+  assert.equal(res.code, 0, res.out);
+  const pkgRaw = readFileSync(join(root, "package.json"), "utf8");
+  assert.ok(pkgRaw.startsWith("\uFEFF"));
+  assert.ok(!/[^\r]\n/.test(pkgRaw.slice(1)), "package.json mixed line endings");
+  assert.ok(JSON.parse(pkgRaw.slice(1)).scripts.test);
+  const ts = readFileSync(join(root, "tsconfig.json"), "utf8");
+  assert.ok(!/[^\r]\n/.test(ts), "tsconfig mixed line endings");
+  assert.match(ts, /"allowImportingTsExtensions": true,\r\n/);
+  assert.ok(!/[^\r]\n/.test(readFileSync(join(root, ".env.example"), "utf8")), ".env.example mixed line endings");
+});
+
+test("9. missing --root package.json exits 2 without writing", () => {
+  const empty = mkdtempSync(join(tmpdir(), "al task empty "));
+  made.push(empty);
+  const res = run(empty, "--apply");
+  assert.equal(res.code, 2);
+  assert.deepEqual(readdirSync(empty), []);
+});

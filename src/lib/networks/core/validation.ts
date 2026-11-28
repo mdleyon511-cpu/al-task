@@ -18,6 +18,9 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 /** Mirror of the database function private.normalize_network_identifier (Phase 02). Kept identical on purpose. */
 export function normalizeIdentifier(input: string): string | null {
   let v = input.trim().toLowerCase();
+  // Facebook numeric profile links keep their id (Phase 06 migration 20261124120100): ".../profile.php?id=123" is "profile.php?id=123".
+  const fb = /^(https?:\/\/)?([a-z0-9-]+\.)*facebook\.com\/profile\.php\?([^#]*&)?id=([0-9]+)/.exec(v);
+  if (fb) return `profile.php?id=${fb[4]}`;
   v = v.replace(/[?#].*$/, "");
   v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
   v = v.replace(/^www\./, "");
@@ -59,7 +62,13 @@ function parseUrl(raw: string, network: NetworkDef): { ok: true; url: string; id
   }
   const path = u.pathname.replace(/\/+$/, "");
   if (network.slug === "facebook" && path.toLowerCase() === "/profile.php") {
-    return { ok: false, error: "Facebook links of the form profile.php?id=… cannot be used here (they do not name the account). Enter your Facebook username instead." };
+    // Numeric profile links are accepted on facebook.com only (the database derives "profile.php?id=<digits>" from exactly that shape).
+    const id = u.searchParams.get("id") ?? "";
+    const onFacebookCom = host === "facebook.com" || host.endsWith(".facebook.com");
+    if (!onFacebookCom || !/^[0-9]{5,20}$/.test(id) || u.searchParams.getAll("id").length !== 1) {
+      return { ok: false, error: "This Facebook link does not name an account. Use https://www.facebook.com/profile.php?id=<number> or your username link." };
+    }
+    return { ok: true, url: raw, ident: `profile.php?id=${id}` };
   }
   let raw1: string | null = null, pathIndex = -1;
   for (let k = 0; k < network.paths.length; k++) { const m = network.paths[k].exec(path); if (m) { raw1 = m[1]; pathIndex = k; break; } }

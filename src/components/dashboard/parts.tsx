@@ -24,6 +24,12 @@ export function SoonBadge() {
 }
 
 /** Disabled action for a later-phase feature (not a link, not focusable-as-active). */
+export function ActionLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-900 hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">{label}</a>
+  );
+}
+
 export function DisabledAction({ label }: { label: string }) {
   return (
     <button type="button" disabled aria-disabled="true" className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-500">

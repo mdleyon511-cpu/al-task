@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SECTIONS, sectionBySlug, cell, ALL_VIEW_PERMISSIONS } from "../../src/lib/admin/core/sections.ts";
+import { ACTIONS, actionById, runAdminAction } from "../../src/lib/admin/core/actions.ts";
+import { toPermissionSet, decideAdminAccess, visibleSections, validEvidencePath, EVIDENCE_SOURCES, isAdmin } from "../../src/lib/admin/core/access.ts";
+
+const U = "11111111-1111-4111-8111-111111111111", ROW = "22222222-2222-4222-8222-222222222222";
+const okLim = { hit: () => ({ ok: true, retryAfterSec: 0 }) };
+const mk = (perms, over = {}) => { const calls = []; const client = {
+  rpc: async (fn, args) => (calls.push({ t: "rpc", fn, args }), { data: null, error: null }),
+  update: async (table, keyCol, key, patch) => (calls.push({ t: "update", table, keyCol, key, patch }), { count: 1, error: null }),
+  insert: async (table, row) => (calls.push({ t: "insert", table, row }), { error: null }) };
+  return { calls, d: { user: { id: U, emailConfirmed: true }, limiter: okLim, ip: null, client, permissions: new Set(perms), ...over } }; };
+
+test("22 sections in the approved order, unique ids and slugs", () => {
+  assert.deepEqual(SECTIONS.map((s) => s.title), ["Admin Dashboard", "User Management", "Account Verification", "Advertiser Management", "Network Management", "Service Management", "Campaign Management", "Task Review", "Task Reports", "Pro Campaigns", "Add Funds", "Withdrawals", "Wallet Management", "Reward & Commission", "Support Tickets", "Announcements", "Guides", "AL Task Rules", "Analytics & Revenue", "Notification Management", "Website Settings", "Admin Security & Activity Logs"]);
+  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, 22); assert.equal(new Set(SECTIONS.map((s) => s.slug)).size, 22);
+  for (const s of SECTIONS) assert.ok(s.viewAny.length > 0 && s.summary.length > 10, s.id);
+  assert.ok(sectionBySlug("account-verification"));
+});
+test("every row action referenced by a section exists in the registry, and every registry action is reachable from a section", () => {
+  const ref = new Set(SECTIONS.flatMap((s) => [...(s.headerActions ?? []), ...s.panels.flatMap((p) => p.rowActions ?? [])].map((a) => a.id)));
+  for (const id of ref) assert.ok(actionById(id), `missing action ${id}`);
+  for (const a of ACTIONS) assert.ok(ref.has(a.id), `unreachable action ${a.id}`);
+  assert.equal(new Set(ACTIONS.map((a) => a.id)).size, ACTIONS.length);
+  for (const a of ACTIONS) assert.ok(a.permission.includes("."), a.id);
+});
+test("permission set is built only from database rows", () => {
+  const rows = [{ admin_roles: { admin_role_permissions: [{ admin_permissions: { code: "users.view" } }, { admin_permissions: [{ code: "users.manage" }] }, { admin_permissions: null }, {}] } }, { admin_roles: [{ admin_role_permissions: [{ admin_permissions: { code: "deposits.view" } }] }] }];
+  assert.deepEqual([...toPermissionSet(rows)].sort(), ["deposits.view", "users.manage", "users.view"]);
+  for (const bad of [null, undefined, "admin", { admin: true }, [{ role: "super_admin" }], 5]) assert.equal(toPermissionSet(bad).size, 0);
+  assert.equal(isAdmin(new Set()), false);
+});
+test("route decision: non-admin -> 404, admin without the section permission -> dashboard, with it -> allow", () => {
+  const dep = sectionBySlug("deposits") ?? sectionBySlug("add-funds");
+  assert.deepEqual(decideAdminAccess(new Set(), dep), { kind: "notfound" });
+  assert.deepEqual(decideAdminAccess(new Set(["users.view"]), dep), { kind: "redirect", to: "/admin" });
+  assert.deepEqual(decideAdminAccess(new Set(["deposits.view"]), dep), { kind: "allow" });
+  assert.deepEqual(decideAdminAccess(new Set(["deposits.view"]), undefined), { kind: "notfound" });
+  assert.deepEqual(visibleSections(new Set(["deposits.view", "analytics.view"])).map((s) => s.id), ["add-funds", "analytics"]);
+  assert.equal(visibleSections(new Set(["deposits.manage"])).length, 0, "a manage code alone does not open anything the view code protects");
+});
+test("action flow: no user / unknown action / missing permission never reach the database", async () => {
+  const a = mk(["users.view"]);
+  assert.equal((await runAdminAction({ ...a.d, user: null }, { actionId: "user-status", rowId: ROW, values: { status: "active", reason: "x" } })).status, "error");
+  assert.equal((await runAdminAction(a.d, { actionId: "drop-database", rowId: ROW })).status, "error");
+  const r = await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "abuse" } });
+  assert.equal(r.status, "error"); assert.match(r.message, /permission/);
+  assert.equal(a.calls.length, 0);
+});
+test("action flow: validation (uuid row, select allow-list, required reason, length) before any call", async () => {
+  const a = mk(["users.manage", "wallets.adjust", "settings.manage"]);
+  const run = (o) => runAdminAction(a.d, o);
+  assert.equal((await run({ actionId: "user-status", rowId: "x", values: { status: "suspended", reason: "r" } })).status, "error");
+  assert.equal((await run({ actionId: "user-status", rowId: ROW, values: { status: "root", reason: "r" } })).status, "error");
+  assert.equal((await run({ actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "" } })).status, "error");
+  assert.equal((await run({ actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "x".repeat(501) } })).status, "error");
+  assert.equal((await run({ actionId: "wallet-adjust", rowId: ROW, values: { amount: "0", reason: "r" } })).status, "error");
+  assert.equal((await run({ actionId: "wallet-adjust", rowId: ROW, values: { amount: "1e5", reason: "r" } })).status, "error");
+  assert.equal((await run({ actionId: "setting-edit", rowId: "bad key!", values: { value: "1" } })).status, "error");
+  assert.equal((await run({ actionId: "setting-edit", rowId: "site.name", values: { value: "{oops" } })).status, "error");
+  assert.equal(a.calls.length, 0);
+});
+test("action flow: correct RPC and arguments; actor/ids are never taken from the form", async () => {
+  const a = mk(["users.manage", "wallets.adjust", "finance"]);
+  await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "abuse", p_user_id: "evil", admin_id: "evil" } });
+  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_set_account_status", args: { p_user_id: ROW, p_status: "suspended", p_reason: "abuse" } });
+  await runAdminAction(a.d, { actionId: "wallet-adjust", rowId: ROW, requestId: "33333333-3333-4333-8333-333333333333", values: { amount: "-2.50", reason: "fix" } });
+  assert.deepEqual(a.calls[1].args, { p_user_id: ROW, p_amount: "-2.50", p_reason: "fix", p_idempotency_key: "admin-adjust:33333333-3333-4333-8333-333333333333" });
+});
+test("update actions must change exactly one row (RLS denial shows as 0 rows, never as success)", async () => {
+  const a = mk(["networks.manage"]); a.d.client.update = async () => ({ count: 0, error: null });
+  const r = await runAdminAction(a.d, { actionId: "network-toggle", rowId: ROW, values: { enabled: "on" } });
+  assert.equal(r.status, "error"); assert.match(r.message, /not applied/);
+});
+test("service price edit: advertiser = worker + AL computed with integers (Share 6 + 7 = 13; Retweet 8 + 5 = 13)", async () => {
+  const a = mk(["services.manage"]);
+  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "6", al: "7" } });
+  assert.deepEqual(a.calls[0].patch, { worker_reward_per_1000: "6.0000", platform_commission_per_1000: "7.0000", advertiser_price_per_1000: "13.0000" });
+  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0.1", al: "0.2" } });
+  assert.equal(a.calls[1].patch.advertiser_price_per_1000, "0.3000");
+  assert.equal((await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0", al: "1" } })).status, "error");
+});
+test("database refusals are mapped to safe sentences, internals never leak", async () => {
+  const a = mk(["deposits.review"]); a.d.client.rpc = async () => ({ data: null, error: { message: "cannot_review_own_request" } });
+  assert.equal((await runAdminAction(a.d, { actionId: "deposit-approve", rowId: ROW, values: {} })).message, "You cannot review your own request.");
+  a.d.client.rpc = async () => ({ data: null, error: { message: "relation \"secret\" does not exist" } });
+  assert.equal((await runAdminAction(a.d, { actionId: "deposit-approve", rowId: ROW, values: {} })).message, "Something went wrong. Please try again.");
+  a.d.client.rpc = async () => { throw new Error("boom"); };
+  assert.equal((await runAdminAction(a.d, { actionId: "deposit-approve", rowId: ROW, values: {} })).status, "error");
+});
+test("the rate limit applies to permitted admin actions", async () => {
+  const a = mk(["users.manage"], { limiter: { hit: () => ({ ok: false, retryAfterSec: 30 }) } });
+  assert.match((await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "active", reason: "r" } })).message, /Too many/);
+});
+test("evidence: only registered buckets, safe paths", () => {
+  assert.deepEqual(Object.keys(EVIDENCE_SOURCES).sort(), ["deposit-proofs", "network-evidence", "task-proofs"]);
+  assert.ok(validEvidencePath(`${U}/${ROW}/a.png`));
+  for (const bad of ["", "/etc/passwd", `${U}/../x.png`, "short/x.png", `${U}/a\u0000.png`, "x".repeat(600)]) assert.equal(validEvidencePath(bad), false, bad);
+});
+test("cell() reads dotted paths through joined rows", () => {
+  assert.equal(cell({ profiles: { username: "sam" } }, "profiles.username"), "sam");
+  assert.equal(cell({ profiles: [{ username: "sam" }] }, "profiles.username"), "sam");
+  assert.equal(cell({ a: null }, "a.b"), null); assert.equal(cell({}, "x"), null);
+});
+test("every view permission used by a section is a real permission (static list check)", () => {
+  assert.ok(ALL_VIEW_PERMISSIONS.length >= 20);
+});

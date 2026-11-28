@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const files = (dir) => { const out = []; for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) out.push(...files(p)); else out.push(p); } return out; };
 const rel = (p) => relative(root, p).split("\\").join("/");
-const DASH = [...files(join(root, "src/lib/dashboard")), ...files(join(root, "src/components/dashboard")), ...files(join(root, "src/app/(dashboard)"))];
+// Phase 06 adds pages (tasks, campaigns, wallet, verification) under the same route group. They have their own contract test
+// (tests/phase06/pages-contract.test.mjs); the Phase 04 read-only invariants below keep guarding the ORIGINAL Phase 04 files.
+const PHASE06_ROUTES = ["worker/tasks", "worker/my-tasks", "worker/withdraw", "worker/accounts/verify", "advertiser/campaigns", "advertiser/pro", "advertiser/add-funds"];
+const isPhase06 = (p) => PHASE06_ROUTES.some((r) => rel(p).startsWith("src/app/(dashboard)/" + r + "/"));
+const DASH = [...files(join(root, "src/lib/dashboard")), ...files(join(root, "src/components/dashboard")), ...files(join(root, "src/app/(dashboard)"))].filter((p) => !isPhase06(p));
 const read = (p) => readFileSync(p, "utf8");
 
 test("2. anonymous access: the single gate uses Phase 03 requireVerifiedUser (redirects to /login, unverified -> /resend-confirmation)", () => {
@@ -66,7 +70,5 @@ test("logo rule: official image file only (no SVG/CSS logo, wording unchanged)",
   assert.match(brand, /<img /);
 });
 
-test("no existing Phase 01–03 file is shipped as an overwrite candidate (only new paths + fixtures)", { skip: existsSync(join(root, "package.json")) && "only meaningful in the unpacked patch folder" }, () => {
-  const all = files(root).map(rel).filter((r) => !r.startsWith("tests/dashboard/fixtures/") && !r.startsWith(".phase04"));
-  for (const r of all) assert.ok(/^(src\/(lib\/dashboard|components\/dashboard|app\/\(dashboard\))\/|tests\/dashboard\/|docs\/phase-04-|scripts\/phase04-integrate\.mjs$)/.test(r), `unexpected path in patch: ${r}`);
-});
+// (The Phase 04 "patch folder contents" check was retired: a Phase 06 package changes existing files by design. Its Phase 06 counterpart is
+// tests/integration-helper/package-contents.test.mjs, which verifies the unpacked package against phase06-manifest.json.)

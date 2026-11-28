@@ -37,6 +37,9 @@ export function DetailsDialog({ entry, onClose, onUnlink }: { entry: EntryDto; o
         {a.verifiedAt ? <><dt className="text-slate-600">Verified</dt><dd className="text-slate-900">{formatWhen(a.verifiedAt)}</dd></> : null}
       </dl>
       <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-800" role="note">{STATUS_INFO[a.status].message}</p>
+      {a.status === "pending" || a.status === "manual_review" ? (
+        <p className="mt-3"><a href={`/worker/accounts/verify/${a.id}`} className="inline-block rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">Verify this account</a></p>
+      ) : null}
       {entry.minPublicPosts !== null ? (
         <p className="mt-3 text-sm text-slate-700"><strong>Verification requirements:</strong> a profile photo, a public profile{entry.minPublicPosts > 0 ? `, at least ${entry.minPublicPosts} public posts` : ""}, and a username that matches the one you submitted.</p>
       ) : null}

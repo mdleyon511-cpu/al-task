@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AccountNotice, ActivityCard, Amount, DisabledAction, PageSkeleton, ProfileCard, SectionError, StatCard, WalletCard, WeeklyChart } from "@/components/dashboard/parts";
+import { AccountNotice, ActivityCard, Amount, ActionLink, PageSkeleton, ProfileCard, SectionError, StatCard, WalletCard, WeeklyChart } from "@/components/dashboard/parts";
 import { requireMode } from "@/lib/dashboard/access";
 import { loadWorkerDashboard } from "@/lib/dashboard/core/data";
 import { welcomeName } from "@/lib/dashboard/core/format";
@@ -30,7 +30,7 @@ async function WorkerDashboard() {
       <AccountNotice profile={d.profile} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <WalletCard wallet={d.wallet} actions={<><DisabledAction label="Find Tasks" /><DisabledAction label="Withdraw" /></>} />
+        <WalletCard wallet={d.wallet} actions={<><ActionLink href="/worker/tasks" label="Find Tasks" /><ActionLink href="/worker/withdraw" label="Withdraw" /></>} />
         <ProfileCard profile={d.profile} email={email} />
 
         <StatCard title="Today's earnings" note="Task rewards credited since 00:00 UTC">

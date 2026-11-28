@@ -42,3 +42,5 @@ next-env.d.ts
 
 # Allow safe example environment template
 !.env.example
+.phase06-backup/
+.phase06-backup/

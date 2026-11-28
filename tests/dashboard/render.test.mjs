@@ -54,7 +54,7 @@ test("render: Worker/Advertiser switch shows only authorised modes", { skip }, (
   assert.ok(!/admin/i.test(both));
 });
 
-test("render: sidebar — active state, disabled Find Tasks / Withdraw", { skip }, () => {
+test("render: sidebar — active state, Find Tasks / Withdraw are real links", { skip }, () => {
   globalThis.__TEST_PATHNAME__ = "/worker";
   const out = html(h(M.sidebar.SidebarNav, { mode: "worker" }));
   assert.match(out, /href="\/worker"[^>]*aria-current="page"/);
@@ -62,7 +62,7 @@ test("render: sidebar — active state, disabled Find Tasks / Withdraw", { skip 
   for (const label of ["Find Tasks", "Withdraw"]) {
     const i = out.indexOf(label); assert.ok(i > 0, label);
     const item = out.slice(out.lastIndexOf("<li", i), out.indexOf("</li>", i));
-    assert.match(item, /aria-disabled="true"/); assert.ok(!item.includes("href="), label + " must not be a link"); assert.match(item, /Soon/);
+    assert.match(item, /href="\/worker\/(tasks|withdraw)"/); assert.ok(!/aria-disabled/.test(item), label + " must be a link"); assert.ok(!/Soon/.test(item));
   }
   globalThis.__TEST_PATHNAME__ = "/profile";
   const p = html(h(M.sidebar.SidebarNav, { mode: "worker" }));

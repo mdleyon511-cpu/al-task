@@ -20,7 +20,7 @@ $f$;
 create function pg_temp.acc(p_name text) returns uuid language sql as $f$ select id from public.user_network_accounts where account_username = p_name $f$;
 create function pg_temp.req(p_name text) returns uuid language sql as $f$
   insert into public.network_account_verification_requests (user_network_account_id, user_id, code_hash, expires_at)
-  select a.id, a.user_id, repeat('a', 64), now() + interval '1 day' from public.user_network_accounts a where a.account_username = p_name
+  select a.id, a.user_id, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), now() + interval '1 day' from public.user_network_accounts a where a.account_username = p_name
   returning id $f$;
 create function pg_temp.pair(p_name text) returns text language sql as $f$
   select a.status::text || '/' || r.status::text from public.user_network_accounts a
