@@ -10,7 +10,7 @@ import { ALLOWED_TRANSITIONS, STATUSES } from "../../src/lib/networks/core/statu
 
 const PSQL = process.env.PHASE05_PSQL;
 const skip = PSQL ? false : "PHASE05_PSQL not set (needs a scratch database with the migrations applied)";
-const q = (sql) => execSync(`${PSQL} -X -At -c ${JSON.stringify(sql)}`, { encoding: "utf8" }).trim();
+const q = (sql) => execSync(`${PSQL} -X -At -c ${JSON.stringify(sql)}`, { encoding: "utf8" }).replace(/\r/g, "").trim();
 
 test("parity: normalizeIdentifier equals private.normalize_network_identifier on every network's example link and username", { skip }, () => {
   const samples = NETWORKS.flatMap((n) => [n.usernamePlaceholder, "@" + n.usernamePlaceholder, n.urlPlaceholder, n.urlPlaceholder + "/", n.urlPlaceholder.toUpperCase() + "?x=1#y", " " + n.usernamePlaceholder + " "]).concat(["", "https://", "@@x", "a/b/c"]);
@@ -51,7 +51,7 @@ end $f$;
 test("parity: the guard trigger allows exactly the transitions of ALLOWED_TRANSITIONS (evidence supplied where 'verified' needs it)", { skip }, () => {
   const pairs = STATUSES.flatMap((from) => STATUSES.filter((to) => to !== from).map((to) => [from, to]));
   const sql = PROBE + pairs.map(([f, t]) => `select '${f}>${t}=' || pg_temp.mv('${f}','${t}');`).join("\n") + "\nrollback;\n";
-  const out = execSync(`${PSQL} -X -At`, { input: sql, encoding: "utf8" });
+  const out = execSync(`${PSQL} -X -At`, { input: sql, encoding: "utf8" }).replace(/\r/g, "");
   const got = Object.fromEntries(out.split("\n").filter((l) => l.includes(">")).map((l) => l.split("=")));
   assert.equal(Object.keys(got).length, 20);
   for (const [f, t] of pairs) assert.equal(got[`${f}>${t}`], ALLOWED_TRANSITIONS[f].includes(t) ? "ok" : "denied", `${f} -> ${t}`);
@@ -62,7 +62,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 test("privileges: phase05-privileges.sql passes on the scratch database (has_column_privilege / has_table_privilege / real role)", { skip }, () => {
   const file = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "supabase", "tests", "manual", "phase05-privileges.sql");
-  const out = execSync(`${PSQL} -X -At -v ON_ERROR_STOP=1 -f ${JSON.stringify(file)}`, { encoding: "utf8" });
+  const out = execSync(`${PSQL} -X -At -v ON_ERROR_STOP=1 -f ${JSON.stringify(file)}`, { encoding: "utf8" }).replace(/\r/g, "");
   assert.ok((out.match(/\|PASS\|/g) ?? []).length >= 24, out);
   assert.ok(!/\|FAIL\|/.test(out), out);
 });
