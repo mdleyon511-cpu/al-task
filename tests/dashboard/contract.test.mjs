@@ -9,8 +9,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const files = (dir) => { const out = []; for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) out.push(...files(p)); else out.push(p); } return out; };
 const rel = (p) => relative(root, p).split("\\").join("/");
 // Phase 06 adds pages (tasks, campaigns, wallet, verification) under the same route group. They have their own contract test
-// (tests/phase06/pages-contract.test.mjs); the Phase 04 read-only invariants below keep guarding the ORIGINAL Phase 04 files.
-const PHASE06_ROUTES = ["worker/tasks", "worker/my-tasks", "worker/withdraw", "worker/accounts/verify", "advertiser/campaigns", "advertiser/pro", "advertiser/add-funds"];
+// (tests/phase06/pages-contract.test.mjs; the Support routes of Phase 07 are covered by tests/support/security.test.mjs); the Phase 04 read-only invariants below keep guarding the ORIGINAL Phase 04 files.
+const PHASE06_ROUTES = ["worker/tasks", "worker/my-tasks", "worker/withdraw", "worker/accounts/verify", "advertiser/campaigns", "advertiser/pro", "advertiser/add-funds", "worker/support", "advertiser/support"];
 const isPhase06 = (p) => PHASE06_ROUTES.some((r) => rel(p).startsWith("src/app/(dashboard)/" + r + "/"));
 const DASH = [...files(join(root, "src/lib/dashboard")), ...files(join(root, "src/components/dashboard")), ...files(join(root, "src/app/(dashboard)"))].filter((p) => !isPhase06(p));
 const read = (p) => readFileSync(p, "utf8");

@@ -1,7 +1,7 @@
 // Navigation model + mobile-menu state. Pure module.
 import { MODE_HOME, type Mode } from "./modes.ts";
 
-export type IconName = "home" | "search" | "wallet" | "withdraw" | "user" | "megaphone" | "plus";
+export type IconName = "home" | "search" | "wallet" | "withdraw" | "user" | "megaphone" | "plus" | "support";
 
 export type NavItem = {
   id: string;
@@ -18,6 +18,7 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
     { id: "find-tasks", label: "Find Tasks", href: "/worker/tasks", icon: "search" },
     { id: "my-tasks", label: "My Tasks", href: "/worker/my-tasks", icon: "home" },
     { id: "withdraw", label: "Withdraw", href: "/worker/withdraw", icon: "withdraw" },
+    { id: "support", label: "Support", href: "/worker/support", icon: "support" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
   advertiser: [
@@ -25,6 +26,7 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
     { id: "campaigns", label: "Campaigns", href: "/advertiser/campaigns", icon: "megaphone" },
     { id: "pro", label: "Pro Campaigns", href: "/advertiser/pro", icon: "megaphone" },
     { id: "add-funds", label: "Add Funds", href: "/advertiser/add-funds", icon: "plus" },
+    { id: "support", label: "Support", href: "/advertiser/support", icon: "support" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
 };
