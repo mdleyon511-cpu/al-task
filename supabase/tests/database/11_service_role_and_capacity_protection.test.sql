@@ -26,8 +26,8 @@ select is((select string_agg(c.relname, ',' order by c.relname) from pg_class c
   'service_role may INSERT into exactly three tables: quotes, verification requests, verification attempts');
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and has_function_privilege('service_role', p.oid, 'EXECUTE')),
-  'complete_automatic_review,escalate_verification_to_manual_review,expire_verification_requests,is_screenshot_duplicate,issue_verification_code,record_network_account_evidence,record_network_account_screenshot,release_expired_reservations',
-  'service_role can execute exactly the three Phase 02 functions plus the five Phase 06 verification-pipeline functions (no user or admin RPC)');
+  'complete_automatic_review,escalate_verification_to_manual_review,expire_verification_requests,is_screenshot_duplicate,issue_verification_code,record_network_account_evidence,record_network_account_screenshot,release_expired_reservations,service_process_announcements',
+  'service_role can execute exactly the three Phase 02 functions plus the five Phase 06 verification-pipeline functions and the Phase 08 announcement scheduler (no user or admin RPC)');
 select is((select count(*) from pg_proc p
             where p.pronamespace = 'private'::regnamespace and has_function_privilege('service_role', p.oid, 'EXECUTE')),
   0::bigint, 'service_role cannot execute any private function (triggers are SECURITY DEFINER, so they still work)');
