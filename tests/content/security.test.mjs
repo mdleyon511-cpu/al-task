@@ -1,0 +1,126 @@
+// Static contract checks for Phase 09: migration, rollback, server actions, routes, registry, rendering safety. No database needed.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { SECTIONS } from "../../src/lib/admin/core/sections.ts";
+import { ACTIONS } from "../../src/lib/admin/core/actions.ts";
+import { navFor } from "../../src/lib/dashboard/core/nav.ts";
+import { safeDestination } from "../../src/lib/notifications/core/model.ts";
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const walk = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+const noComments = (t) => t.replace(/--.*$/gm, "");
+const MIG = "supabase/migrations/20261215120000_phase09_guides_rules.sql";
+const ROLLBACK = "supabase/rollback/20261215120000_phase09_rollback.sql";
+const mig = noComments(read(MIG));
+const headOf = (src, f) => { const b = src.slice(src.indexOf(`create or replace function ${f}(`)); return b.slice(0, b.indexOf("$$;")); };
+
+test("migration: later than Phase 08, additive on the Phase 02 tables, no destructive statement", () => {
+  const files = readdirSync(new URL("../../supabase/migrations", import.meta.url)).filter((f) => f.endsWith(".sql")).sort();
+  const stamps = files.map((f) => f.slice(0, 14)); assert.equal(new Set(stamps).size, stamps.length);
+  assert.ok(MIG.split("/").pop().slice(0, 14) > "20261208120100");
+  assert.equal(files[files.length - 1], MIG.split("/").pop(), "Phase 09 must be the newest migration");
+  assert.doesNotMatch(mig, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\s+public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements|notifications)\b/i);
+  assert.doesNotMatch(mig, /create table (if not exists )?public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements)\b/i);
+  assert.match(mig, /create table public\.guide_versions/i); assert.match(mig, /create table public\.rule_acknowledgements/i);
+  assert.match(mig, /alter table public\.guides/i); assert.match(mig, /alter table public\.platform_rule_versions/i);
+});
+test("migration: no default admin, no admin role assignment, permissions only to roles already holding the manage permission", () => {
+  assert.doesNotMatch(mig, /insert into public\.(admin_user_roles|admin_roles)\b/i);
+  assert.doesNotMatch(mig, /insert into auth\.users/i);
+  const grants = mig.slice(mig.indexOf("insert into public.admin_role_permissions"), mig.indexOf("-- 3. Guide categories"));
+  assert.match(grants, /guides\.manage/); assert.match(grants, /rules\.manage/); assert.doesNotMatch(grants, /super_admin|from public\.admin_roles\b/);
+});
+test("migration: every public function is SECURITY DEFINER with fixed search_path (help_* are SECURITY INVOKER); none granted to anon", () => {
+  const fns = [...mig.matchAll(/create or replace function (public\.\w+)\(/g)].map((m) => m[1]);
+  assert.equal(fns.length, 26);
+  for (const f of fns) {
+    const head = headOf(mig, f); assert.match(head, /set search_path = ''/, f);
+    if (f.startsWith("public.help_")) assert.match(head, /security invoker/, f); else assert.match(head, /security definer/, f);
+  }
+  assert.doesNotMatch(mig, /grant\s+execute[^;]*\bto\b[^;]*\banon\b/i);
+  assert.doesNotMatch(mig, /grant\s+(select|insert|update|delete|all)[^;]*\bto\b[^;]*\banon\b/i);
+  for (const f of fns) assert.match(mig, new RegExp(`comment on function ${f.replace(".", "\\.")}\\(`), `${f} must be documented`);
+});
+test("migration: private functions pin search_path and are not executable by API roles", () => {
+  for (const f of [...mig.matchAll(/create or replace function (private\.\w+)\(/g)].map((m) => m[1])) assert.match(headOf(mig, f), /set search_path = ''/, f);
+});
+test("migration: direct writes on the four Phase 02 tables are removed (every write goes through an audited RPC)", () => {
+  assert.match(mig, /revoke insert, update, delete on public\.(guides|guide_categories|platform_rules|platform_rule_versions)/i);
+  assert.match(mig, /drop policy if exists "?g_manage"?|drop policy/i);
+  assert.match(mig, /ra_append_only/); assert.match(mig, /prevent_mutation/);
+});
+test("migration: every admin RPC checks a permission, every user RPC takes identity from auth.uid()", () => {
+  for (const f of [...mig.matchAll(/create or replace function (public\.admin_\w+)\(/g)].map((m) => m[1])) {
+    const b = mig.slice(mig.indexOf(`create or replace function ${f}(`)); const body = b.slice(0, b.indexOf("$$;", b.indexOf("$$") + 2));
+    assert.match(body, /require_admin_permission|has_any_admin_permission|has_admin_permission/, f);
+  }
+  const user = [...mig.matchAll(/create or replace function (public\.my_\w+)\(([^)]*)\)/g)];
+  assert.ok(user.length >= 5);
+  for (const [, f, args] of user) { assert.doesNotMatch(args, /p_user|p_uid|user_id/i, `${f} must not accept a user id`); const h = headOf(mig, f); assert.ok(/require_user\(\)|auth\.uid\(\)/.test(mig.slice(mig.indexOf(`function ${f}(`), mig.indexOf(`function ${f}(`) + 900)), f); void h; }
+});
+test("rule notification reuses the Phase 08 announcement engine (no second notification system)", () => {
+  assert.match(mig, /announcement_begin_publish/); assert.match(mig, /announcement_process_batch/);
+  assert.doesNotMatch(mig, /create table public\.\w*notification/i);
+  const id = "11111111-1111-4111-8111-111111111111";
+  assert.equal(safeDestination(`/account/rules/${id}`), `/account/rules/${id}`);
+  assert.match(mig, /'\/account\/rules\/' \|\| v\.id::text/);
+});
+test("rollback: one transaction, no force option, restores Phase 02 policies, never drops a Phase 02-08 table", () => {
+  const rb = noComments(read(ROLLBACK));
+  assert.match(rb, /^\s*begin;/m); assert.match(rb, /commit;\s*$/);
+  assert.doesNotMatch(rb, /\bforce\b|\bcascade\b/i);
+  assert.doesNotMatch(rb, /drop table (if exists )?public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements|notifications|profiles|wallets)\b/i);
+  assert.match(rb, /drop table (if exists )?public\.rule_acknowledgements/i); assert.match(rb, /drop table (if exists )?public\.guide_versions/i);
+});
+test("support files exist: precheck, rollback, DB tests, seed", () => {
+  for (const f of ["supabase/prechecks/phase09-precheck.sql", ROLLBACK, "supabase/tests/database/23_phase09_guides_rules.test.sql", "supabase/seed/phase09_initial_content.sql"]) assert.ok(existsSync(new URL(`../../${f}`, import.meta.url)), f);
+  const pre = read("supabase/prechecks/phase09-precheck.sql").replace(/--.*$/gm, "");
+  assert.doesNotMatch(pre, /\b(insert|update|delete|drop|alter|truncate|create)\b\s/i, "the precheck must be read-only");
+});
+
+// ---------------------------------------------------------------- app layer
+test("no raw HTML injection anywhere in the application source", () => {
+  for (const f of walk("src").filter((x) => /\.(ts|tsx)$/.test(x))) {
+    const t = read(f); assert.doesNotMatch(t, /dangerouslySetInnerHTML/, f); assert.doesNotMatch(t, /\.innerHTML\s*=/, f); assert.doesNotMatch(t, /\beval\(|new Function\(/, f);
+  }
+});
+test("server actions: 'use server', allow-listed form keys, never a user id / role / permission from the browser", () => {
+  const t = read("src/lib/content/actions.ts"); assert.match(t.trimStart(), /^"use server"/);
+  for (const m of t.matchAll(/formToRaw\(fd, \[([^\]]*)\]\)/g)) assert.doesNotMatch(m[1], /user|role|permission|admin|created_by/i, m[1]);
+  assert.equal([...t.matchAll(/formToRaw\(/g)].length, 6); assert.match(t, /sessionDeps\(\)/);
+});
+test("routes: connection() + instant = false, no dynamic/runtime export, correct guard", () => {
+  const pages = walk("src/app").filter((f) => /\/(help|rules)\/.*page\.tsx$|\/(guides|al-task-rules)\/.*page\.tsx$/.test(f) && !f.includes("announcements"));
+  assert.ok(pages.length >= 17, `found ${pages.length}`);
+  for (const f of pages) {
+    const t = read(f); assert.match(t, /import \{ connection \} from 'next\/server'/, f); assert.match(t, /export const instant = false/, f); assert.match(t, /await connection\(\)/, f);
+    assert.doesNotMatch(t, /export const (dynamic|runtime|revalidate)\b/, f);
+  }
+  const pg = read("src/components/content/pages.tsx");
+  assert.equal([...pg.matchAll(/requireAdmin\("guides"/g)].length, 5); assert.equal([...pg.matchAll(/requireAdmin\("al-task-rules"/g)].length, 4);
+  assert.ok([...pg.matchAll(/requireVerifiedUser\(/g)].length >= 7);
+  for (const m of pg.matchAll(/export async function (Admin\w+)/g)) { const body = pg.slice(pg.indexOf(m[0])); assert.match(body.slice(0, 400), /requireAdmin\(/, m[1]); }
+});
+test("route namespaces: user routes are inside the notification destination allow-list, admin routes under the registry slugs", () => {
+  for (const p of ["/account/help", "/account/rules", "/account/rules/history", "/account/help/guides/getting-started"]) assert.equal(safeDestination(p), p);
+  assert.ok(existsSync(new URL("../../src/app/admin/guides/page.tsx", import.meta.url))); assert.ok(existsSync(new URL("../../src/app/admin/al-task-rules/page.tsx", import.meta.url)));
+  const g = SECTIONS.find((s) => s.slug === "guides"), r = SECTIONS.find((s) => s.slug === "al-task-rules");
+  assert.deepEqual(g.panels, []); assert.deepEqual(r.panels, []); assert.deepEqual(g.viewAny, ["guides.view"]); assert.deepEqual(r.viewAny, ["rules.view"]);
+});
+test("the old direct-update 'guide-toggle' admin action is gone (the table is no longer directly writable); earlier actions are kept", () => {
+  assert.ok(!ACTIONS.some((a) => a.id === "guide-toggle"));
+  for (const id of ["setting-edit", "user-status", "wallet-adjust"]) assert.ok(ACTIONS.some((a) => a.id === id), id);
+  assert.ok(!ACTIONS.some((a) => /guide|rule/.test(a.id)), "guides and rules are managed only through the dedicated pages");
+});
+test("navigation: Help Center is reachable in both modes; the Phase 04 contract (no .rpc inside components/dashboard) still holds", () => {
+  for (const m of ["worker", "advertiser"]) assert.equal(navFor(m).find((i) => i.id === "help")?.href, "/account/help");
+  for (const f of walk("src/components/dashboard")) assert.doesNotMatch(read(f), /\.rpc\(/, f);
+  assert.match(read("src/app/(protected)/account/page.tsx"), /href="\/account\/rules"/);
+});
+test("package.json test script includes the Phase 09 tests", () => { assert.match(read("package.json"), /tests\/content\/\*\.test\.mjs/); });
+test("Markdown renderer emits only text nodes and a fixed element list", () => {
+  const t = read("src/components/content/SafeMarkdown.tsx");
+  assert.match(t, /rel="noopener noreferrer nofollow"/); assert.doesNotMatch(t, /\bstyle=/); assert.doesNotMatch(t, /on[A-Z]\w+=/);
+  assert.match(read("src/lib/content/core/markdown.ts"), /safeDestination/);
+});

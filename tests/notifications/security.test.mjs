@@ -92,7 +92,7 @@ test("admin: announcements section is a dedicated page; the legacy direct-table 
   assert.ok(s); assert.deepEqual(s.panels, []); assert.ok(!s.headerActions?.length && !s.rowActions?.length);
   assert.deepEqual(s.viewAny, ["announcements.view"]);
   assert.ok(!ACTIONS.some((a) => a.id === "announcement-create" || a.id === "announcement-toggle"));
-  for (const id of ["guide-toggle", "setting-edit", "user-status", "wallet-adjust"]) assert.ok(ACTIONS.some((a) => a.id === id), `earlier action ${id} preserved`);
+  for (const id of ["setting-edit", "user-status", "wallet-adjust"]) assert.ok(ACTIONS.some((a) => a.id === id), `earlier action ${id} preserved`);
   for (const f of ["page.tsx", "new/page.tsx", "[id]/page.tsx", "groups/page.tsx", "groups/[id]/page.tsx"]) assert.ok(walk("src/app/admin/announcements").includes(`src/app/admin/announcements/${f}`), f);
 });
 test("admin pages authorise through requireAdmin('announcements') and the database re-checks", () => {

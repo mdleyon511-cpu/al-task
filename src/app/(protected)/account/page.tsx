@@ -59,7 +59,7 @@ async function AccountContent() {
           </div>
         ))}
       </section>
-      <p className="flex gap-4 text-sm"><Link className={linkClass} href="/profile">Edit profile</Link><Link className={linkClass} href="/account/notifications">Notifications</Link></p>
+      <p className="flex gap-4 text-sm"><Link className={linkClass} href="/profile">Edit profile</Link><Link className={linkClass} href="/account/notifications">Notifications</Link><Link className={linkClass} href="/account/help">Help Center</Link><Link className={linkClass} href="/account/rules">AL Task Rules</Link></p>
     </div>
   );
 }

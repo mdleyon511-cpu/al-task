@@ -79,8 +79,6 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: "wallet-adjust", label: "Adjust wallet", permission: "wallets.adjust", row: "uuid", success: "Wallet adjusted (ledger entry created).", confirm: "Creates a permanent ledger entry. Use a negative amount to deduct.",
     fields: [{ name: "amount", label: "Amount in USD (negative to deduct)", kind: "decimal", required: true }, reason()],
     call: { rpc: "admin_adjust_wallet", args: (v, id, req) => ({ p_user_id: id, p_amount: v.amount, p_reason: v.reason, p_idempotency_key: `admin-adjust:${req}` }) } },
-  { id: "guide-toggle", label: "Publish / unpublish", permission: "guides.manage", row: "uuid", success: "Guide updated.",
-    fields: [{ name: "published", label: "Published", kind: "bool" }], call: { update: { table: "guides", keyCol: "id", patch: (v) => ({ is_published: v.published === true, published_at: v.published === true ? new Date().toISOString() : null }) } } },
   { id: "setting-edit", label: "Edit setting", permission: "settings.manage", row: "key", success: "Setting saved.",
     fields: [{ name: "value", label: "Value (JSON)", kind: "json", required: true, max: 4000, hint: 'For example true, 5, or "text".' }], call: { update: { table: "site_settings", keyCol: "key", patch: (v) => ({ value: v.value }) } } },
   { id: "admin-role-assign", label: "Assign Admin role", permission: "admin_security.manage", row: "none", success: "Role assigned.", confirm: "Gives this user Admin powers. Only assign roles you intend.",
