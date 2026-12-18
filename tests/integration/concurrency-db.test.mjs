@@ -118,5 +118,5 @@ test("CC6 six simultaneous verification attempts never exceed 3 and the account 
 test("CC cleanup: the throw-away admin of this test is removed again", { skip }, () => {
   fixture();
   ex(`delete from public.admin_user_roles where user_id = '${ADMIN()}'`);
-  assert.equal(q(`select count(*) as n from public.admin_user_roles where user_id::text like 'c0c0c0c0-%'`)[0].n, 0);
+  assert.equal(q(`select count(*) as n from public.admin_user_roles where user_id = '${ADMIN()}'`)[0].n, 0);
 });

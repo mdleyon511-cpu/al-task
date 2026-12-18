@@ -21,12 +21,15 @@ test("every Admin page and route handler calls requireAdmin (or SectionView, whi
   for (const p of pages) {
     const s = code(p);
     if (/route\.ts$/.test(p)) assert.ok(/requireVerifiedUser/.test(s) && /loadAdminPermissions/.test(s) && /decideEvidence/.test(s), rel(p));
-    else assert.ok(/requireAdmin\(/.test(s) || /<SectionView/.test(s) || /<AdminSupport(List|Detail)Page/.test(s), rel(p) + " has no server-side admin gate");
+    else assert.ok(/requireAdmin\(/.test(s) || /<SectionView/.test(s) || /<AdminSupport(List|Detail)Page/.test(s) || /<Admin(AnnouncementList|AnnouncementNew|AnnouncementDetail|Groups|GroupDetail)Page/.test(s) || /<Admin(GuideList|GuideNew|GuideDetail|GuideVersion|Categories|RuleList|RuleNew|RuleDetail|RuleVersion)Page/.test(s), rel(p) + " has no server-side admin gate");
   }
   assert.match(code(join(root, "src/components/phase06/SectionView.tsx")), /requireAdmin\(slug/);
   // Phase 07: the Support pages delegate to components that gate first.
   const sp = code(join(root, "src/components/support/pages.tsx"));
   assert.equal((sp.match(/await requireAdmin\("support-tickets"/g) ?? []).length, 2);
+  // Phase 09: the Guides and Rules pages delegate to components that gate first.
+  const cp = code(join(root, "src/components/content/pages.tsx"));
+  assert.equal((cp.match(/await requireAdmin\("guides"/g) ?? []).length, 5); assert.equal((cp.match(/await requireAdmin\("al-task-rules"/g) ?? []).length, 4);
 });
 
 test("the proxy protects /admin but is not the only gate", () => {

@@ -3,6 +3,7 @@ import { logoutAction } from "@/app/(auth)/actions";
 import { MODE_HOME, type Mode } from "@/lib/dashboard/core/modes";
 import { Brand } from "./Brand";
 import { MobileNav } from "./MobileNav";
+import { NotificationBell } from "./NotificationBell";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { SidebarNav } from "./SidebarNav";
 
@@ -24,7 +25,7 @@ function PanelContent({ mode, held, email }: { mode: Mode; held: readonly Mode[]
 }
 
 /** Authenticated layout: sidebar on desktop (lg+), top bar + slide-over menu below. */
-export function DashboardShell({ mode, held, email, children }: { mode: Mode; held: readonly Mode[]; email: string; children: ReactNode }) {
+export function DashboardShell({ mode, held, email, unread = 0, children }: { mode: Mode; held: readonly Mode[]; email: string; unread?: number; children: ReactNode }) {
   const home = MODE_HOME[mode];
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -37,7 +38,10 @@ export function DashboardShell({ mode, held, email, children }: { mode: Mode; he
         <MobileNav brand={<Brand href={home} />}>
           <PanelContent mode={mode} held={held} email={email} />
         </MobileNav>
-        <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mb-4 flex justify-end"><NotificationBell unread={unread} /></div>
+          {children}
+        </main>
       </div>
     </div>
   );
