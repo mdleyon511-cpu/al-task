@@ -8,7 +8,7 @@ import { Message, SubmitButton, cardCls, inputCls } from "@/components/phase06/u
 
 export function UserSettingsForm({ initial }: { initial: UserSettings }) {
   const [state, action] = useActionState<ActionState<undefined>, FormData>(saveUserSettingsAction, IDLE);
-  const errors = state.fieldErrors ?? {};
+  const errors = (state.status === "error" ? state.fieldErrors : undefined) ?? {};
   const field = (id: string, label: string, name: string, value: string, choices: readonly { value: string; label: string }[], hint: string) => (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold text-slate-900">{label}</label>
