@@ -35,7 +35,7 @@ export type UserSettings = {
   reducedMotion: boolean;
 };
 
-export type SettingsErrors = Partial<Record<"preferredLanguage" | "timeZone" | "defaultPanel", string>>;
+export type SettingsErrors = Record<string, string>;
 
 const hasValue = <T extends readonly { value: string }[]>(items: T, value: unknown): value is T[number]["value"] =>
   typeof value === "string" && items.some((item) => item.value === value);
