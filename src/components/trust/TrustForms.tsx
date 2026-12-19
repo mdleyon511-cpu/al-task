@@ -7,13 +7,15 @@ import { Message, SubmitButton, cardCls, inputCls } from "@/components/phase06/u
 import {
   addAppealEvidenceAction,
   adminTrustAction,
+  createRestrictedSupportReviewAction,
   submitAccountAppealAction,
-  withdrawAccountAppealAction
+  withdrawAccountAppealAction,
+  replyRestrictedSupportReviewAction
 } from "@/lib/trust/actions";
 
-export function AppealSubmitForm({ type, verificationRequestId, title }: {
-  type: "network_verification" | "account_restriction";
-  verificationRequestId?: string;
+export function AppealSubmitForm({ type, targetId, title }: {
+  type: "verification" | "restriction";
+  targetId: string;
   title: string;
 }) {
   const id = useId();
@@ -29,11 +31,17 @@ export function AppealSubmitForm({ type, verificationRequestId, title }: {
   return (
     <form action={action} className={cardCls + " space-y-3"}>
       <input type="hidden" name="appealType" value={type} />
-      {verificationRequestId ? <input type="hidden" name="verificationRequestId" value={verificationRequestId} /> : null}
+      <input type="hidden" name={type === "verification" ? "verificationRequestId" : "restrictionId"} value={targetId} />
       <h3 className="font-semibold text-slate-900">{title}</h3>
-      <p className="text-sm text-slate-700">Explain what happened and what you would like the reviewer to reconsider. Include accurate information only.</p>
-      <label htmlFor={id + "-reason"} className="block text-sm font-medium text-slate-800">Your explanation</label>
-      <textarea id={id + "-reason"} name="reason" required minLength={20} maxLength={4000} rows={5} className={inputCls} placeholder="Please explain the situation (20–4,000 characters)." />
+      <div>
+        <label htmlFor={id + "-subject"} className="block text-sm font-medium text-slate-800">Subject</label>
+        <input id={id + "-subject"} name="subject" required minLength={5} maxLength={120} className={inputCls} placeholder="A short summary of your request" />
+      </div>
+      <div>
+        <label htmlFor={id + "-message"} className="block text-sm font-medium text-slate-800">Your explanation</label>
+        <textarea id={id + "-message"} name="message" required minLength={20} maxLength={3000} rows={5} className={inputCls} placeholder="Explain what happened and what you would like the reviewer to reconsider." />
+      </div>
+      <p className="text-xs leading-5 text-slate-500">Appeals are reviewed by a person. Include accurate information and do not share passwords, one-time codes or private keys.</p>
       <Message state={state} />
       <SubmitButton pending="Submitting appeal…">Submit appeal</SubmitButton>
     </form>
@@ -47,13 +55,13 @@ export function AppealEvidenceForm({ appealId }: { appealId: string }) {
     <form action={action} className={cardCls + " space-y-3"}>
       <input type="hidden" name="appealId" value={appealId} />
       <div>
-        <h2 className="font-semibold text-slate-900">Add supporting evidence</h2>
-        <p className="mt-1 text-sm text-slate-700">Add one PNG, JPEG or WebP image (maximum 5 MB). Images are stored privately and are visible only to you and authorised reviewers.</p>
+        <h2 className="font-semibold text-slate-900">Additional evidence</h2>
+        <p className="mt-1 text-sm text-slate-700">Add up to three PNG, JPEG or WebP images, each up to 5 MB. Files are stored privately and metadata is sanitised.</p>
       </div>
       <label htmlFor={id} className="block text-sm font-medium text-slate-800">Evidence image</label>
       <input id={id} name="evidence" type="file" accept="image/png,image/jpeg,image/webp" required className="block w-full text-sm text-slate-800 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold" />
       <Message state={state} />
-      <SubmitButton pending="Uploading evidence…">Upload evidence</SubmitButton>
+      <SubmitButton pending="Uploading evidence…">Add evidence</SubmitButton>
     </form>
   );
 }
@@ -74,80 +82,171 @@ export function WithdrawAppealForm({ appealId }: { appealId: string }) {
   );
 }
 
-export type TrustReviewer = { id: string; username: string };
+export function RestrictedSupportRequestForm({ modes }: { modes: readonly string[] }) {
+  const id = useId();
+  const [state, action] = useActionState<ActionState<{ ticketId: string; ticketNumber: string }>, FormData>(createRestrictedSupportReviewAction, IDLE);
+  const workerOnly = modes.length === 1 && modes[0] === "worker";
+  const advertiserOnly = modes.length === 1 && modes[0] === "advertiser";
+  if (state.status === "success" && state.data?.ticketId) {
+    return (
+      <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <p className="font-semibold">{state.message}</p>
+        <p className="mt-1">Reference: {state.data.ticketNumber || state.data.ticketId}</p>
+        <Link className="mt-2 inline-flex font-semibold underline" href={"/account/support-review/" + state.data.ticketId}>Open Support conversation</Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className={cardCls + " space-y-3"}>
+      <div>
+        <h2 className="font-semibold text-slate-950">Request help from Support</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-600">This creates a private account-review Support ticket. It does not remove an active restriction; a reviewer will assess your request.</p>
+      </div>
+      <div>
+        <label htmlFor={id + "-mode"} className="block text-sm font-medium text-slate-800">Account area</label>
+        <select id={id + "-mode"} name="panelRole" required defaultValue={workerOnly ? "worker" : advertiserOnly ? "advertiser" : ""} disabled={workerOnly || advertiserOnly} className={inputCls}>
+          {!workerOnly && !advertiserOnly ? <option value="" disabled>Choose a mode…</option> : null}
+          {modes.includes("worker") ? <option value="worker">Worker</option> : null}
+          {modes.includes("advertiser") ? <option value="advertiser">Advertiser</option> : null}
+        </select>
+        {(workerOnly || advertiserOnly) ? <input type="hidden" name="panelRole" value={workerOnly ? "worker" : "advertiser"} /> : null}
+      </div>
+      <div>
+        <label htmlFor={id + "-subject"} className="block text-sm font-medium text-slate-800">Subject</label>
+        <input id={id + "-subject"} name="subject" required minLength={5} maxLength={120} className={inputCls} />
+      </div>
+      <div>
+        <label htmlFor={id + "-description"} className="block text-sm font-medium text-slate-800">What should Support review?</label>
+        <textarea id={id + "-description"} name="description" rows={5} required minLength={20} maxLength={3000} className={inputCls} />
+      </div>
+      <Message state={state} />
+      <SubmitButton pending="Sending request…">Send Support request</SubmitButton>
+    </form>
+  );
+}
 
-export function TrustAdminActionForm({ kind, appealId, reviewers = [], decision }: {
-  kind: "assign" | "note" | "status" | "verification_evidence" | "decide";
-  appealId: string;
-  reviewers?: TrustReviewer[];
-  decision?: "approved" | "rejected";
+export function RestrictedSupportReplyForm({ ticketId }: { ticketId: string }) {
+  const [state, action] = useActionState<ActionState, FormData>(replyRestrictedSupportReviewAction, IDLE);
+  const id = useId();
+  return (
+    <form action={action} className={cardCls + " space-y-3"}>
+      <input type="hidden" name="ticketId" value={ticketId} />
+      <label htmlFor={id} className="block text-sm font-medium text-slate-800">Your reply</label>
+      <textarea id={id} name="body" required minLength={1} maxLength={5000} rows={4} className={inputCls} />
+      <Message state={state} />
+      <SubmitButton pending="Sending…">Send reply</SubmitButton>
+    </form>
+  );
+}
+
+export function TrustAdminForm({ kind, appealId, reportId, restrictionId, reviewers = [], permissions = [] }: {
+  kind: "assign-appeal" | "note-appeal" | "decide-appeal" | "assign-report" | "note-report" | "resolve-report" | "restrict-account" | "lift-restriction";
+  appealId?: string;
+  reportId?: string;
+  restrictionId?: string;
+  reviewers?: Array<{ user_id: string; username: string | null }>;
+  permissions?: readonly string[];
 }) {
   const id = useId();
   const [state, action] = useActionState<ActionState, FormData>(adminTrustAction, IDLE);
+  const isRestriction = kind === "restrict-account";
+  const isLift = kind === "lift-restriction";
+  const isDecision = kind === "decide-appeal";
+  const isResolve = kind === "resolve-report";
   return (
     <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <input type="hidden" name="kind" value={kind} />
-      <input type="hidden" name="appealId" value={appealId} />
-      {kind === "assign" ? (
+      {appealId ? <input type="hidden" name="appealId" value={appealId} /> : null}
+      {reportId ? <input type="hidden" name="reportId" value={reportId} /> : null}
+      {restrictionId ? <input type="hidden" name="restrictionId" value={restrictionId} /> : null}
+
+      {kind === "assign-appeal" || kind === "assign-report" ? (
         <div>
           <label htmlFor={id + "-reviewer"} className="block text-sm font-medium text-slate-800">Assign to reviewer</label>
           <select id={id + "-reviewer"} name="reviewerId" required defaultValue="" className={inputCls}>
             <option value="" disabled>Choose a reviewer…</option>
-            {reviewers.map(r => <option key={r.id} value={r.id}>{r.username}</option>)}
+            {reviewers.map((reviewer) => <option key={reviewer.user_id} value={reviewer.user_id}>{reviewer.username || reviewer.user_id.slice(0, 8)}</option>)}
           </select>
         </div>
       ) : null}
-      {kind === "note" ? (
+
+      {kind === "note-appeal" || kind === "note-report" ? (
         <div>
           <label htmlFor={id + "-note"} className="block text-sm font-medium text-slate-800">Internal reviewer note</label>
-          <textarea id={id + "-note"} name="note" rows={4} required minLength={3} maxLength={2000} className={inputCls} placeholder="This note is visible only to authorised reviewers." />
+          <textarea id={id + "-note"} name="body" required minLength={3} maxLength={1500} rows={4} className={inputCls} />
         </div>
       ) : null}
-      {kind === "status" ? (
+
+      {isDecision || isResolve ? (
         <>
           <div>
-            <label htmlFor={id + "-status"} className="block text-sm font-medium text-slate-800">Appeal status</label>
-            <select id={id + "-status"} name="status" defaultValue="in_review" className={inputCls}>
-              <option value="in_review">In review</option>
-              <option value="waiting_for_user">Waiting for user</option>
+            <label htmlFor={id + "-decision"} className="block text-sm font-medium text-slate-800">{isDecision ? "Appeal decision" : "Report outcome"}</label>
+            <select id={id + "-decision"} name="decision" required defaultValue="" className={inputCls}>
+              <option value="" disabled>Choose an outcome…</option>
+              {isDecision ? <><option value="approve">Approve appeal</option><option value="reject">Reject appeal</option></> : <><option value="dismissed">Dismiss report</option><option value="action_taken">Record follow-up action</option></>}
             </select>
           </div>
           <div>
-            <label htmlFor={id + "-message"} className="block text-sm font-medium text-slate-800">Message shown to the user</label>
-            <textarea id={id + "-message"} name="publicMessage" rows={3} maxLength={1200} className={inputCls} placeholder="Required when waiting for the user." />
-          </div>
-        </>
-      ) : null}
-      {kind === "verification_evidence" ? (
-        <>
-          <p className="text-sm text-slate-700">Record only facts you directly verified from the public account. These facts are checked against the original verification requirements.</p>
-          <div>
-            <label htmlFor={id + "-observed"} className="block text-sm font-medium text-slate-800">Observed account identifier</label>
-            <input id={id + "-observed"} name="observedIdentifier" required maxLength={200} className={inputCls} />
+            <label htmlFor={id + "-reason"} className="block text-sm font-medium text-slate-800">{isDecision ? "Reason shown to the user" : "Resolution shown to the reporter"}</label>
+            <textarea id={id + "-reason"} name={isDecision ? "publicReason" : "resolution"} required minLength={10} maxLength={500} rows={4} className={inputCls} />
           </div>
           <div>
-            <label htmlFor={id + "-posts"} className="block text-sm font-medium text-slate-800">Public posts / items observed</label>
-            <input id={id + "-posts"} name="publicPostCount" required type="number" min={0} max={10000000} step={1} className={inputCls} />
+            <label htmlFor={id + "-internal"} className="block text-sm font-medium text-slate-800">Optional internal note</label>
+            <textarea id={id + "-internal"} name="internalNote" maxLength={1500} rows={3} className={inputCls} />
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="flex items-center gap-2 text-sm text-slate-800"><input name="photoPresent" type="checkbox" value="yes" className="h-4 w-4" />Profile photo is present</label>
-            <label className="flex items-center gap-2 text-sm text-slate-800"><input name="profilePublic" type="checkbox" value="yes" className="h-4 w-4" />Profile is public</label>
-          </div>
-          <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" required className="mt-0.5 h-4 w-4" />I personally reviewed this account and entered truthful evidence.</label>
+          <label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required className="mt-0.5 h-4 w-4" />I reviewed the available evidence and confirm this human decision.</label>
         </>
       ) : null}
-      {kind === "decide" ? (
+
+      {isRestriction ? (
         <>
-          <input type="hidden" name="decision" value={decision} />
-          <p className="text-sm font-semibold text-slate-900">{decision === "approved" ? "Approve appeal" : "Reject appeal"}</p>
-          <label htmlFor={id + "-decision"} className="block text-sm font-medium text-slate-800">Decision reason shown to the user</label>
-          <textarea id={id + "-decision"} name="decisionReason" rows={4} required minLength={8} maxLength={1200} className={inputCls} />
-          <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" required className="mt-0.5 h-4 w-4" />I reviewed the evidence and confirm this human decision.</label>
+          <div>
+            <label htmlFor={id + "-username"} className="block text-sm font-medium text-slate-800">AL Task username</label>
+            <input id={id + "-username"} name="username" required minLength={3} maxLength={30} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor={id + "-level"} className="block text-sm font-medium text-slate-800">Restriction level</label>
+            <select id={id + "-level"} name="level" defaultValue="restricted" className={inputCls}><option value="restricted">Restricted</option><option value="suspended">Suspended</option></select>
+          </div>
+          <div>
+            <label htmlFor={id + "-duration"} className="block text-sm font-medium text-slate-800">Duration (days)</label>
+            <select id={id + "-duration"} name="durationDays" defaultValue="7" className={inputCls}><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select>
+          </div>
+          <div>
+            <label htmlFor={id + "-public"} className="block text-sm font-medium text-slate-800">Reason shown to the user</label>
+            <textarea id={id + "-public"} name="publicReason" required minLength={10} maxLength={500} rows={3} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor={id + "-internal"} className="block text-sm font-medium text-slate-800">Internal evidence / case notes</label>
+            <textarea id={id + "-internal"} name="internalReason" maxLength={1000} rows={3} className={inputCls} />
+          </div>
+          {permissions.includes("users.manage") ? (
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <label className="flex items-start gap-2 text-sm text-amber-950"><input type="checkbox" name="permanent" value="true" className="mt-0.5 h-4 w-4" />Permanent restriction (requires Super Admin emergency/legal authority).</label>
+              <label className="flex items-start gap-2 text-sm text-amber-950"><input type="checkbox" name="emergency" value="true" className="mt-0.5 h-4 w-4" />This is a documented urgent safety/legal exception.</label>
+              <label htmlFor={id + "-basis"} className="block text-xs font-medium text-amber-950">Emergency or legal basis (20–500 characters)</label>
+              <textarea id={id + "-basis"} name="emergencyBasis" maxLength={500} rows={3} className={inputCls} />
+            </div>
+          ) : null}
+          <p className="text-xs leading-5 text-slate-500">A report alone is not evidence. Review the case first. Temporary restriction is limited to 1–90 days. Permanent restriction is reserved for documented urgent exceptions.</p>
         </>
       ) : null}
+
+      {isLift ? (
+        <div>
+          <label htmlFor={id + "-lift"} className="block text-sm font-medium text-slate-800">Reason for lifting the restriction</label>
+          <textarea id={id + "-lift"} name="reason" required minLength={5} maxLength={500} rows={3} className={inputCls} />
+        </div>
+      ) : null}
+
       <Message state={state} />
-      <SubmitButton tone={kind === "decide" && decision === "rejected" ? "danger" : "primary"} pending="Saving review…">
-        {kind === "assign" ? "Assign reviewer" : kind === "note" ? "Save internal note" : kind === "status" ? "Update status" : kind === "verification_evidence" ? "Record reviewed evidence" : decision === "approved" ? "Approve appeal" : "Reject appeal"}
+      <SubmitButton tone={(isDecision && true) || (isResolve && true) ? "neutral" : isLift ? "primary" : isRestriction ? "danger" : "primary"} pending="Saving…">
+        {kind === "assign-appeal" || kind === "assign-report" ? "Assign reviewer"
+          : kind === "note-appeal" || kind === "note-report" ? "Save internal note"
+          : isDecision ? "Save appeal decision"
+          : isResolve ? "Save report outcome"
+          : isLift ? "Lift restriction"
+          : "Apply account restriction"}
       </SubmitButton>
     </form>
   );
