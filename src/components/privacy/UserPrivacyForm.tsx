@@ -26,7 +26,7 @@ export function UserPrivacyForm({ initial }: { initial: PrivacyPreferences }) {
           <h2 className="text-base font-semibold text-slate-900">Profile visibility preference</h2>
           <p className="mt-1 text-sm text-slate-600">This is a saved preference for a future member-profile feature. It does not change current access to your profile.</p>
         </div>
-        <fieldset aria-describedby={id + "-visibility-help " + id + "-visibility-error"}>
+        <fieldset aria-describedby={errors.profileVisibility ? id + "-visibility-help " + id + "-visibility-error" : id + "-visibility-help"}>
           <legend className="text-sm font-medium text-slate-900">Who should be allowed to view optional profile details in a future member profile?</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {PROFILE_VISIBILITY_OPTIONS.map((option) => (
