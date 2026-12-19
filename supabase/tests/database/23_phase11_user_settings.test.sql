@@ -32,9 +32,12 @@ select lives_ok($$update public.user_preferences set time_zone='Asia/Dhaka' wher
 select is((select time_zone from public.user_preferences), 'Asia/Dhaka', 'owner reads back updated time zone');
 select lives_ok($$update public.user_preferences set time_zone='Asia/Dubai' where user_id='22222222-2222-4222-8222-222222222222'$$,
   'updating another owner row is blocked by RLS');
+reset role;
 select is((select time_zone from public.user_preferences where user_id='22222222-2222-4222-8222-222222222222'),
   'UTC', 'another user preference remains unchanged');
-select throws_ok($$insert into public.user_preferences(user_id) values ('22222222-2222-4222-8222-222222222222')$$,
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select throws_ok($insert into public.user_preferences(user_id) values ('22222222-2222-4222-8222-222222222222')$,
   '42501', null, 'user cannot insert preferences for another account');
 
 select lives_ok($$select public.save_my_settings('bn','Asia/Dhaka','advertiser',true)$$,
