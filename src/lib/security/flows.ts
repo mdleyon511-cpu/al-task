@@ -33,7 +33,8 @@ const RATE_LIMITED = "Too many security changes were requested. Wait a little an
 
 function authenticationMessage(error: SecurityAuthError): string {
   if (error?.status === 429 || error?.code === "over_request_rate_limit") return RATE_LIMITED;
-  return "The current password is incorrect. Check it and try again.";
+  if (error?.code === "invalid_credentials") return "The current password is incorrect. Check it and try again.";
+  return GENERIC;
 }
 
 async function verifyCurrentPassword(
