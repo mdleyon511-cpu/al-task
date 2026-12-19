@@ -20,8 +20,8 @@ select ok(has_column_privilege('authenticated','public.profiles','avatar_url','U
   'existing owner profile update grant remains available for the server action');
 select ok(not has_table_privilege('anon','public.profiles','SELECT'),
   'anonymous profile access remains unavailable');
-select ok(has_table_privilege('authenticated','public.profiles','UPDATE'),
-  'profile update table grant remains present');
+select ok(not has_table_privilege('authenticated','public.profiles','DELETE'),
+  'authenticated users still cannot delete profiles');
 select ok(not exists (
   select 1 from pg_constraint
   where conrelid='public.user_preferences'::regclass and conname='profiles_avatar_url_object_path'
