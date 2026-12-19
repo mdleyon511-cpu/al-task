@@ -10,7 +10,7 @@ async function run(fn: (d: Awaited<ReturnType<typeof sessionDeps>>["base"], fd: 
   try {
     const { base } = await sessionDeps();
     const r = await fn(base, fd);
-    if (r.status === "success") { revalidatePath("/worker/tasks"); revalidatePath("/worker/my-tasks"); revalidatePath("/worker"); }
+    if (r.status === "success") { revalidatePath("/worker/tasks"); revalidatePath("/worker/my-tasks"); revalidatePath("/worker/progress"); revalidatePath("/worker"); }
     return r;
   } catch { return fail(GENERIC); }
 }
