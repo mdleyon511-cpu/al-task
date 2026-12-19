@@ -115,8 +115,8 @@ test("security page is protected, server actions use the verified session and on
   const component = read("src/components/security/AccountSecurityForms.tsx");
   const account = read("src/app/(protected)/account/page.tsx");
   const settings = read("src/app/(protected)/account/settings/page.tsx");
-  assert.match(account, /href="\\/account\\/security"/);
-  assert.match(settings, /href="\\/account\\/security"/);
+  assert.ok(account.includes('href="/account/security"'));
+  assert.ok(settings.includes('href="/account/security"'));
   assert.ok(page.includes('requireVerifiedUser("/account/security")'));
   assert.ok(actions.includes("sessionDeps()"));
   assert.ok(actions.includes('formToRaw(formData, ["currentPassword", "newPassword", "confirmPassword"])'));
