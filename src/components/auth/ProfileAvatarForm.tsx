@@ -9,7 +9,7 @@ type S = ActionState<undefined>;
 
 export function ProfileAvatarForm({ hasAvatar }: { hasAvatar: boolean }) {
   const [uploadState, uploadAction] = useActionState<S, FormData>(uploadProfileAvatarAction, IDLE);
-  const [removeState, removeAction] = useActionState<S, FormData>(removeProfileAvatarAction, IDLE);
+  const [removeState, removeAction, removePending] = useActionState<S, FormData>(removeProfileAvatarAction, IDLE);
 
   return (
     <section aria-labelledby="profile-picture-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -43,9 +43,11 @@ export function ProfileAvatarForm({ hasAvatar }: { hasAvatar: boolean }) {
           <form action={removeAction}>
             <button
               type="submit"
+              disabled={removePending}
+              aria-disabled={removePending}
               className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Remove current picture
+              {removePending ? "Removing…" : "Remove current picture"}
             </button>
           </form>
         </div>
