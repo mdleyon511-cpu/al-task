@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ProfileForm, type ProfileValues } from "@/components/auth/ProfileForm";
 import { Avatar } from "@/components/auth/Avatar";
+import { ProfileAvatarForm } from "@/components/auth/ProfileAvatarForm";
+import { signedProfileAvatarUrl } from "@/lib/profile/avatar-server";
 import { profileCompletion } from "@/lib/auth/core/validation";
 import { PROFILE_SELECT, requireVerifiedUser } from "@/lib/auth/session";
 
@@ -36,11 +38,12 @@ async function ProfileContent() {
     );
   }
   const progress = profileCompletion(data);
+  const avatarUrl = await signedProfileAvatarUrl(user.id, data.avatar_url);
   return (
     <>
       <section aria-label="Profile overview" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-4">
-          <Avatar name={data.username || "Member"} />
+          <Avatar name={data.username || "Member"} avatarUrl={avatarUrl} size="lg" />
           <div className="min-w-0">
             <h2 className="break-words text-lg font-semibold text-slate-900">{data.username || "Member"}</h2>
             <p className="text-sm text-slate-600">Verified account</p>
@@ -48,6 +51,7 @@ async function ProfileContent() {
         </div>
         <p className="mt-4 text-sm text-slate-600">{progress.filled} of {progress.total} profile fields completed</p>
       </section>
+      <ProfileAvatarForm hasAvatar={!!data.avatar_url} />
       <section aria-labelledby="edit-profile-heading" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="edit-profile-heading" className="mb-5 text-lg font-semibold text-slate-900">Edit profile details</h2>
         <ProfileForm mode="edit" profile={data as ProfileValues} />
