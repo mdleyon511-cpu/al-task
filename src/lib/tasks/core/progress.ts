@@ -168,7 +168,10 @@ export function toWorkerProgress(value: unknown): WorkerProgress | null {
     approvalRatePercent = null;
   } else {
     approvalRatePercent = percent(row.approval_rate_percent);
-    const expected = Math.round((approvedTasks / totalSubmitted) * 10_000) / 100;
+    const approved = BigInt(approvedTasks);
+    const submitted = BigInt(totalSubmitted);
+    const roundedHundredths = (approved * 10_000n + submitted / 2n) / submitted;
+    const expected = Number(roundedHundredths) / 100;
     if (approvalRatePercent === null || approvalRatePercent !== expected) return null;
   }
 
