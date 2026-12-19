@@ -37,7 +37,7 @@ export default async function AccountSettingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
       <header>
-        <div className="flex flex-wrap items-center gap-4"><Link href="/account" className="text-sm font-semibold text-indigo-700 underline">← Back to account</Link><Link href="/account/security" className="text-sm font-semibold text-indigo-700 underline">Account security →</Link></div>
+        <div className="flex flex-wrap items-center gap-4"><Link href="/account" className="text-sm font-semibold text-indigo-700 underline">← Back to account</Link><Link href="/account/security" className="text-sm font-semibold text-indigo-700 underline">Account security →</Link><Link href="/account/privacy" className="text-sm font-semibold text-indigo-700 underline">Privacy &amp; data →</Link></div>
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Account settings</h1>
         <p className="mt-1 text-sm text-slate-600">Manage language, regional display, workspace and accessibility preferences.</p>
       </header>
