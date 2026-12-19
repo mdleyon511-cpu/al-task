@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 export function Avatar({
   name,
   avatarUrl,
@@ -15,14 +13,18 @@ export function Avatar({
     ? "relative inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-xl font-semibold text-indigo-800 ring-4 ring-white shadow-sm"
     : "relative inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-base font-semibold text-indigo-800";
   return (
-    <span className={className} role={avatarUrl ? "img" : undefined} aria-label={avatarUrl ? `${name}'s profile picture` : undefined} aria-hidden={avatarUrl ? undefined : true}>
+    <span className={className} aria-hidden={avatarUrl ? undefined : true}>
       {avatarUrl ? (
-        <Image
+        // A signed Supabase URL is already optimized for direct delivery; avoid
+        // the Next image optimizer so private signed URLs are not rewritten.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           src={avatarUrl}
           alt={`${name}'s profile picture`}
           width={dimension}
           height={dimension}
-          unoptimized
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover"
         />
       ) : initials}
