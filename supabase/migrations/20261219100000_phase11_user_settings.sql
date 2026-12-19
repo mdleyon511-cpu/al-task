@@ -88,14 +88,14 @@ begin
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
-  if p_preferred_language not in ('en', 'bn')
-     or p_time_zone not in (
+  if p_preferred_language is null or p_preferred_language not in ('en', 'bn')
+     or p_time_zone is null or p_time_zone not in (
        'UTC', 'Asia/Dhaka', 'Asia/Kolkata', 'Asia/Kathmandu',
        'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin',
        'America/New_York', 'America/Chicago', 'America/Los_Angeles',
        'Australia/Sydney'
      )
-     or p_default_panel not in ('worker', 'advertiser')
+     or p_default_panel is null or p_default_panel not in ('worker', 'advertiser')
      or p_reduced_motion is null then
     raise exception 'invalid_settings' using errcode = '23514';
   end if;
