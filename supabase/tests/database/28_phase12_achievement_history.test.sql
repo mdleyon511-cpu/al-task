@@ -1,6 +1,6 @@
 -- Phase 12.3: owner-scoped earned/revoked achievement history and inactive definition visibility.
 begin;
-select plan(26);
+select plan(27);
 
 select ok(to_regprocedure('public.get_my_achievement_history()') is not null,
   'worker achievement history RPC exists');
@@ -37,6 +37,9 @@ select ok(exists (
    where conrelid='public.user_achievements'::regclass
      and conname='ua_user_achievement_key' and contype='u'
 ), 'unique user/achievement constraint remains the duplicate-award guard');
+select ok((select pg_get_functiondef('private.award_achievements(uuid)'::regprocedure)
+                   ilike '%on conflict (user_id, achievement_id) do nothing%'),
+  'the existing internal award writer remains idempotent');
 
 insert into auth.users (id, email) values
   ('12300000-0000-4000-8000-000000000001', 'phase123-history-worker-one@example.test'),
@@ -70,6 +73,11 @@ select is((select status::text from public.get_my_achievement_history() where co
   'earned', 'earned history status is preserved');
 select is((select status::text from public.get_my_achievement_history() where code='phase123_own_revoked'),
   'revoked', 'revoked history status is preserved');
+select is((select threshold from public.get_my_achievement_history() where code='phase123_own_earned'),
+  123456.01::numeric, 'history retains the achievement threshold metadata');
+select ok((select revoked_at is not null from public.get_my_achievement_history()
+            where code='phase123_own_revoked'),
+  'revoked history retains its revocation timestamp');
 select is((select count(*) from public.achievement_definitions
             where code in ('phase123_own_earned','phase123_own_revoked') and not is_active),
   2::bigint, 'worker one can read inactive definitions tied to their own history');
