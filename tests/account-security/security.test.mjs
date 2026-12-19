@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validateEmailChange, validatePasswordChange } from "../../src/lib/security/core.ts";
 import { changeEmailFlow, changePasswordFlow, signOutOtherSessionsFlow } from "../../src/lib/security/flows.ts";
+import { confirmFlow } from "../../src/lib/auth/core/flows.ts";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const CURRENT_EMAIL = "member@example.com";
@@ -121,4 +122,37 @@ test("security page is protected, server actions use the verified session and on
   assert.match(component, /autoComplete="new-password"/);
   assert.match(component, /confirmOtherSessions/);
   assert.doesNotMatch(actions, /service_role|admin client/i);
+});
+
+
+test("email-change confirmation callback accepts the email_change OTP and only redirects to the internal account page", async () => {
+  let verified = null;
+  const client = {
+    auth: {
+      verifyOtp: async (args) => { verified = args; return { data: {}, error: null }; },
+      exchangeCodeForSession: async () => ({ data: {}, error: null }),
+    },
+  };
+  const result = await confirmFlow(client, {
+    token_hash: "valid-token-hash-123",
+    type: "email_change",
+    next: "/account",
+  });
+  assert.deepEqual(verified, { token_hash: "valid-token-hash-123", type: "email_change" });
+  assert.deepEqual(result, { ok: true, redirectTo: "/account" });
+});
+
+test("email-change confirmation rejects untrusted external redirect targets", async () => {
+  const client = {
+    auth: {
+      verifyOtp: async () => ({ data: {}, error: null }),
+      exchangeCodeForSession: async () => ({ data: {}, error: null }),
+    },
+  };
+  const result = await confirmFlow(client, {
+    token_hash: "valid-token-hash-123",
+    type: "email_change",
+    next: "https://evil.example",
+  });
+  assert.deepEqual(result, { ok: true, redirectTo: "/profile/setup" });
 });
