@@ -1,6 +1,6 @@
 -- Phase 11.2: user settings, RLS and atomic save RPC.
 begin;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'settings-alice@example.test'),
@@ -51,8 +51,10 @@ select throws_ok($$select public.save_my_settings('fr','UTC','worker',false)$$,
   '23514', null, 'unsupported language is rejected');
 select throws_ok($$select public.save_my_settings('bn','Mars/Olympus','worker',false)$$,
   '23514', null, 'unsupported time zone is rejected');
-select throws_ok($$select public.save_my_settings('bn','UTC','admin',false)$$,
+select throws_ok($select public.save_my_settings('bn','UTC','admin',false)$,
   '23514', null, 'invalid default panel is rejected');
+select throws_ok($select public.save_my_settings('bn',null,'worker',false)$,
+  '23514', null, 'null time zone is rejected');
 
 reset role;
 select ok(not has_function_privilege('anon', 'public.save_my_settings(text,text,text,boolean)', 'EXECUTE'),
