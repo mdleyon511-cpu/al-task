@@ -75,5 +75,6 @@ test("private avatar URLs are signed briefly and only for the authenticated owne
   assert.match(server, /createSignedUrl\(objectPath, PROFILE_AVATAR_SIGNED_URL_SECONDS\)/);
   assert.match(server, /PROFILE_AVATAR_SIGNED_URL_SECONDS = 300/);
   assert.match(read("src/components/auth/ProfileAvatarForm.tsx"), /accept="image\/png,image\/jpeg/);
-  assert.match(read("src/components/auth/Avatar.tsx"), /unoptimized/);
+  assert.match(read("src/components/auth/Avatar.tsx"), /src=\{avatarUrl\}/);
+  assert.match(read("src/components/auth/Avatar.tsx"), /loading="lazy"/);
 });
