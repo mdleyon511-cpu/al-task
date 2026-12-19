@@ -113,6 +113,10 @@ test("security page is protected, server actions use the verified session and on
   const actions = read("src/app/(protected)/account/security/actions.ts");
   const flows = read("src/lib/security/flows.ts");
   const component = read("src/components/security/AccountSecurityForms.tsx");
+  const account = read("src/app/(protected)/account/page.tsx");
+  const settings = read("src/app/(protected)/account/settings/page.tsx");
+  assert.match(account, /href="\\/account\\/security"/);
+  assert.match(settings, /href="\\/account\\/security"/);
   assert.ok(page.includes('requireVerifiedUser("/account/security")'));
   assert.ok(actions.includes("sessionDeps()"));
   assert.ok(actions.includes('formToRaw(formData, ["currentPassword", "newPassword", "confirmPassword"])'));
@@ -155,4 +159,46 @@ test("email-change confirmation rejects untrusted external redirect targets", as
     next: "https://evil.example",
   });
   assert.deepEqual(result, { ok: true, redirectTo: "/profile/setup" });
+});
+
+
+test("Auth service errors remain generic instead of being reported as a wrong password", async () => {
+  const { deps, calls } = makeDeps({
+    auth: {
+      signInWithPassword: async () => ({
+        error: { code: "unexpected_network", status: 503, message: "internal service details" },
+      }),
+    },
+  });
+  const result = await changePasswordFlow(deps, VALID_PASSWORD);
+  assert.equal(result.status, "error");
+  assert.match(result.message, /couldn't complete/i);
+  assert.doesNotMatch(result.message, /incorrect|internal service details/i);
+  assert.equal(calls.length, 0);
+});
+
+test("password change rate limit blocks Auth calls before credential verification", async () => {
+  const { deps, calls } = makeDeps({
+    limiter: { hit: () => ({ ok: false, retryAfterSec: 45 }) },
+  });
+  const result = await changePasswordFlow(deps, VALID_PASSWORD);
+  assert.equal(result.status, "error");
+  assert.match(result.message, /45 seconds/);
+  assert.equal(calls.length, 0);
+});
+
+test("email change handles duplicate-address errors without exposing provider details", async () => {
+  const { deps } = makeDeps({
+    auth: {
+      updateUser: async () => ({ error: { code: "email_exists", message: "duplicate address details" } }),
+    },
+  });
+  const result = await changeEmailFlow(
+    deps,
+    { newEmail: "taken@example.com", currentPassword: "currentpass123" },
+    "https://al-task.example/auth/confirm?next=/account",
+  );
+  assert.equal(result.status, "error");
+  assert.match(result.fieldErrors?.newEmail ?? "", /another email/i);
+  assert.doesNotMatch(result.message, /duplicate address details/i);
 });
