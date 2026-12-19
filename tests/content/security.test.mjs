@@ -30,9 +30,9 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261219095138_phase11_user_settings.sql"), "Phase 11.2 user settings migration is present");
   assert.ok(files.includes("20261219100159_phase11_profile_avatars.sql"), "Phase 11.3 avatar migration is present");
   assert.ok(files.includes("20261219121916_phase11_privacy_preferences.sql"), "Phase 11.5 privacy preferences migration remains present");
-  assert.ok(files.includes("20261219130000_phase12_worker_stats_foundation.sql"), "Phase 12.1 foundation migration is present");
+  assert.ok(files.includes("20261219125038_phase12_worker_stats_foundation.sql"), "Phase 12.1 foundation migration is present");
   assert.ok(/^20261219[0-9]{6}_phase1[12]_[a-z0-9_]+[.]sql$/.test(files[files.length - 1]), "latest migration follows the current Phase 11/12 timestamp naming contract");
-  for (const f of ["20261219095138_phase11_user_settings.sql", "20261219100159_phase11_profile_avatars.sql", "20261219121916_phase11_privacy_preferences.sql", "20261219130000_phase12_worker_stats_foundation.sql"]) {
+  for (const f of ["20261219095138_phase11_user_settings.sql", "20261219100159_phase11_profile_avatars.sql", "20261219121916_phase11_privacy_preferences.sql", "20261219125038_phase12_worker_stats_foundation.sql"]) {
     const sql = read("supabase/migrations/" + f);
     assert.doesNotMatch(sql, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i, f + " is additive");
   }
