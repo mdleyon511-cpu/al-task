@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/phase06/AdminView";
 import { Empty, cardCls } from "@/components/phase06/ui";
 import { requireAdmin } from "@/lib/admin/server";
 import { requireVerifiedUser } from "@/lib/auth/session";
+import { isSupportedTimeZone } from "@/lib/settings/core";
 import { isUuid } from "@/lib/common/core/flow";
 import { ANNOUNCEMENT_STATUSES, CATEGORIES, FILTERS, LIMITS, STATUS_LABEL, canArchive, canEdit, canExpire, canPublish, canRetry, canSchedule, canUnschedule, isAnnouncementStatus, parseListQuery, statusLabel, type AnnouncementStatus } from "@/lib/notifications/core/model";
 import { dt, type Loose } from "@/lib/phase06/pages";
@@ -20,13 +21,15 @@ export const notificationsMetadata = { title: "Notifications — AL Task" };
 
 // ---------------------------------------------------------------- user inbox (one shared inbox for the whole account)
 export async function NotificationsPage({ searchParams }: { searchParams: Promise<Sp> }) {
-  const { supabase } = await requireVerifiedUser("/account/notifications");
+  const { supabase, user } = await requireVerifiedUser("/account/notifications");
   const db = supabase as unknown as Loose;
   const q = parseListQuery(await searchParams);
-  const [list, active] = await Promise.all([
+  const [list, active, preference] = await Promise.all([
     db.rpc("my_notifications_list", { p_filter: q.filter, p_category: q.category, p_limit: LIMITS.pageSize, p_offset: (q.page - 1) * LIMITS.pageSize }),
     db.rpc("my_active_announcements", { p_limit: 3 }),
+    supabase.from("user_preferences").select("time_zone").eq("user_id", user.id).maybeSingle(),
   ]);
+  const timeZone = isSupportedTimeZone(preference.data?.time_zone) ? preference.data.time_zone : "UTC";
   const d = list.error ? null : obj(list.data);
   const items = arr(d?.items);
   const href = (over: Partial<{ filter: string; category: string | null; page: number }>) => {
@@ -59,7 +62,7 @@ export async function NotificationsPage({ searchParams }: { searchParams: Promis
       {d ? <MarkAllReadForm category={q.category} disabled={num(d.unread) === 0} /> : null}
       {!d ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Notifications could not be loaded. Please reload the page.</p>
         : items.length === 0 ? <Empty>{q.filter === "unread" ? "You have no unread notifications." : "No notifications yet. Updates about your tasks, campaigns, wallet and support tickets will appear here."}</Empty>
-        : <ul className="space-y-3" aria-label="Notification history">{items.map((n) => <NotificationItem key={s(n.id)} n={n} />)}</ul>}
+        : <ul className="space-y-3" aria-label="Notification history">{items.map((n) => <NotificationItem key={s(n.id)} n={n} timeZone={timeZone} />)}</ul>}
       {d ? <nav aria-label="Pages" className="flex items-center justify-between text-sm">
         {q.page > 1 ? <Link className={link} href={href({ page: q.page - 1 })}>← Newer</Link> : <span />}
         {d.hasNext === true ? <Link className={link} href={href({ page: q.page + 1 })}>Older →</Link> : <span />}
