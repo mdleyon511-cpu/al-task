@@ -195,6 +195,38 @@ begin
 end;
 $$;
 
+create or replace function public.admin_account_report_assign(
+  p_report_id uuid,
+  p_reviewer_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_admin uuid := private.require_admin_permission('trust.assign');
+  v_report public.account_reports;
+  v_old uuid;
+begin
+  if not private.user_has_admin_permission(p_reviewer_id,'trust.review') then
+    raise exception 'reviewer_not_authorised' using errcode = '42501';
+  end if;
+  select * into v_report from public.account_reports r where r.id=p_report_id for update;
+  if not found then raise exception 'report_not_found' using errcode = 'no_data_found'; end if;
+  if v_report.status in ('actioned','dismissed') then raise exception 'report_closed' using errcode = 'check_violation'; end if;
+  v_old := v_report.assigned_to;
+  update public.account_reports set assigned_to=p_reviewer_id,
+    status=case when status='submitted' then 'in_review' else status end
+  where id=p_report_id;
+  insert into public.account_report_events(report_id,reporter_id,actor_id,actor_kind,visibility,event_type,status_from,status_to,message)
+  values(p_report_id,v_report.reporter_id,v_admin,'admin','admin','assigned',v_report.status,
+    case when v_report.status='submitted' then 'in_review' else v_report.status end,'Report reviewer assignment changed.');
+  perform private.log_admin_activity('account_report_assign','account_reports',p_report_id::text,
+    jsonb_build_object('assigned_to',v_old),jsonb_build_object('assigned_to',p_reviewer_id));
+end;
+$;
+
 create or replace function public.admin_account_report_review(
   p_report_id uuid,
   p_status text,
@@ -246,10 +278,12 @@ $$;
 revoke all on function public.my_account_report_submit(text,text,text) from public,anon,authenticated,service_role;
 revoke all on function public.my_account_reports_list(integer,integer) from public,anon,authenticated,service_role;
 revoke all on function public.admin_account_reports_list(text,text,integer,integer) from public,anon,authenticated,service_role;
+revoke all on function public.admin_account_report_assign(uuid,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.admin_account_report_review(uuid,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.my_account_report_submit(text,text,text) to authenticated;
 grant execute on function public.my_account_reports_list(integer,integer) to authenticated;
 grant execute on function public.admin_account_reports_list(text,text,integer,integer) to authenticated;
+grant execute on function public.admin_account_report_assign(uuid,uuid) to authenticated;
 grant execute on function public.admin_account_report_review(uuid,text,text) to authenticated;
 
 comment on table public.account_reports is
