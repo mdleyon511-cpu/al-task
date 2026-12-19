@@ -146,6 +146,14 @@ join public.admin_permissions p on p.code = 'trust.restrict'
 where r.code = 'moderator'
 on conflict do nothing;
 
+-- The TypeScript permission loader reads role links directly, so link Phase 10 permissions to Super Admin too.
+insert into public.admin_role_permissions(role_id, permission_id)
+select r.id, p.id
+from public.admin_roles r
+join public.admin_permissions p on p.code in ('trust.view','trust.review','trust.assign','trust.restrict')
+where r.code = 'super_admin'
+on conflict do nothing;
+
 create or replace function private.user_has_admin_permission(p_user_id uuid, p_permission text)
 returns boolean
 language sql
