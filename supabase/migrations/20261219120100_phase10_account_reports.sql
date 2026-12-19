@@ -178,7 +178,7 @@ begin
 
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into v_items
   from (
-    select r.id,r.category,r.details,r.status,r.created_at,r.updated_at,
+    select r.id,r.category,r.details,r.status,r.created_at,r.updated_at,r.assigned_to,
       reporter.username as reporter_username,target.username as reported_username,
       reviewer.username as reviewer,r.resolution_note
     from public.account_reports r
