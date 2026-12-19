@@ -118,6 +118,28 @@ export const SECTIONS: readonly Section[] = [
         columns: [{ key: "profiles.username", label: "User" }, { key: "admin_roles.code", label: "Role", kind: "badge" }, { key: "created_at", label: "Since", kind: "date" }, { key: "user_id", label: "User id", kind: "id" }], rowKey: "user_id", emptyText: "No Admin roles are assigned." },
       { id: "activity", title: "Activity log", source: { kind: "table", table: "admin_activity_logs", select: "id,created_at,admin_user_id,admin_role_codes,action,target_entity_type,target_entity_id", order: { col: "created_at" } },
         columns: [{ key: "created_at", label: "When", kind: "date" }, { key: "admin_user_id", label: "Admin", kind: "id" }, { key: "action", label: "Action", kind: "badge" }, { key: "target_entity_type", label: "Entity" }, { key: "target_entity_id", label: "Entity id", kind: "id" }], rowKey: "id", emptyText: "No Admin activity yet." }] },
+
+  {
+    id: "account-appeals", slug: "account-appeals", title: "Account Appeals & Trust",
+    summary: "Human review for rejected verification and account restrictions. Reports never trigger automatic bans.",
+    viewAny: ["trust.view"], scopeNote: "Review evidence and the account history before deciding. Account status changes require the separate trust.restrict permission.",
+    panels: [{
+      id: "appeals", title: "Appeal queue",
+      source: { kind: "rpc", fn: "admin_account_appeals_list", args: { p_status: "status", p_search: "search", p_limit: "limit", p_offset: "offset" } },
+      columns: [
+        { key: "submitted_at", label: "Submitted", kind: "date" },
+        { key: "username", label: "User" },
+        { key: "network", label: "Network" },
+        { key: "appeal_type", label: "Appeal type", kind: "badge" },
+        { key: "status", label: "Status", kind: "badge" },
+        { key: "account_status", label: "Account", kind: "badge" },
+        { key: "evidence_count", label: "Evidence", kind: "int" },
+        { key: "reviewer", label: "Assigned reviewer" }
+      ],
+      filters: [...STATUS(["submitted", "in_review", "waiting_for_user", "approved", "rejected", "withdrawn"]), SEARCH],
+      rowKey: "id", emptyText: "There are no appeals matching these filters."
+    }]
+  },
 ];
 
 export const sectionBySlug = (slug: string): Section | undefined => SECTIONS.find((s) => s.slug === slug);

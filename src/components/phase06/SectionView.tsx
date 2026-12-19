@@ -24,7 +24,11 @@ export async function SectionView({ slug, searchParams }: { slug: string; search
       {analytics ? <div className="mt-4">{analytics.data ? <KeyValues data={analytics.data} /> : <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Analytics could not be loaded.</p>}</div> : null}
       {panels.map(({ p, d }) => (
         <AdminPanelView key={p.id} section={sec} panel={p} data={d} sp={sp} permissions={permissions}
-          extraLinks={sec.id === "verification" ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-verification/${String(row.account_id)}`}>Open evidence</Link> : undefined} />
+          extraLinks={sec.id === "verification"
+            ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-verification/${String(row.account_id)}`}>Open evidence</Link>
+            : sec.id === "account-appeals"
+              ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-appeals/${String(row.id)}`}>Review appeal</Link>
+              : undefined} />
       ))}
     </AdminShell>
   );
