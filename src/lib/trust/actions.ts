@@ -373,7 +373,7 @@ export async function adminTrustAction(
       if (!permanent && (!Number.isInteger(duration) || duration! < 1 || duration! > 90)) return fail("Choose a duration between 1 and 90 days.");
       if (permanent && (!emergency || emergencyBasis.length < 20 || emergencyBasis.length > 500)) return fail("Permanent restriction needs a documented emergency or legal basis.");
       if (!emergency && emergencyBasis) return fail("Remove the emergency basis or confirm the emergency exception.");
-      const { data: profile, error: lookupError } = await supabase.from("profiles").select("id,account_status").ilike("username", username).maybeSingle();
+      const { data: profile, error: lookupError } = await supabase.from("profiles").select("id,account_status").eq("username", username).maybeSingle();
       if (lookupError || !profile || typeof profile !== "object" || !("id" in profile)) return fail("We could not find that AL Task account.");
       const { error } = await supabase.rpc("trust_restrict_account", {
         p_user_id: String(profile.id),

@@ -1,7 +1,7 @@
 // Navigation model + mobile-menu state. Pure module.
 import { MODE_HOME, type Mode } from "./modes.ts";
 
-export type IconName = "home" | "search" | "wallet" | "withdraw" | "user" | "megaphone" | "plus" | "support";
+export type IconName = "home" | "search" | "wallet" | "withdraw" | "user" | "megaphone" | "plus" | "support" | "shield" | "flag";
 
 export type NavItem = {
   id: string;
@@ -19,8 +19,8 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
     { id: "my-tasks", label: "My Tasks", href: "/worker/my-tasks", icon: "home" },
     { id: "withdraw", label: "Withdraw", href: "/worker/withdraw", icon: "withdraw" },
     { id: "support", label: "Support", href: "/worker/support", icon: "support" },
-    { id: "appeals", label: "Account Appeals", href: "/account/appeals", icon: "support" },
-    { id: "report-account", label: "Report Account", href: "/account/report", icon: "support" },
+    { id: "appeals", label: "Account Appeals", href: "/account/appeals", icon: "shield" },
+    { id: "report-account", label: "Report Account", href: "/account/report", icon: "flag" },
     { id: "help", label: "Help Center", href: "/account/help", icon: "search" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
