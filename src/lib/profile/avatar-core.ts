@@ -1,5 +1,5 @@
 // Profile avatar validation and owner-path checks. Pure module, shared with tests.
-import { validateImage, type ImageInfo } from "@/lib/verification/core/image";
+import { validateImage, type ImageInfo } from "../verification/core/image.ts";
 
 export const MAX_PROFILE_AVATAR_BYTES = 2 * 1024 * 1024;
 export const MAX_PROFILE_AVATAR_SIDE = 2048;
