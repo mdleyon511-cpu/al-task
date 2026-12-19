@@ -1,5 +1,5 @@
 // Phase 11.2 settings flow. Session identity comes from BaseDeps; the form never sends a user id.
-import { fail, gate, mapError, ok, GENERIC, type ActionState, type BaseDeps } from "@/lib/common/core/flow";
+import { fail, gate, mapError, ok, GENERIC, type ActionState, type BaseDeps } from "../common/core/flow.ts";
 import { validateUserSettings } from "./core";
 
 const SETTINGS_ERRORS: Readonly<Record<string, string>> = {
