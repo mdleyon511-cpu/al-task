@@ -97,6 +97,9 @@ function ProgressStats({ data }: { data: WorkerProgress }) {
 }
 
 export function WorkerProgressOverview({ progress }: { progress: Section<WorkerProgress> }) {
+  const nextTask = progress.status === "ok" ? firstOpen(progress.data.taskMilestones) : null;
+  const nextEarnings = progress.status === "ok" ? firstOpen(progress.data.earningsMilestones) : null;
+
   return (
     <section className={`${card} sm:col-span-2 lg:col-span-3`} aria-labelledby="worker-progress-overview">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -126,16 +129,16 @@ export function WorkerProgressOverview({ progress }: { progress: Section<WorkerP
               </div>
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              {firstOpen(progress.data.taskMilestones) ? (
+              {nextTask ? (
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Next task milestone</p>
-                  <TaskMilestoneCard item={firstOpen(progress.data.taskMilestones)!} />
+                  <TaskMilestoneCard item={nextTask} />
                 </div>
               ) : null}
-              {firstOpen(progress.data.earningsMilestones) ? (
+              {nextEarnings ? (
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Next earnings milestone</p>
-                  <EarningsMilestoneCard item={firstOpen(progress.data.earningsMilestones)!} />
+                  <EarningsMilestoneCard item={nextEarnings} />
                 </div>
               ) : null}
               {progress.data.taskMilestones.length === 0 && progress.data.earningsMilestones.length === 0 ? (
