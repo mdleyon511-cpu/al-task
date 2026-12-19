@@ -26,9 +26,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <Suspense fallback={<body className="min-h-full flex flex-col">{children}</body>}>
-        <RootBody>{children}</RootBody>
-      </Suspense>
+      <body className="min-h-full flex flex-col">
+        <Suspense fallback={children}>
+          <RootBody>{children}</RootBody>
+        </Suspense>
+      </body>
     </html>
   );
 }
@@ -38,11 +40,8 @@ async function RootBody({ children }: { children: ReactNode }) {
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (
-    <body
-      className="min-h-full flex flex-col"
-      data-reduced-motion={reducedMotion ? "true" : undefined}
-    >
+    <div className="contents" data-reduced-motion={reducedMotion ? "true" : undefined}>
       {children}
-    </body>
+    </div>
   );
 }
