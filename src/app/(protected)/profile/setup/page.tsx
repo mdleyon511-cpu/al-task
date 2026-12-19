@@ -20,6 +20,9 @@ export default function ProfileSetupPage() {
 
 async function SetupContent() {
   const { supabase, user } = await requireVerifiedUser("/profile/setup");
-  const { data } = await supabase.from("profiles").select(PROFILE_SELECT).eq("id", user.id).maybeSingle();
-  return <ProfileForm mode="setup" profile={(data ?? {}) as ProfileValues} />;
+  const { data, error } = await supabase.from("profiles").select(PROFILE_SELECT).eq("id", user.id).maybeSingle();
+  if (error || !data) {
+    return <p role="alert" className="text-sm text-red-700">Your profile could not be loaded. Please refresh and try again.</p>;
+  }
+  return <ProfileForm mode="setup" profile={data as ProfileValues} />;
 }
