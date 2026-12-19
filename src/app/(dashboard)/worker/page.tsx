@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { AccountNotice, ActivityCard, Amount, ActionLink, PageSkeleton, ProfileCard, SectionError, StatCard, WalletCard, WeeklyChart } from "@/components/dashboard/parts";
+import { WorkerProgressOverview } from "@/components/dashboard/WorkerProgress";
 import { requireMode } from "@/lib/dashboard/access";
 import { loadWorkerDashboard } from "@/lib/dashboard/core/data";
 import { welcomeName } from "@/lib/dashboard/core/format";
 import { formatUsd } from "@/lib/dashboard/core/money";
+import { loadWorkerProgress } from "@/lib/tasks/core/progress-data";
 
 export const metadata = { title: "Worker dashboard — AL Task" };
 
@@ -18,7 +20,10 @@ export default function WorkerDashboardPage() {
 async function WorkerDashboard() {
   // Re-validated here as well: layouts are not re-run on every client navigation.
   const { db, userId, email } = await requireMode("worker", "/worker");
-  const d = await loadWorkerDashboard(db, userId);
+  const [d, progress] = await Promise.all([
+    loadWorkerDashboard(db, userId),
+    loadWorkerProgress(db),
+  ]);
   const name = welcomeName(d.profile.status === "ok" ? d.profile.data?.username : null);
 
   return (
@@ -49,6 +54,7 @@ async function WorkerDashboard() {
           )}
         </StatCard>
 
+        <WorkerProgressOverview progress={progress} />
         <WeeklyChart earnings={d.earnings} />
         <ActivityCard recent={d.recent} />
       </div>
