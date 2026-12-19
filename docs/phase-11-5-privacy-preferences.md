@@ -17,7 +17,7 @@
 - The write RPC derives its user id only from auth.uid(); no browser-supplied user id is accepted.
 
 ## Database migration
-- supabase/migrations/20261219103000_phase11_privacy_preferences.sql
+- supabase/migrations/20261219121916_phase11_privacy_preferences.sql
 - Adds five fields to the existing owner-scoped user_preferences table.
 - Adds public.save_my_privacy_preferences(...), a SECURITY INVOKER RPC.
 - No new table or public profile read policy is created.
