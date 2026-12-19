@@ -87,7 +87,7 @@ test("privacy flow is rate limited before the database call", async () => {
   assert.equal(d.calls.length, 0);
 });
 test("privacy migration uses SECURITY INVOKER and no public profile grant", () => {
-  const sql = read("supabase/migrations/20261219103000_phase11_privacy_preferences.sql");
+  const sql = read("supabase/migrations/20261219121916_phase11_privacy_preferences.sql");
   assert.ok(sql.toLowerCase().includes("security invoker"));
   assert.ok(sql.includes("set search_path = ''"));
   assert.ok(sql.includes("v_uid uuid := (select auth.uid())"));

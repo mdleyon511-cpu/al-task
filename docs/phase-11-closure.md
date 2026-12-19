@@ -19,7 +19,7 @@ Phase 11 (Profile, User Settings and Media Management) is complete in code after
 ## Database changes
 - Phase 11.2: 20261219095138_phase11_user_settings.sql.
 - Phase 11.3: 20261219100159_phase11_profile_avatars.sql.
-- Phase 11.5: 20261219103000_phase11_privacy_preferences.sql.
+- Phase 11.5: 20261219121916_phase11_privacy_preferences.sql.
 - Phase 11.1 and 11.4 required no migration.
 
 ## Verification status
