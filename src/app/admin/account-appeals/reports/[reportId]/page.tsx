@@ -11,7 +11,7 @@ const date = (value: string) => new Date(value).toLocaleString("en", { dateStyle
 type Report = {
   id: string; category: string; details: string; status: string; created_at: string;
   reporter_username: string; reported_username: string; reviewer: string | null;
-  assigned_to: string | null; resolution_note: string | null;
+  assigned_to: string | null; resolution_note: string | null; target_reports_30d: number; distinct_reporters_30d: number; reports_by_reporter_30d: number;
 };
 
 export default async function AccountReportDetailAdminPage({ params }: { params: Promise<{ reportId: string }> }) {
@@ -50,13 +50,16 @@ export default async function AccountReportDetailAdminPage({ params }: { params:
           <div><dt className="text-xs text-slate-500">Submitted</dt><dd className="mt-1 text-sm text-slate-900">{date(report.created_at)}</dd></div>
           <div><dt className="text-xs text-slate-500">Category</dt><dd className="mt-1 text-sm capitalize text-slate-900">{report.category.replaceAll("_", " ")}</dd></div>
           <div><dt className="text-xs text-slate-500">Assigned reviewer</dt><dd className="mt-1 text-sm text-slate-900">{report.reviewer || "Unassigned"}</dd></div>
+          <div><dt className="text-xs text-slate-500">Reports about account (30 days)</dt><dd className="mt-1 text-sm font-semibold text-slate-900">{report.target_reports_30d}</dd></div>
+          <div><dt className="text-xs text-slate-500">Distinct reporters (30 days)</dt><dd className="mt-1 text-sm font-semibold text-slate-900">{report.distinct_reporters_30d}</dd></div>
+          <div><dt className="text-xs text-slate-500">Reports by this reporter (30 days)</dt><dd className="mt-1 text-sm font-semibold text-slate-900">{report.reports_by_reporter_30d}</dd></div>
         </dl>
         <div className="mt-4 border-t border-slate-100 pt-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Report details</p>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-800">{report.details}</p>
         </div>
         <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-          The reported user is not shown who submitted this report. A report outcome records the review only; it does not automatically alter the account status.
+          The reported user is not shown who submitted this report. Counts are human-review context only; neither report totals nor patterns automatically alter account status.
         </p>
         {report.resolution_note ? (
           <div className="mt-3 rounded-lg border border-slate-200 p-3">

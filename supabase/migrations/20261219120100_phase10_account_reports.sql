@@ -180,7 +180,16 @@ begin
   from (
     select r.id,r.category,r.details,r.status,r.created_at,r.updated_at,r.assigned_to,
       reporter.username as reporter_username,target.username as reported_username,
-      reviewer.username as reviewer,r.resolution_note
+      reviewer.username as reviewer,r.resolution_note,
+      (select count(*)::integer from public.account_reports rr
+        where rr.reported_user_id=r.reported_user_id
+          and rr.created_at >= clock_timestamp()-interval '30 days') as target_reports_30d,
+      (select count(distinct rr.reporter_id)::integer from public.account_reports rr
+        where rr.reported_user_id=r.reported_user_id
+          and rr.created_at >= clock_timestamp()-interval '30 days') as distinct_reporters_30d,
+      (select count(*)::integer from public.account_reports rr
+        where rr.reporter_id=r.reporter_id
+          and rr.created_at >= clock_timestamp()-interval '30 days') as reports_by_reporter_30d
     from public.account_reports r
     join public.profiles reporter on reporter.id=r.reporter_id
     join public.profiles target on target.id=r.reported_user_id
@@ -253,6 +262,7 @@ begin
 
   select * into v_report from public.account_reports r where r.id=p_report_id for update;
   if not found then raise exception 'report_not_found' using errcode = 'no_data_found'; end if;
+  if v_report.reporter_id = v_admin then raise exception 'cannot_review_own_request' using errcode = '42501'; end if;
   if v_report.status in ('actioned','dismissed') then raise exception 'report_closed' using errcode = 'check_violation'; end if;
   if v_report.assigned_to is not null and v_report.assigned_to<>v_admin then
     raise exception 'report_assigned_to_another_reviewer' using errcode = '42501';

@@ -23,7 +23,7 @@ const reason = (required = true): Field => ({ name: "reason", label: "Reason", k
 const T = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export const ACTIONS: readonly ActionDef[] = [
-  { id: "user-status", label: "Change user status", permission: "users.manage", row: "uuid", success: "User status updated.", confirm: "This changes what the user can do on AL Task.",
+  { id: "user-status", label: "Change user status", permission: "trust.restrict", row: "uuid", success: "User status updated.", confirm: "This changes what the user can do on AL Task.",
     fields: [{ name: "status", label: "New status", kind: "select", required: true, options: ["active", "restricted", "suspended"] }, reason(), { name: "is_emergency", label: "Emergency / legal exception (required for suspension)", kind: "bool" }],
     call: { rpc: "admin_set_account_status", args: (v, id) => ({ p_user_id: id, p_status: v.status, p_reason: v.reason, p_is_emergency: v.is_emergency === true }) } },
   { id: "verify-approve", label: "Approve account", permission: "verification.review", row: "uuid", success: "Account verified.",

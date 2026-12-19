@@ -12,9 +12,9 @@ const mk = (perms, over = {}) => { const calls = []; const client = {
   insert: async (table, row) => (calls.push({ t: "insert", table, row }), { error: null }) };
   return { calls, d: { user: { id: U, emailConfirmed: true }, limiter: okLim, ip: null, client, permissions: new Set(perms), ...over } }; };
 
-test("22 sections in the approved order, unique ids and slugs", () => {
-  assert.deepEqual(SECTIONS.map((s) => s.title), ["Admin Dashboard", "User Management", "Account Verification", "Advertiser Management", "Network Management", "Service Management", "Campaign Management", "Task Review", "Task Reports", "Pro Campaigns", "Add Funds", "Withdrawals", "Wallet Management", "Reward & Commission", "Support Tickets", "Announcements", "Guides", "AL Task Rules", "Analytics & Revenue", "Notification Management", "Website Settings", "Admin Security & Activity Logs"]);
-  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, 22); assert.equal(new Set(SECTIONS.map((s) => s.slug)).size, 22);
+test("23 sections in the approved order, unique ids and slugs", () => {
+  assert.deepEqual(SECTIONS.map((s) => s.title), ["Admin Dashboard", "User Management", "Account Verification", "Advertiser Management", "Network Management", "Service Management", "Campaign Management", "Task Review", "Task Reports", "Pro Campaigns", "Add Funds", "Withdrawals", "Wallet Management", "Reward & Commission", "Support Tickets", "Announcements", "Guides", "AL Task Rules", "Analytics & Revenue", "Notification Management", "Website Settings", "Admin Security & Activity Logs", "Account Appeals & Trust"]);
+  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, 23); assert.equal(new Set(SECTIONS.map((s) => s.slug)).size, 23);
   for (const s of SECTIONS) assert.ok(s.viewAny.length > 0 && s.summary.length > 10, s.id);
   assert.ok(sectionBySlug("account-verification"));
 });
@@ -49,7 +49,7 @@ test("action flow: no user / unknown action / missing permission never reach the
   assert.equal(a.calls.length, 0);
 });
 test("action flow: validation (uuid row, select allow-list, required reason, length) before any call", async () => {
-  const a = mk(["users.manage", "wallets.adjust", "settings.manage"]);
+  const a = mk(["trust.restrict", "wallets.adjust", "settings.manage"]);
   const run = (o) => runAdminAction(a.d, o);
   assert.equal((await run({ actionId: "user-status", rowId: "x", values: { status: "suspended", reason: "r" } })).status, "error");
   assert.equal((await run({ actionId: "user-status", rowId: ROW, values: { status: "root", reason: "r" } })).status, "error");
@@ -62,9 +62,9 @@ test("action flow: validation (uuid row, select allow-list, required reason, len
   assert.equal(a.calls.length, 0);
 });
 test("action flow: correct RPC and arguments; actor/ids are never taken from the form", async () => {
-  const a = mk(["users.manage", "wallets.adjust", "finance"]);
-  await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "abuse", p_user_id: "evil", admin_id: "evil" } });
-  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_set_account_status", args: { p_user_id: ROW, p_status: "suspended", p_reason: "abuse" } });
+  const a = mk(["trust.restrict", "wallets.adjust", "finance"]);
+  await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "documented emergency review with supporting evidence", is_emergency: true, p_user_id: "evil", admin_id: "evil" } });
+  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_set_account_status", args: { p_user_id: ROW, p_status: "suspended", p_reason: "documented emergency review with supporting evidence", p_is_emergency: true } });
   await runAdminAction(a.d, { actionId: "wallet-adjust", rowId: ROW, requestId: "33333333-3333-4333-8333-333333333333", values: { amount: "-2.50", reason: "fix" } });
   assert.deepEqual(a.calls[1].args, { p_user_id: ROW, p_amount: "-2.50", p_reason: "fix", p_idempotency_key: "admin-adjust:33333333-3333-4333-8333-333333333333" });
 });
@@ -90,11 +90,11 @@ test("database refusals are mapped to safe sentences, internals never leak", asy
   assert.equal((await runAdminAction(a.d, { actionId: "deposit-approve", rowId: ROW, values: {} })).status, "error");
 });
 test("the rate limit applies to permitted admin actions", async () => {
-  const a = mk(["users.manage"], { limiter: { hit: () => ({ ok: false, retryAfterSec: 30 }) } });
+  const a = mk(["trust.restrict"], { limiter: { hit: () => ({ ok: false, retryAfterSec: 30 }) } });
   assert.match((await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "active", reason: "r" } })).message, /Too many/);
 });
 test("evidence: only registered buckets, safe paths", () => {
-  assert.deepEqual(Object.keys(EVIDENCE_SOURCES).sort(), ["deposit-proofs", "network-evidence", "task-proofs"]);
+  assert.deepEqual(Object.keys(EVIDENCE_SOURCES).sort(), ["appeal-evidence", "deposit-proofs", "network-evidence", "task-proofs"]);
   assert.ok(validEvidencePath(`${U}/${ROW}/a.png`));
   for (const bad of ["", "/etc/passwd", `${U}/../x.png`, "short/x.png", `${U}/a\u0000.png`, "x".repeat(600)]) assert.equal(validEvidencePath(bad), false, bad);
 });
