@@ -24,3 +24,29 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* A user preference can extend the operating-system reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) {
+    scroll-behavior: auto;
+  }
+  html:not([data-reduced-motion="false"]) *,
+  html:not([data-reduced-motion="false"]) *::before,
+  html:not([data-reduced-motion="false"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+div[data-reduced-motion="true"],
+div[data-reduced-motion="true"] *,
+div[data-reduced-motion="true"] *::before,
+div[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

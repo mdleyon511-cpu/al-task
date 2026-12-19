@@ -5,6 +5,7 @@ import { useActionState, useId, useState, useTransition } from "react";
 import { IDLE, type ActionState } from "@/lib/common/core/flow";
 import { announcementAction, groupMembersAction, markAllReadAction, markReadAction, saveAnnouncementAction, saveGroupAction, setPreferencesAction } from "@/lib/notifications/actions";
 import { safeDestination } from "@/lib/notifications/core/model";
+import { formatInTimeZone } from "@/lib/settings/core";
 import { FieldError, Message, SubmitButton, cardCls, fieldErrors, inputCls } from "@/components/phase06/ui";
 
 type S = ActionState<unknown>;
@@ -24,7 +25,7 @@ export function MarkAllReadForm({ category, disabled }: { category: string | nul
 }
 
 /** One row. Opening the linked page also marks the notification as read; the link is re-validated against the internal-route allowlist. */
-export function NotificationItem({ n }: { n: Row }) {
+export function NotificationItem({ n, timeZone = "UTC" }: { n: Row; timeZone?: string }) {
   const [, action] = useActionState<S, FormData>(markReadAction, IDLE);
   const [, start] = useTransition();
   const dest = safeDestination(n.destination);
@@ -36,7 +37,7 @@ export function NotificationItem({ n }: { n: Row }) {
     <li className={`rounded-xl border p-4 ${unread ? "border-indigo-300 bg-indigo-50" : "border-slate-200 bg-white"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-600">{unread ? <span className="mr-2 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">New</span> : null}{str(n.category_label)} · {new Date(str(n.created_at)).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC</p>
+          <p className="text-xs font-semibold text-slate-600">{unread ? <span className="mr-2 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">New</span> : null}{str(n.category_label)} · {formatInTimeZone(str(n.created_at), timeZone)} · {timeZone}</p>
           <p className="mt-1 text-sm">{dest ? <Link href={dest} onClick={() => { if (unread) mark(true); }} className="underline decoration-indigo-400 underline-offset-2 hover:text-indigo-800">{title}</Link> : title}</p>
           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-800">{str(n.message)}</p>
         </div>

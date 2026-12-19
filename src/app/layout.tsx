@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -23,11 +25,23 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        <Suspense fallback={children}>
+          <RootBody>{children}</RootBody>
+        </Suspense>
+      </body>
     </html>
+  );
+}
+
+async function RootBody({ children }: { children: ReactNode }) {
+  const cookieStore = await cookies();
+  const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
+
+  return (
+    <div className="contents" data-reduced-motion={reducedMotion ? "true" : undefined}>
+      {children}
+    </div>
   );
 }

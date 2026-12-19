@@ -27,7 +27,10 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.equal(files.filter((f) => /phase10/i.test(f)).length, 1);
   const phase10Doc = read("docs/phase-10-live-database.md");
   for (const version of ["20261219055922", "20261219071843", "20261219072030", "20261219072908", "20261219084556"]) assert.ok(phase10Doc.includes(version), version);
-  assert.equal(files[files.length - 1], "20261219084556_phase10_restricted_support_review.sql", "the canonical Phase 10 support migration must be the newest migration");
+  assert.ok(files.includes("20261219100000_phase11_user_settings.sql"), "Phase 11.2 user settings migration is present");
+  assert.equal(files[files.length - 1], "20261219100000_phase11_user_settings.sql", "Phase 11.2 must be the newest migration");
+  const settingsMigration = read("supabase/migrations/20261219100000_phase11_user_settings.sql");
+  assert.doesNotMatch(settingsMigration, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i, "Phase 11.2 migration is additive");
   assert.doesNotMatch(mig, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\s+public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements|notifications)\b/i);
   assert.doesNotMatch(mig, /create table (if not exists )?public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements)\b/i);
   assert.match(mig, /create table public\.guide_versions/i); assert.match(mig, /create table public\.rule_acknowledgements/i);
