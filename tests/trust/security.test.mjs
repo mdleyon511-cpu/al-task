@@ -44,7 +44,7 @@ test("account evidence bucket and registered path are protected by short-lived s
   assert.match(route, /decideEvidence/);
   assert.match(route, /createSignedUrl/);
   const actions = read("src/lib/trust/actions.ts");
-  assert.match(actions, /storage\\.from\\("account-appeals"\\)/);
+  assert.match(actions, /storage\.from\("account-appeals"\)/);
   assert.match(actions, /p_object_path: objectPath/);
 });
 
@@ -54,17 +54,17 @@ test("reports never automatically restrict, suspend or ban a user", () => {
   const sql = read("supabase/migrations/20261219084556_phase10_restricted_support_review.sql");
   assert.doesNotMatch(reports, /trust_restrict_account|profiles.*account_status|suspended/);
   assert.match(sql, /review_support_only_for_restricted_accounts/);
-  assert.doesNotMatch(sql, /update public\\.profiles/);
+  assert.doesNotMatch(sql, /update public\.profiles/);
   assert.match(read("src/app/admin/account-appeals/reports/page.tsx"), /never triggers an account restriction/);
 });
 
 test("restricted accounts can request Support review without gaining general active-user access", () => {
   const sql = read("supabase/migrations/20261219084556_phase10_restricted_support_review.sql");
   for (const fn of ["trust_create_support_review_ticket","trust_support_review_ticket","trust_support_review_reply"]) assert.ok(sql.includes("function public." + fn), fn);
-  assert.match(sql, /v_status not in \('restricted'::public\\.account_status, 'suspended'::public\\.account_status\\)/);
-  assert.match(sql, /where t\\.id = p_ticket_id\\s+and t\\.user_id = v_uid/);
-  assert.match(sql, /revoke all on function public\\.trust_create_support_review_ticket/);
-  assert.match(sql, /grant execute on function public\\.trust_support_review_ticket/);
+  assert.match(sql, /v_status not in \('restricted'::public\.account_status, 'suspended'::public\.account_status\)/);
+  assert.match(sql, /where t\.id = p_ticket_id\s+and t\.user_id = v_uid/);
+  assert.match(sql, /revoke all on function public\.trust_create_support_review_ticket/);
+  assert.match(sql, /grant execute on function public\.trust_support_review_ticket/);
 });
 
 test("review routes are gated and use human-review RPCs", () => {
@@ -72,7 +72,7 @@ test("review routes are gated and use human-review RPCs", () => {
   const detail = read("src/app/admin/account-appeals/[appealId]/page.tsx");
   const reports = read("src/app/admin/account-appeals/reports/page.tsx");
   const restriction = read("src/app/admin/account-appeals/restrictions/page.tsx");
-  assert.match(queue, /requireAdmin\\("account-appeals"/);
+  assert.match(queue, /requireAdmin\("account-appeals"/);
   assert.match(queue, /trust_admin_list_appeals/);
   assert.match(detail, /trust_admin_get_appeal/);
   assert.match(detail, /trust_admin_reviewers/);

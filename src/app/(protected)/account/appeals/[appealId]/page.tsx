@@ -12,7 +12,7 @@ type AppealDetail = {
   verification: { request_id: string; review_note: string | null; network_name: string; account_username: string | null; account_url: string | null; status: string } | null;
   restriction: { id: string; restriction_level: string; public_reason: string; expires_at: string | null; lifted_at: string | null } | null;
   evidence: Array<{ id: string; object_path: string; original_name: string; mime_type: string; size_bytes: number; created_at: string }>;
-  events: Array<{ id: string; event_type: string; from_status: string | null; to_status: string | null; message: string; actor_kind: string; created_at: string }>;
+  events: Array<{ id?: string; event_type: string; from_status: string | null; to_status: string | null; message: string; actor_kind: string; created_at: string }>;
 };
 const open = (status: string) => status === "pending" || status === "in_review";
 
@@ -55,7 +55,7 @@ async function AppealDetailContent({ params }: { params: Promise<{ appealId: str
         <h2 className="font-semibold text-slate-950">Review timeline</h2>
         {detail.events?.length ? (
           <ol className="mt-4 space-y-4 border-l border-slate-200 pl-4">
-            {detail.events.map((event, index) => <li key={event.id ?? index} className="relative"><span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-indigo-600 bg-white" /><p className="text-sm font-medium text-slate-900">{event.message}</p><p className="mt-1 text-xs text-slate-500">{date(event.created_at)}</p></li>)}
+            {detail.events.map((event, index) => <li key={event.id ?? event.event_type + "-" + event.created_at + "-" + index} className="relative"><span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-indigo-600 bg-white" /><p className="text-sm font-medium text-slate-900">{event.message}</p><p className="mt-1 text-xs text-slate-500">{date(event.created_at)}</p></li>)}
           </ol>
         ) : <p className="mt-3 text-sm text-slate-600">No timeline events yet.</p>}
       </section>

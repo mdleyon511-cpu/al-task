@@ -23,7 +23,6 @@ export default function AccountAppealsPage() {
 
 async function AccountAppealsContent() {
   const { supabase, user } = await requireVerifiedUser("/account/appeals");
-  await supabase.rpc("trust_refresh_my_restriction");
   const [overviewResult, rolesResult] = await Promise.all([
     supabase.rpc("trust_my_overview"),
     supabase.from("user_roles").select("role").eq("user_id", user.id)
@@ -38,7 +37,8 @@ async function AccountAppealsContent() {
   const appeals = Array.isArray(overview?.appeals) ? overview!.appeals : [];
   const modes = Array.isArray(rolesResult.data) ? rolesResult.data.map((row) => String((row as {role?:unknown}).role ?? "")).filter((role) => role === "worker" || role === "advertiser") : [];
   const restricted = accountStatus === "restricted" || accountStatus === "suspended";
-  const pendingAppealTargets = new Set(appeals.filter((a) => a.status === "pending" || a.status === "in_review").map((a) => a.appeal_type + ":" + (a.target_label ?? "")));
+  const isOpenAppeal = (a: Appeal) => a.status === "pending" || a.status === "in_review";
+  const openRestrictionAppeal = appeals.find(a => a.appeal_type === "restriction" && isOpenAppeal(a));
 
   return (
     <div className="mx-auto max-w-4xl space-y-7">
@@ -72,7 +72,9 @@ async function AccountAppealsContent() {
             ) : <p className="text-sm text-slate-700">An active restriction is recorded, but its public notice is not available. Contact Support to request clarification.</p>}
             {activeRestrictions.map((restriction) => (
               <div key={restriction.id} className="mt-4">
-                <AppealSubmitForm type="restriction" targetId={restriction.id} title="Appeal this account restriction" />
+                {openRestrictionAppeal
+                  ? <p className="rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-900">Your appeal for this restriction is already open. <Link href={"/account/appeals/" + openRestrictionAppeal.id} className="font-semibold underline">View appeal status</Link>.</p>
+                  : <AppealSubmitForm type="restriction" targetId={restriction.id} title="Appeal this account restriction" />}
               </div>
             ))}
             <div className="mt-5">
@@ -92,7 +94,8 @@ async function AccountAppealsContent() {
         ) : (
           <div className="space-y-3">
             {verifications.map((v) => {
-              const canAppeal = v.status === "rejected" && !pendingAppealTargets.has("verification:" + (v.account_username ?? v.account_url ?? ""));
+              const targetLabel = v.account_username || v.account_url || v.network_name || "Network verification";
+              const openVerificationAppeal = appeals.find(a => a.appeal_type === "verification" && a.target_label === targetLabel && isOpenAppeal(a));
               return (
                 <article key={v.request_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -101,7 +104,9 @@ async function AccountAppealsContent() {
                   </div>
                   {v.review_note ? <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700"><strong className="text-slate-900">Reviewer’s reason:</strong> {v.review_note}</p> : null}
                   {v.status === "rejected" ? (
-                    <div className="mt-4"><AppealSubmitForm type="verification" targetId={v.request_id} title="Request another human review" /></div>
+                    <div className="mt-4">{openVerificationAppeal
+                      ? <p className="rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-900">An appeal for this verification is already open. <Link href={"/account/appeals/" + openVerificationAppeal.id} className="font-semibold underline">View appeal status</Link>.</p>
+                      : <AppealSubmitForm type="verification" targetId={v.request_id} title="Request another human review" />}</div>
                   ) : null}
                 </article>
               );

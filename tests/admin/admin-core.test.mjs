@@ -94,7 +94,7 @@ test("the rate limit applies to permitted admin actions", async () => {
   assert.match((await runAdminAction(a.d, { actionId: "user-status", rowId: ROW, values: { status: "active", reason: "r" } })).message, /Too many/);
 });
 test("evidence: only registered buckets, safe paths", () => {
-  assert.deepEqual(Object.keys(EVIDENCE_SOURCES).sort(), ["appeal-evidence", "deposit-proofs", "network-evidence", "task-proofs"]);
+  assert.deepEqual(Object.keys(EVIDENCE_SOURCES).sort(), ["account-appeals", "deposit-proofs", "network-evidence", "task-proofs"]);
   assert.ok(validEvidencePath(`${U}/${ROW}/a.png`));
   for (const bad of ["", "/etc/passwd", `${U}/../x.png`, "short/x.png", `${U}/a\u0000.png`, "x".repeat(600)]) assert.equal(validEvidencePath(bad), false, bad);
 });
