@@ -99,7 +99,7 @@ test("settings flow maps database failures to safe fixed messages", async () => 
 });
 
 test("database settings use owner RLS and an invoker RPC with no user-id argument", () => {
-  const sql = read("supabase/migrations/20261219100000_phase11_user_settings.sql");
+  const sql = read("supabase/migrations/20261219095138_phase11_user_settings.sql");
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /user_preferences_select_own[\s\S]*?user_id = \(select auth\.uid\(\)\)/);
   assert.match(sql, /user_preferences_insert_own[\s\S]*?with check \(user_id = \(select auth\.uid\(\)\)\)/);
