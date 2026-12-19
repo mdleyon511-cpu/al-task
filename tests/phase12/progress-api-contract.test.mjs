@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const sql = read("supabase/migrations/20261219130000_phase12_worker_progress_api.sql");
+const sql = read("supabase/migrations/20261219130531_phase12_worker_progress_api.sql");
 const model = read("src/lib/tasks/core/progress.ts");
 
 test("worker progress RPC is a zero-argument SECURITY INVOKER function using an empty search_path", () => {
