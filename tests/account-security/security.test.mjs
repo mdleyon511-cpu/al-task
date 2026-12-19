@@ -110,12 +110,13 @@ test("all security flows reject an expired or missing session before calling Aut
 test("security page is protected, server actions use the verified session and only allow-listed form fields", () => {
   const page = read("src/app/(protected)/account/security/page.tsx");
   const actions = read("src/app/(protected)/account/security/actions.ts");
+  const flows = read("src/lib/security/flows.ts");
   const component = read("src/components/security/AccountSecurityForms.tsx");
-  assert.match(page, /requireVerifiedUser\("\\/account\\/security"\\)/);
-  assert.match(actions, /sessionDeps\\(\\)/);
-  assert.match(actions, /formToRaw\\(formData, \\["currentPassword", "newPassword", "confirmPassword"\\]\\)/);
-  assert.match(actions, /formToRaw\\(formData, \\["currentPassword", "newEmail"\\]\\)/);
-  assert.match(actions, /scope: "others"/);
+  assert.ok(page.includes('requireVerifiedUser("/account/security")'));
+  assert.ok(actions.includes("sessionDeps()"));
+  assert.ok(actions.includes('formToRaw(formData, ["currentPassword", "newPassword", "confirmPassword"])'));
+  assert.ok(actions.includes('formToRaw(formData, ["currentPassword", "newEmail"])'));
+  assert.ok(flows.includes('signOut({ scope: "others" })'));
   assert.match(component, /autoComplete="current-password"/);
   assert.match(component, /autoComplete="new-password"/);
   assert.match(component, /confirmOtherSessions/);
