@@ -1,7 +1,7 @@
 // Read-only loaders for the authenticated worker progress and achievement RPCs.
 import type { DbClient, Section } from "../../dashboard/core/data";
-import { toAchievementHistory, type AchievementHistoryItem } from "./achievements";
-import { toWorkerProgress, type WorkerProgress } from "./progress";
+import { toAchievementHistory, type AchievementHistoryItem } from "./achievements.ts";
+import { toWorkerProgress, type WorkerProgress } from "./progress.ts";
 
 type RpcResult = {
   data: unknown;
