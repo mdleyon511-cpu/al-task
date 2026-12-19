@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 
-const statsMigration = read("supabase/migrations/20261219130000_phase12_worker_stats_foundation.sql");
+const statsMigration = read("supabase/migrations/20261219125038_phase12_worker_stats_foundation.sql");
 const definitionsMigration = read("supabase/migrations/20261105120700_support_content_audit.sql");
 const businessFunctions = read("supabase/migrations/20261105120800_business_functions.sql");
 const grantsMigration = read("supabase/migrations/20261105120900_rls_policies_grants.sql");
