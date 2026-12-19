@@ -1,13 +1,14 @@
 # Phase 10 — Live database contract
 
-The connected AL Task Supabase project already records the four Phase 10 migrations below:
+The connected AL Task Supabase project already records these Phase 10 migrations:
 
 - \`20261219055922 phase10_account_appeals_trust\`
 - \`20261219071843 phase10_trust_user_read_api\`
 - \`20261219072030 phase10_evidence_path_hardening\`
 - \`20261219072908 phase10_restriction_state_safety\`
+- \`20261219084556 phase10_restricted_support_review\`
 
-The application must use the **live schema and RPC names** below. An earlier, un-applied Phase 10 branch migration used a different draft schema and must not be replayed over this database. The canonical live tables are \`account_appeals\`, \`account_appeal_evidence\`, \`account_appeal_events\`, \`account_appeal_internal_notes\`, \`account_restrictions\`, \`account_reports\`, \`account_report_events\`, and \`account_report_internal_notes\`.
+The application must use the live schema and RPC names below. Earlier, un-applied draft Phase 10 SQL files with different table and function names have been removed. The canonical live tables are \`account_appeals\`, \`account_appeal_evidence\`, \`account_appeal_events\`, \`account_appeal_internal_notes\`, \`account_restrictions\`, \`account_reports\`, \`account_report_events\`, and \`account_report_internal_notes\`.
 
 ## User RPCs
 
@@ -18,6 +19,9 @@ The application must use the **live schema and RPC names** below. An earlier, un
 - \`trust_add_appeal_evidence(uuid, text, text, text, integer, text)\`
 - \`trust_withdraw_appeal(uuid)\`
 - \`trust_submit_account_report(text, text, text)\`
+- \`trust_create_support_review_ticket(uuid, text, app_role, text, text)\`
+- \`trust_support_review_ticket(uuid)\`
+- \`trust_support_review_reply(uuid, text, text)\`
 
 ## Reviewer RPCs
 
@@ -42,10 +46,11 @@ The permission codes are \`trust_appeals.view\`, \`trust_appeals.review\`, \`tru
 
 - Reports are confidential. A report count or coordinated activity is context for a reviewer only and never changes \`profiles.account_status\`.
 - Only a human reviewer can decide appeals or impose/lift account restrictions.
-- Permanent restriction is accepted by the database only with an emergency basis and the stronger user-management permission.
-- A verification appeal approval reopens the network verification request for a **fresh manual verification**; it does not mark the social account as verified.
+- Permanent restriction is accepted by the database only with an emergency/legal basis, an explicit urgent exception, and \`users.manage\`.
+- A verification appeal approval reopens the network verification request for a fresh manual verification; it does not mark the social account as verified.
 - A restriction appeal approval lifts only the appealed restriction. The profile becomes active only when no other active restriction remains.
 - Internal reviewer notes are never returned by user-facing RPCs.
 - Evidence is served only after the caller's session, permission/ownership, and registered object path are verified; signed links expire quickly.
+- Restricted users can open and reply to a dedicated Support review ticket, without unlocking general Worker or Advertiser actions.
 
-The live project did not have the original four SQL source files committed in the repository when Phase 10 integration began. They are therefore documented here rather than reconstructed inaccurately or replayed. The additive migration \`20261219084000_phase10_restricted_support_review.sql\` only adds the restricted-user Support review path; it does not recreate the existing appeal schema.
+The original Phase 10 base schema migrations were already applied in Supabase when this code integration began and were not present in the Git repository. They have not been reconstructed from guesses. The repository includes the exact additive migration for the restricted-account Support path applied on 19 December 2026.

@@ -27,7 +27,7 @@ export async function SectionView({ slug, searchParams }: { slug: string; search
           extraLinks={sec.id === "verification"
             ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-verification/${String(row.account_id)}`}>Open evidence</Link>
             : sec.id === "account-appeals"
-              ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-appeals/${String(row.id)}`}>Review appeal</Link>
+              ? (row) => <Link className="text-xs font-semibold text-indigo-700 underline" href={`/admin/account-appeals/${String(row.appeal_id)}`}>Review appeal</Link>
               : undefined} />
       ))}
     </AdminShell>

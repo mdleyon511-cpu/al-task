@@ -121,23 +121,23 @@ export const SECTIONS: readonly Section[] = [
 
   {
     id: "account-appeals", slug: "account-appeals", title: "Account Appeals & Trust",
-    summary: "Human review for rejected verification and account restrictions. Reports never trigger automatic bans.",
-    viewAny: ["trust.view"], scopeNote: "Review evidence and the account history before deciding. Account status changes require the separate trust.restrict permission.",
+    summary: "Human review for appeals, confidential account reports and restrictions. Reports never trigger automatic bans.",
+    viewAny: ["trust_appeals.view", "trust_reports.view"],
+    scopeNote: "Review evidence and account history before deciding. Report volume is context only; account status changes require a separate human action.",
     panels: [{
       id: "appeals", title: "Appeal queue",
-      source: { kind: "rpc", fn: "admin_account_appeals_list", args: { p_status: "status", p_search: "search", p_limit: "limit", p_offset: "offset" } },
+      source: { kind: "rpc", fn: "trust_admin_list_appeals", args: { p_status: "status", p_type: "type", p_search: "search", p_limit: "limit", p_offset: "offset" } },
       columns: [
-        { key: "submitted_at", label: "Submitted", kind: "date" },
+        { key: "created_at", label: "Submitted", kind: "date" },
         { key: "username", label: "User" },
-        { key: "network", label: "Network" },
+        { key: "target_label", label: "Target" },
         { key: "appeal_type", label: "Appeal type", kind: "badge" },
         { key: "status", label: "Status", kind: "badge" },
         { key: "account_status", label: "Account", kind: "badge" },
-        { key: "evidence_count", label: "Evidence", kind: "int" },
-        { key: "reviewer", label: "Assigned reviewer" }
+        { key: "reviewer_name", label: "Assigned reviewer" }
       ],
-      filters: [...STATUS(["submitted", "in_review", "waiting_for_user", "approved", "rejected", "withdrawn"]), SEARCH],
-      rowKey: "id", emptyText: "There are no appeals matching these filters."
+      filters: [...STATUS(["pending", "in_review", "approved", "rejected", "withdrawn"]), SEARCH],
+      rowKey: "appeal_id", emptyText: "There are no appeals matching these filters."
     }]
   },
 ];
