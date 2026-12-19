@@ -14,7 +14,7 @@ select lives_ok($$update public.profiles set avatar_url = '11111111-1111-4111-81
 select throws_ok($$update public.profiles set avatar_url = 'https://example.com/avatar.png' where id='11111111-1111-4111-8111-111111111111'$$,
   '23514', null, 'public/external URLs are rejected');
 select throws_ok($$update public.profiles set avatar_url = '22222222-2222-4222-8222-222222222222/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png' where id='11111111-1111-4111-8111-111111111111'$$,
-  '23514', null, 'avatar paths for another account are rejected by the app path validator but the DB permits format only');
+  '23514', null, 'avatar paths for another account are rejected by the profile row constraint');
 
 select ok(has_column_privilege('authenticated','public.profiles','avatar_url','UPDATE'),
   'existing owner profile update grant remains available for the server action');
@@ -26,6 +26,8 @@ select ok(not exists (
   select 1 from pg_constraint
   where conrelid='public.user_preferences'::regclass and conname='profiles_avatar_url_object_path'
 ), 'avatar constraint is attached only to profiles');
+select ok((select relrowsecurity from pg_class where oid='public.profiles'::regclass),
+  'profile RLS remains enabled');
 
 select * from finish();
 rollback;
