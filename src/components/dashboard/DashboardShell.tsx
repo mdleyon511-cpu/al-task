@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
 import { MODE_HOME, type Mode } from "@/lib/dashboard/core/modes";
 import { Brand } from "./Brand";
@@ -51,7 +52,7 @@ export function DashboardShell({ mode, held, email, unread = 0, accountStatus = 
                       : "Some AL Task features are temporarily limited. Open Account Appeals to see the reason and request a human review."}
                   </p>
                 </div>
-                <a href="/account/appeals" className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">View account notice</a>
+                <Link href="/account/appeals" className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">View account notice</Link>
               </div>
             </section>
           ) : null}
