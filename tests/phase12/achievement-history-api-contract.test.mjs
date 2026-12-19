@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const sql = read("supabase/migrations/20261219140000_phase12_worker_achievement_history.sql");
+const sql = read("supabase/migrations/20261219131649_phase12_worker_achievement_history.sql");
 
 test("achievement history RPC is zero-argument, SECURITY INVOKER and rejects unauthenticated callers", () => {
   assert.match(sql, /create or replace function public\.get_my_achievement_history\(\)/i);
