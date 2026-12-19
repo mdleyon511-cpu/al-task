@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Avatar } from "@/components/auth/Avatar";
+import { signedProfileAvatarUrl } from "@/lib/profile/avatar-server";
 import { linkClass } from "@/components/auth/ui";
 import { profileCompletion } from "@/lib/auth/core/validation";
 import { PROFILE_SELECT, requireVerifiedUser } from "@/lib/auth/session";
@@ -25,13 +26,14 @@ async function AccountContent() {
     supabase.from("user_preferences").select("default_panel").eq("user_id", user.id).maybeSingle(),
   ]);
   const defaultPanel = preferences?.default_panel === "advertiser" ? "advertiser" : "worker";
+  const avatarUrl = await signedProfileAvatarUrl(user.id, profile?.avatar_url);
   const progress = profileCompletion(profile);
   const display = profile?.username ?? user.email ?? "Member";
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <Avatar name={display} />
+        <Avatar name={display} avatarUrl={avatarUrl} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold text-slate-900">Welcome, {display}</h1>
           <p className="truncate text-sm text-slate-600">{user.email}</p>
