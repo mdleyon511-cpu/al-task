@@ -7,7 +7,7 @@ import { loadProfile } from "@/lib/dashboard/core/data";
 
 /** Async server component: validates the mode on the server, then renders the shell. Use inside <Suspense>. */
 export async function ModeShell({ mode, children }: { mode: Mode; children: ReactNode }) {
-  const { modes, email, db } = await requireMode(mode, MODE_HOME[mode]);
+  const { modes, email, db, userId } = await requireMode(mode, MODE_HOME[mode]);
   const unread = await unreadCount(db as unknown as Parameters<typeof unreadCount>[0]);
   const profile = await loadProfile(db, userId);
   const accountStatus = profile.status === "ok" ? profile.data?.accountStatus : undefined;

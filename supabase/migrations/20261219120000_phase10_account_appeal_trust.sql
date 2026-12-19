@@ -315,7 +315,11 @@ begin
     'requestId',r.id,'accountId',a.id,'network',n.name,'networkSlug',n.slug,
     'accountIdentifier',coalesce(a.account_username,a.account_url),
     'status',r.status::text,'reason',r.review_note,'reviewedAt',r.reviewed_at,'submittedAt',r.created_at,
-    'canAppeal',r.status::text = 'rejected'
+    'canAppeal',r.status::text = 'rejected' and not exists (
+      select 1 from public.account_appeals aa
+      where aa.verification_request_id=r.id and aa.appeal_type='network_verification'
+        and aa.status in ('submitted','in_review','waiting_for_user')
+    )
   ) order by r.created_at desc)
   into v_verifications
   from public.network_account_verification_requests r
