@@ -55,7 +55,7 @@ test("Phase 12 never replaces the established award writer or submission finaliz
   assert.match(foundation, /on conflict \(user_id, achievement_id\) do nothing/i);
   assert.match(foundation, /perform private\.award_achievements/i);
   assert.match(foundation, /set status = ''paid''/i);
-  assert.match(foundation, /rejection branch only/i);
+  assert.match(foundation, /reject branch only/i);
 });
 
 test("the three database suites cover foundation, progress metrics, and achievement history isolation", () => {
