@@ -31,6 +31,7 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
     { id: "add-funds", label: "Add Funds", href: "/advertiser/add-funds", icon: "plus" },
     { id: "support", label: "Support", href: "/advertiser/support", icon: "support" },
     { id: "appeals", label: "Account Appeals", href: "/account/appeals", icon: "support" },
+    { id: "report-account", label: "Report Account", href: "/account/report", icon: "support" },
     { id: "help", label: "Help Center", href: "/account/help", icon: "search" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
