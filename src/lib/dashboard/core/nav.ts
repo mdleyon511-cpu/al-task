@@ -20,6 +20,7 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
     { id: "withdraw", label: "Withdraw", href: "/worker/withdraw", icon: "withdraw" },
     { id: "support", label: "Support", href: "/worker/support", icon: "support" },
     { id: "appeals", label: "Account Appeals", href: "/account/appeals", icon: "support" },
+    { id: "report-account", label: "Report Account", href: "/account/report", icon: "support" },
     { id: "help", label: "Help Center", href: "/account/help", icon: "search" },
     { id: "profile", label: "Profile", href: "/profile", icon: "user" },
   ],
