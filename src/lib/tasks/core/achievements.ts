@@ -67,6 +67,9 @@ export function toAchievementHistory(value: unknown): AchievementHistoryItem[] |
     const revokedAt = row.revoked_at === null || row.revoked_at === undefined
       ? null
       : dateText(row.revoked_at);
+    const description = nullableText(row.description);
+
+    if (row.description !== null && row.description !== undefined && typeof row.description !== "string") return null;
 
     if (
       !userAchievementId || !achievementId || !code || !name ||
@@ -89,7 +92,7 @@ export function toAchievementHistory(value: unknown): AchievementHistoryItem[] |
       achievementType: achievementType as AchievementHistoryItem["achievementType"],
       thresholdUnits,
       name,
-      description: nullableText(row.description),
+      description,
       sortOrder,
       status: status as AchievementHistoryItem["status"],
       earnedAt,
