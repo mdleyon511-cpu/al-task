@@ -18,7 +18,8 @@ const PATHS: Record<IconName | Extra, ReactNode> = {
   lock: <path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3" />,
   alert: <path d="M12 3l10 18H2zM12 10v5M12 18h.01" />,
   shield: <path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6zM9 12l2 2 4-4" />,
-  flag: <path d="M5 21V4m0 0c4-3 7 3 11 0l3 1v9l-3-1c-4 3-7-3-11 0" />
+  flag: <path d="M5 21V4m0 0c4-3 7 3 11 0l3 1v9l-3-1c-4 3-7-3-11 0" />,
+  trophy: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z" /><path d="M7 6H4v2a4 4 0 004 4M17 6h3v2a4 4 0 01-4 4" /></>
 };
 
 /** Decorative inline icon (own simple paths; no icon package needed). Always aria-hidden. */
