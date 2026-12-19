@@ -50,37 +50,53 @@ export function AccountReportForm() {
 
 export type ReportReviewer = { id: string; username: string };
 
-export function AccountReportAdminForm({ reportId, reviewers = [] }: { reportId: string; reviewers?: ReportReviewer[] }) {
+export function AccountReportAdminForm({ reportId, reviewers = [], showAssign = true, showReview = true }: {
+  reportId: string; reviewers?: ReportReviewer[]; showAssign?: boolean; showReview?: boolean;
+}) {
+  return (
+    <div className="space-y-3">
+      {showAssign ? <ReportAssignForm reportId={reportId} reviewers={reviewers} /> : null}
+      {showReview ? <ReportReviewForm reportId={reportId} /> : null}
+    </div>
+  );
+}
+
+function ReportAssignForm({ reportId, reviewers }: { reportId: string; reviewers: ReportReviewer[] }) {
   const id = useId();
   const [state, action] = useActionState<ActionState, FormData>(adminAccountReportAction, IDLE);
   return (
-    <div className="space-y-3">
-      <form action={action} className="rounded-xl border border-slate-200 bg-white p-4">
-        <input type="hidden" name="kind" value="assign" />
-        <input type="hidden" name="reportId" value={reportId} />
-        <label htmlFor={id + "-reviewer"} className="block text-sm font-medium text-slate-800">Assign report to reviewer</label>
-        <select id={id + "-reviewer"} name="reviewerId" required defaultValue="" className={inputCls}>
-          <option value="" disabled>Choose reviewer…</option>
-          {reviewers.map(reviewer => <option key={reviewer.id} value={reviewer.id}>{reviewer.username}</option>)}
-        </select>
-        <div className="mt-3"><Message state={state} /></div>
-        <div className="mt-2"><SubmitButton pending="Assigning…">Assign reviewer</SubmitButton></div>
-      </form>
-      <form action={action} className="rounded-xl border border-slate-200 bg-white p-4">
-        <input type="hidden" name="kind" value="review" />
-        <input type="hidden" name="reportId" value={reportId} />
-        <label htmlFor={id + "-status"} className="block text-sm font-medium text-slate-800">Review outcome</label>
-        <select id={id + "-status"} name="status" defaultValue="in_review" className={inputCls}>
-          <option value="in_review">Keep under review</option>
-          <option value="actioned">Action recorded</option>
-          <option value="dismissed">Dismiss report</option>
-        </select>
-        <label htmlFor={id + "-note"} className="mt-3 block text-sm font-medium text-slate-800">Resolution note</label>
-        <textarea id={id + "-note"} name="resolutionNote" rows={4} maxLength={1200} className={inputCls} placeholder="Required for a final actioned or dismissed outcome." />
-        <p className="mt-2 text-xs leading-5 text-slate-500">Recording a report outcome does not change the reported account’s status. Any restriction requires a separate evidence-based human review.</p>
-        <div className="mt-3"><Message state={state} /></div>
-        <div className="mt-2"><SubmitButton pending="Saving review…">Save report review</SubmitButton></div>
-      </form>
-    </div>
+    <form action={action} className="rounded-xl border border-slate-200 bg-white p-4">
+      <input type="hidden" name="kind" value="assign" />
+      <input type="hidden" name="reportId" value={reportId} />
+      <label htmlFor={id + "-reviewer"} className="block text-sm font-medium text-slate-800">Assign report to reviewer</label>
+      <select id={id + "-reviewer"} name="reviewerId" required defaultValue="" className={inputCls}>
+        <option value="" disabled>Choose reviewer…</option>
+        {reviewers.map(reviewer => <option key={reviewer.id} value={reviewer.id}>{reviewer.username}</option>)}
+      </select>
+      <div className="mt-3"><Message state={state} /></div>
+      <div className="mt-2"><SubmitButton pending="Assigning…">Assign reviewer</SubmitButton></div>
+    </form>
+  );
+}
+
+function ReportReviewForm({ reportId }: { reportId: string }) {
+  const id = useId();
+  const [state, action] = useActionState<ActionState, FormData>(adminAccountReportAction, IDLE);
+  return (
+    <form action={action} className="rounded-xl border border-slate-200 bg-white p-4">
+      <input type="hidden" name="kind" value="review" />
+      <input type="hidden" name="reportId" value={reportId} />
+      <label htmlFor={id + "-status"} className="block text-sm font-medium text-slate-800">Review outcome</label>
+      <select id={id + "-status"} name="status" defaultValue="in_review" className={inputCls}>
+        <option value="in_review">Keep under review</option>
+        <option value="actioned">Action recorded</option>
+        <option value="dismissed">Dismiss report</option>
+      </select>
+      <label htmlFor={id + "-note"} className="mt-3 block text-sm font-medium text-slate-800">Resolution note</label>
+      <textarea id={id + "-note"} name="resolutionNote" rows={4} maxLength={1200} className={inputCls} placeholder="Required for a final actioned or dismissed outcome." />
+      <p className="mt-2 text-xs leading-5 text-slate-500">Recording a report outcome does not change the reported account’s status. Any restriction requires a separate evidence-based human review.</p>
+      <div className="mt-3"><Message state={state} /></div>
+      <div className="mt-2"><SubmitButton pending="Saving review…">Save report review</SubmitButton></div>
+    </form>
   );
 }

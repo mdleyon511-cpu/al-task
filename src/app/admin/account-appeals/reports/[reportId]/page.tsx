@@ -78,8 +78,7 @@ export default async function AccountReportDetailAdminPage({ params }: { params:
       ) : (
         <section className={cardCls + " mt-5 space-y-4"}>
           <h2 className="font-semibold text-slate-950">Review controls</h2>
-          {permissions.has("trust.assign") ? <AccountReportAdminForm reportId={reportId} reviewers={reviewers} /> : null}
-          {permissions.has("trust.review") ? <AccountReportAdminForm reportId={reportId} /> : null}
+          <AccountReportAdminForm reportId={reportId} reviewers={reviewers} showAssign={permissions.has("trust.assign")} showReview={permissions.has("trust.review")} />
           {!permissions.has("trust.review") ? <p className="text-sm text-slate-600">Your current role can view this report but cannot change its review outcome.</p> : null}
         </section>
       )}
