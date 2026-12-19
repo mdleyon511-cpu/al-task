@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { requireVerifiedUser } from "@/lib/auth/session";
 import { isSupportedTimeZone, type UserSettings } from "@/lib/settings/core";
 import { UserSettingsForm } from "@/components/settings/UserSettingsForm";
 
+export const instant = false;
 export const metadata = { title: "Account settings — AL Task" };
 
 export default async function AccountSettingsPage() {
+  await connection();
   const { supabase, user } = await requireVerifiedUser("/account/settings");
   const [profile, preferences] = await Promise.all([
     supabase.from("profiles").select("preferred_language").eq("id", user.id).maybeSingle(),
