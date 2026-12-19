@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -21,11 +22,14 @@ export const metadata: Metadata = {
   description: "AL Task is a human-reviewed social media task marketplace for workers and advertisers.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const cookieStore = await cookies();
+  const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-reduced-motion={reducedMotion ? "true" : undefined}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
