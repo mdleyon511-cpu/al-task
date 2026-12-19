@@ -81,11 +81,13 @@ function ProgressStats({ data }: { data: WorkerProgress }) {
   const stats = [
     { label: "Tasks submitted", value: data.totalSubmitted.toLocaleString("en-US") },
     { label: "Approved tasks", value: data.approvedTasks.toLocaleString("en-US") },
+    { label: "Rejected tasks", value: data.rejectedTasks.toLocaleString("en-US") },
+    { label: "Awaiting review", value: data.awaitingReview.toLocaleString("en-US") },
     { label: "Approval rate", value: data.approvalRatePercent === null ? "—" : `${formatPercent(data.approvalRatePercent)}%` },
     { label: "Lifetime task rewards", value: formatUsd(data.lifetimeEarningsUnits) },
   ];
   return (
-    <section aria-label="Progress summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Progress summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
       {stats.map((stat) => (
         <div key={stat.label} className={card}>
           <p className="text-sm text-slate-600">{stat.label}</p>
