@@ -55,12 +55,10 @@ export async function uploadProfileAvatarAction(_previous: S, formData: FormData
     if (uploadError) return fail(GENERIC);
     uploadedPath = newPath;
 
-    const { data: updated, error: updateError } = await supabase
-      .from("profiles")
-      .update({ avatar_url: newPath })
-      .eq("id", user.id)
-      .select("id")
-      .maybeSingle();
+    const updateResult = typeof oldPath === "string"
+      ? await supabase.from("profiles").update({ avatar_url: newPath }).eq("id", user.id).eq("avatar_url", oldPath).select("id").maybeSingle()
+      : await supabase.from("profiles").update({ avatar_url: newPath }).eq("id", user.id).is("avatar_url", null).select("id").maybeSingle();
+    const { data: updated, error: updateError } = updateResult;
 
     if (updateError || !updated) {
       await storage.remove([newPath]);
@@ -72,7 +70,7 @@ export async function uploadProfileAvatarAction(_previous: S, formData: FormData
     if (isOwnProfileAvatarPath(oldPath, user.id)) {
       // The profile now points at the new object; a failed cleanup only leaves
       // an inaccessible orphan and does not invalidate the successful update.
-      await storage.remove([oldPath]);
+      try { await storage.remove([oldPath]); } catch { /* best effort cleanup */ }
     }
 
     refreshProfileSurfaces();
@@ -101,13 +99,15 @@ export async function removeProfileAvatarAction(_previous: S, _formData: FormDat
     if (currentError || !current) return fail("Your profile could not be loaded. Reload and try again.");
 
     const oldPath: unknown = current.avatar_url;
+    if (typeof oldPath !== "string") return ok("There is no profile picture to remove.");
     const { data: updated, error: updateError } = await supabase
       .from("profiles")
       .update({ avatar_url: null })
       .eq("id", user.id)
+      .eq("avatar_url", oldPath)
       .select("id")
       .maybeSingle();
-    if (updateError || !updated) return fail("Your profile picture couldn't be removed. Please try again.");
+    if (updateError || !updated) return fail("Your profile picture changed. Reload the page and try again.");
 
     if (isOwnProfileAvatarPath(oldPath, user.id)) {
       try { await createServiceClient().storage.from(PROFILE_AVATAR_BUCKET).remove([oldPath]); } catch { /* profile is already detached */ }
