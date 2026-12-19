@@ -90,7 +90,9 @@ test("rejects malformed, incomplete, duplicated and inconsistent API data", () =
   assert.equal(toWorkerProgress({ ...response(), rejected_tasks: "not-a-number" }), null);
   assert.equal(toWorkerProgress({ ...response(), approved_tasks: 2 }), null);
   assert.equal(toWorkerProgress({ ...response(), approval_rate_percent: 50 }), null);
-  assert.equal(toWorkerProgress({ ...response(), task_milestones: [] }), toWorkerProgress({ ...response(), task_milestones: [] }));
+  const noActiveTaskMilestones = response();
+  noActiveTaskMilestones.task_milestones = [];
+  assert.deepEqual(toWorkerProgress(noActiveTaskMilestones)?.taskMilestones, []);
   const duplicate = response();
   duplicate.task_milestones = [...taskMilestones, taskMilestones[0]];
   assert.equal(toWorkerProgress(duplicate), null);
