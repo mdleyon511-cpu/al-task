@@ -139,12 +139,13 @@ export function RestrictedSupportReplyForm({ ticketId }: { ticketId: string }) {
   );
 }
 
-export function TrustAdminForm({ kind, appealId, reportId, restrictionId, reviewers = [], permissions = [] }: {
+export function TrustAdminForm({ kind, appealId, reportId, restrictionId, reviewers = [], currentReviewerId, permissions = [] }: {
   kind: "assign-appeal" | "note-appeal" | "decide-appeal" | "assign-report" | "note-report" | "resolve-report" | "restrict-account" | "lift-restriction";
   appealId?: string;
   reportId?: string;
   restrictionId?: string;
   reviewers?: Array<{ user_id: string; username: string | null }>;
+  currentReviewerId?: string | null;
   permissions?: readonly string[];
 }) {
   const id = useId();
@@ -163,7 +164,7 @@ export function TrustAdminForm({ kind, appealId, reportId, restrictionId, review
       {kind === "assign-appeal" || kind === "assign-report" ? (
         <div>
           <label htmlFor={id + "-reviewer"} className="block text-sm font-medium text-slate-800">Assign to reviewer</label>
-          <select id={id + "-reviewer"} name="reviewerId" required defaultValue="" className={inputCls}>
+          <select id={id + "-reviewer"} name="reviewerId" required defaultValue={currentReviewerId ?? ""} className={inputCls}>
             <option value="" disabled>Choose a reviewer…</option>
             {reviewers.map((reviewer) => <option key={reviewer.user_id} value={reviewer.user_id}>{reviewer.username || reviewer.user_id.slice(0, 8)}</option>)}
           </select>
