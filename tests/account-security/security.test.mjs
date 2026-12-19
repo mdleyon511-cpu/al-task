@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validateEmailChange, validatePasswordChange } from "../../src/lib/security/core.ts";
+import { changeEmailFlow, changePasswordFlow, signOutOtherSessionsFlow } from "../../src/lib/security/flows.ts";
+
+const USER = "11111111-1111-4111-8111-111111111111";
+const CURRENT_EMAIL = "member@example.com";
+const VALID_PASSWORD = {
+  currentPassword: "currentpass123",
+  newPassword: "newsecurepass456",
+  confirmPassword: "newsecurepass456",
+};
+function makeDeps(overrides = {}) {
+  const calls = [];
+  const limiter = { hit: () => ({ ok: true, retryAfterSec: 0 }) };
+  const auth = {
+    signInWithPassword: async (args) => { calls.push({ method: "signInWithPassword", args }); return { error: null }; },
+    updateUser: async (args) => { calls.push({ method: "updateUser", args }); return { error: null }; },
+    signOut: async (args) => { calls.push({ method: "signOut", args }); return { error: null }; },
+  };
+  return {
+    calls,
+    deps: {
+      auth: { ...auth, ...(overrides.auth ?? {}) },
+      user: overrides.user === undefined ? { id: USER, email: CURRENT_EMAIL, emailConfirmed: true } : overrides.user,
+      limiter: overrides.limiter ?? limiter,
+      ip: null,
+    },
+  };
+}
+const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+test("password change requires current password, strong new password and matching confirmation", () => {
+  assert.deepEqual(validatePasswordChange(VALID_PASSWORD), {});
+  assert.ok(validatePasswordChange({ ...VALID_PASSWORD, currentPassword: "" }).currentPassword);
+  assert.ok(validatePasswordChange({ ...VALID_PASSWORD, newPassword: "short1", confirmPassword: "short1" }).newPassword);
+  assert.ok(validatePasswordChange({ ...VALID_PASSWORD, confirmPassword: "different123" }).confirmPassword);
+  assert.ok(validatePasswordChange({ ...VALID_PASSWORD, newPassword: "currentpass123", confirmPassword: "currentpass123" }).newPassword);
+});
+
+test("email validation normalizes addresses, rejects the current address and checks the current password", () => {
+  const valid = validateEmailChange({ newEmail: " New.User@Example.com ", currentPassword: "currentpass123" }, CURRENT_EMAIL);
+  assert.deepEqual(valid.errors, {});
+  assert.equal(valid.email, "new.user@example.com");
+  assert.ok(validateEmailChange({ newEmail: CURRENT_EMAIL, currentPassword: "currentpass123" }, CURRENT_EMAIL).errors.newEmail);
+  assert.ok(validateEmailChange({ newEmail: "not-an-email", currentPassword: "currentpass123" }, CURRENT_EMAIL).errors.newEmail);
+  assert.ok(validateEmailChange({ newEmail: "new@example.com", currentPassword: "" }, CURRENT_EMAIL).errors.currentPassword);
+});
+
+test("password change verifies the current password through Auth before updating", async () => {
+  const { deps, calls } = makeDeps();
+  const result = await changePasswordFlow(deps, VALID_PASSWORD);
+  assert.equal(result.status, "success");
+  assert.deepEqual(calls, [
+    { method: "signInWithPassword", args: { email: CURRENT_EMAIL, password: "currentpass123" } },
+    { method: "updateUser", args: { password: "newsecurepass456" } },
+  ]);
+  assert.equal(JSON.stringify(calls).includes(USER), false);
+});
+
+test("incorrect current password stops password update and returns a fixed field error", async () => {
+  const { deps, calls } = makeDeps({ auth: {
+    signInWithPassword: async () => ({ error: { code: "invalid_credentials", status: 400, message: "secret details" } }),
+  } });
+  const result = await changePasswordFlow(deps, VALID_PASSWORD);
+  assert.equal(result.status, "error");
+  assert.match(result.message, /incorrect/);
+  assert.doesNotMatch(result.message, /secret details/);
+  assert.equal(calls.length, 0);
+});
+
+test("email change verifies the current password and requests a confirmation URL supplied by the server", async () => {
+  const { deps, calls } = makeDeps();
+  const result = await changeEmailFlow(
+    deps,
+    { newEmail: " New.Email@Example.com ", currentPassword: "currentpass123" },
+    "https://al-task.example/auth/confirm?next=/account",
+  );
+  assert.equal(result.status, "success");
+  assert.deepEqual(calls[1], {
+    method: "updateUser",
+    args: {
+      email: "new.email@example.com",
+      options: { emailRedirectTo: "https://al-task.example/auth/confirm?next=/account" },
+    },
+  });
+  assert.equal(JSON.stringify(calls).includes("userId"), false);
+});
+
+test("session action explicitly signs out other sessions and preserves the current scope", async () => {
+  const { deps, calls } = makeDeps();
+  const result = await signOutOtherSessionsFlow(deps);
+  assert.equal(result.status, "success");
+  assert.deepEqual(calls, [{ method: "signOut", args: { scope: "others" } }]);
+});
+
+test("all security flows reject an expired or missing session before calling Auth", async () => {
+  for (const flow of [
+    (d) => changePasswordFlow(d, VALID_PASSWORD),
+    (d) => changeEmailFlow(d, { newEmail: "new@example.com", currentPassword: "currentpass123" }, "https://example.com/auth/confirm?next=/account"),
+    (d) => signOutOtherSessionsFlow(d),
+  ]) {
+    const { deps, calls } = makeDeps({ user: null });
+    assert.equal((await flow(deps)).status, "error");
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("security page is protected, server actions use the verified session and only allow-listed form fields", () => {
+  const page = read("src/app/(protected)/account/security/page.tsx");
+  const actions = read("src/app/(protected)/account/security/actions.ts");
+  const component = read("src/components/security/AccountSecurityForms.tsx");
+  assert.match(page, /requireVerifiedUser\("\\/account\\/security"\\)/);
+  assert.match(actions, /sessionDeps\\(\\)/);
+  assert.match(actions, /formToRaw\\(formData, \\["currentPassword", "newPassword", "confirmPassword"\\]\\)/);
+  assert.match(actions, /formToRaw\\(formData, \\["currentPassword", "newEmail"\\]\\)/);
+  assert.match(actions, /scope: "others"/);
+  assert.match(component, /autoComplete="current-password"/);
+  assert.match(component, /autoComplete="new-password"/);
+  assert.match(component, /confirmOtherSessions/);
+  assert.doesNotMatch(actions, /service_role|admin client/i);
+});
