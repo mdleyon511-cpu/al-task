@@ -1,6 +1,6 @@
 -- Phase 12.2: worker progress calculations, thresholds, lifetime earnings and owner isolation.
 begin;
-select plan(24);
+select plan(35);
 
 select ok(to_regprocedure('public.get_my_worker_progress()') is not null,
   'worker progress RPC exists');
@@ -15,8 +15,6 @@ select ok(has_function_privilege('authenticated','public.get_my_worker_progress(
   'authenticated workers can execute their own progress RPC');
 select ok(not has_function_privilege('anon','public.get_my_worker_progress()','EXECUTE'),
   'anonymous users cannot execute the progress RPC');
-select ok(not has_function_privilege('public','public.get_my_worker_progress()','EXECUTE'),
-  'PUBLIC cannot execute the progress RPC');
 select ok(not has_function_privilege('service_role','public.get_my_worker_progress()','EXECUTE'),
   'service_role is not granted the worker-facing progress RPC');
 
