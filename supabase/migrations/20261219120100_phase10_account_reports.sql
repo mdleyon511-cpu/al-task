@@ -203,7 +203,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $phase10$
 declare
   v_admin uuid := private.require_admin_permission('trust.assign');
   v_report public.account_reports;
@@ -214,7 +214,9 @@ begin
   end if;
   select * into v_report from public.account_reports r where r.id=p_report_id for update;
   if not found then raise exception 'report_not_found' using errcode = 'no_data_found'; end if;
+  if v_report.reporter_id=v_admin then raise exception 'cannot_review_own_request' using errcode = '42501'; end if;
   if v_report.status in ('actioned','dismissed') then raise exception 'report_closed' using errcode = 'check_violation'; end if;
+  if v_report.reporter_id=p_reviewer_id then raise exception 'cannot_review_own_request' using errcode = '42501'; end if;
   v_old := v_report.assigned_to;
   update public.account_reports set assigned_to=p_reviewer_id,
     status=case when status='submitted' then 'in_review' else status end
@@ -225,7 +227,7 @@ begin
   perform private.log_admin_activity('account_report_assign','account_reports',p_report_id::text,
     jsonb_build_object('assigned_to',v_old),jsonb_build_object('assigned_to',p_reviewer_id));
 end;
-$;
+$phase10$;
 
 create or replace function public.admin_account_report_review(
   p_report_id uuid,

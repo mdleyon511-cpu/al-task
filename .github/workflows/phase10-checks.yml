@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase10-\${{ github.ref }}
+  group: phase10-checks
   cancel-in-progress: true
 
 jobs:

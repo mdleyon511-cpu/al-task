@@ -478,7 +478,7 @@ begin
   if (select count(*) from public.account_appeal_evidence e where e.appeal_id=p_appeal_id) >= 5 then
     raise exception 'evidence_limit_reached' using errcode = 'check_violation';
   end if;
-  if p_storage_path !~ ('^'||v_uid::text||'/'||p_appeal_id::text||'/[0-9a-f-]{36}\\.(png|jpg|webp)$')
+  if p_storage_path !~ ('^'||v_uid::text||'/'||p_appeal_id::text||'/[0-9a-f-]{36}\.(png|jpg|webp)$')
      or position('..' in p_storage_path)>0 then
     raise exception 'evidence_path_invalid' using errcode = 'check_violation';
   end if;
@@ -1129,7 +1129,7 @@ begin
   if (select count(*) from public.account_appeal_evidence e where e.appeal_id=p_appeal_id) >= 5 then
     raise exception 'evidence_limit_reached' using errcode = 'check_violation';
   end if;
-  if p_storage_path !~ ('^'||v_uid::text||'/'||p_appeal_id::text||'/[0-9a-f-]{36}\\.(png|jpg|webp)$')
+  if p_storage_path !~ ('^'||v_uid::text||'/'||p_appeal_id::text||'/[0-9a-f-]{36}\.(png|jpg|webp)$')
      or position('..' in p_storage_path)>0 then
     raise exception 'evidence_path_invalid' using errcode = 'check_violation';
   end if;
