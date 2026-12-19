@@ -34,6 +34,7 @@ export const EVIDENCE_SOURCES: Record<string, { permission: string; table: strin
   "network-evidence": { permission: "verification.view", table: "network_account_screenshots", column: "storage_path" },
   "task-proofs": { permission: "task_reviews.view", table: "task_submissions", column: "proof_screenshot_path" },
   "deposit-proofs": { permission: "deposits.view", table: "deposit_requests", column: "screenshot_path" },
+  "account-appeals": { permission: "trust_appeals.view", table: "account_appeal_evidence", column: "object_path" },
 };
 export const SIGNED_URL_SECONDS = 60;
 export function validEvidencePath(path: string): boolean {

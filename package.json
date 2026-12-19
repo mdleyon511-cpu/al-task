@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/auth/captcha-limit.test.mjs tests/auth/captcha.test.mjs tests/auth/flows.test.mjs tests/auth/site-url.test.mjs tests/auth/validation-redirect.test.mjs tests/dashboard/*.test.mjs tests/networks/*.test.mjs tests/pricing.test.mjs tests/verification/*.test.mjs tests/phase06/*.test.mjs tests/admin/*.test.mjs tests/support/*.test.mjs tests/notifications/*.test.mjs tests/content/*.test.mjs tests/integration/*.test.mjs",
+    "test": "node --test tests/auth/captcha-limit.test.mjs tests/auth/captcha.test.mjs tests/auth/flows.test.mjs tests/auth/site-url.test.mjs tests/auth/validation-redirect.test.mjs tests/dashboard/*.test.mjs tests/networks/*.test.mjs tests/pricing.test.mjs tests/verification/*.test.mjs tests/phase06/*.test.mjs tests/admin/*.test.mjs tests/support/*.test.mjs tests/notifications/*.test.mjs tests/content/*.test.mjs tests/trust/*.test.mjs tests/integration/*.test.mjs",
     "test:integration-helper": "node --test tests/integration-helper/*.test.mjs"
   },
   "dependencies": {

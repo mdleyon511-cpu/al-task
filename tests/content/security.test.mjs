@@ -1,4 +1,4 @@
-// Static contract checks for Phase 09: migration, rollback, server actions, routes, registry, rendering safety. No database needed.
+// Static contract checks for Phase 09 content and Phase 10 trust integration. No database needed.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -19,7 +19,15 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const files = readdirSync(new URL("../../supabase/migrations", import.meta.url)).filter((f) => f.endsWith(".sql")).sort();
   const stamps = files.map((f) => f.slice(0, 14)); assert.equal(new Set(stamps).size, stamps.length);
   assert.ok(MIG.split("/").pop().slice(0, 14) > "20261208120100");
-  assert.equal(files[files.length - 1], MIG.split("/").pop(), "Phase 09 must be the newest migration");
+  // Phase 10 core schema is already installed in the connected Supabase project.
+  // Its original SQL sources were not present in this repository; do not recreate
+  // inaccurate drafts. The only Phase 10 SQL source committed here is the additive,
+  // live-applied restricted-account Support migration.
+  assert.ok(files.includes("20261219084556_phase10_restricted_support_review.sql"));
+  assert.equal(files.filter((f) => /phase10/i.test(f)).length, 1);
+  const phase10Doc = read("docs/phase-10-live-database.md");
+  for (const version of ["20261219055922", "20261219071843", "20261219072030", "20261219072908", "20261219084556"]) assert.ok(phase10Doc.includes(version), version);
+  assert.equal(files[files.length - 1], "20261219084556_phase10_restricted_support_review.sql", "the canonical Phase 10 support migration must be the newest migration");
   assert.doesNotMatch(mig, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\s+public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements|notifications)\b/i);
   assert.doesNotMatch(mig, /create table (if not exists )?public\.(guides|guide_categories|platform_rules|platform_rule_versions|announcements)\b/i);
   assert.match(mig, /create table public\.guide_versions/i); assert.match(mig, /create table public\.rule_acknowledgements/i);

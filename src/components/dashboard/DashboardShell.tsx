@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
 import { MODE_HOME, type Mode } from "@/lib/dashboard/core/modes";
 import { Brand } from "./Brand";
@@ -25,7 +26,7 @@ function PanelContent({ mode, held, email }: { mode: Mode; held: readonly Mode[]
 }
 
 /** Authenticated layout: sidebar on desktop (lg+), top bar + slide-over menu below. */
-export function DashboardShell({ mode, held, email, unread = 0, children }: { mode: Mode; held: readonly Mode[]; email: string; unread?: number; children: ReactNode }) {
+export function DashboardShell({ mode, held, email, unread = 0, accountStatus = "active", children }: { mode: Mode; held: readonly Mode[]; email: string; unread?: number; accountStatus?: string; children: ReactNode }) {
   const home = MODE_HOME[mode];
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -40,6 +41,21 @@ export function DashboardShell({ mode, held, email, unread = 0, children }: { mo
         </MobileNav>
         <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="mb-4 flex justify-end"><NotificationBell unread={unread} /></div>
+          {accountStatus !== "active" ? (
+            <section role="status" aria-label="Account status" className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-amber-950">{accountStatus === "suspended" ? "Account suspended" : "Account restricted"}</p>
+                  <p className="mt-1 max-w-2xl text-sm text-amber-900">
+                    {accountStatus === "suspended"
+                      ? "Some AL Task features are unavailable while this account is under an urgent review. You can read the notice and request a review."
+                      : "Some AL Task features are temporarily limited. Open Account Appeals to see the reason and request a human review."}
+                  </p>
+                </div>
+                <Link href="/account/appeals" className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">View account notice</Link>
+              </div>
+            </section>
+          ) : null}
           {children}
         </main>
       </div>
