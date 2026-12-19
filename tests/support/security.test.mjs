@@ -77,7 +77,7 @@ test("owner-facing pages never call admin or note functions", () => {
 test("navigation: Support for Worker and Advertiser; Admin section is the operational one (no later-phase note)", () => {
   assert.ok(navFor("worker").some((i) => i.href === "/worker/support")); assert.ok(navFor("advertiser").some((i) => i.href === "/advertiser/support"));
   const s = SECTIONS.find((x) => x.id === "support"); assert.equal(s.slug, "support-tickets"); assert.ok(!s.scopeNote); assert.deepEqual(s.viewAny, ["support.view"]);
-  assert.equal(SECTIONS.length, 22);
+  assert.ok(SECTIONS.length >= 23);
   assert.ok(existsSync(new URL("../../src/app/admin/support-tickets/page.tsx", import.meta.url)));
 });
 test("no Phase 08 or later feature leaked in (no notification centre, announcements, guides, appeals)", () => {

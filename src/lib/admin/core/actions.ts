@@ -24,8 +24,8 @@ const T = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export const ACTIONS: readonly ActionDef[] = [
   { id: "user-status", label: "Change user status", permission: "users.manage", row: "uuid", success: "User status updated.", confirm: "This changes what the user can do on AL Task.",
-    fields: [{ name: "status", label: "New status", kind: "select", required: true, options: ["active", "restricted", "suspended"] }, reason()],
-    call: { rpc: "admin_set_account_status", args: (v, id) => ({ p_user_id: id, p_status: v.status, p_reason: v.reason }) } },
+    fields: [{ name: "status", label: "New status", kind: "select", required: true, options: ["active", "restricted", "suspended"] }, reason(), { name: "is_emergency", label: "Emergency / legal exception (required for suspension)", kind: "bool" }],
+    call: { rpc: "admin_set_account_status", args: (v, id) => ({ p_user_id: id, p_status: v.status, p_reason: v.reason, p_is_emergency: v.is_emergency === true }) } },
   { id: "verify-approve", label: "Approve account", permission: "verification.review", row: "uuid", success: "Account verified.",
     fields: [
       { name: "observed", label: "Identifier you saw on the profile", kind: "text", required: true, max: 200, hint: "Must match the linked account." },
@@ -95,6 +95,7 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   cannot_review_own_request: "You cannot review your own request.",
   cannot_adjust_own_wallet: "You cannot adjust your own wallet.",
   rejection_reason_required: "A reason is required.",
+  emergency_restriction_required: "Suspension is allowed only for a documented emergency or legal exception.",
   transaction_hash_required: "Enter the transaction hash.",
   deposit_request_not_pending: "This deposit was already reviewed.",
   withdrawal_request_not_pending: "This withdrawal was already processed.",
