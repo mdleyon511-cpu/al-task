@@ -63,7 +63,7 @@ test("profile avatar bucket remains private with strict size and type restrictio
   const sql = read("supabase/migrations/20261219101000_phase11_profile_avatars.sql");
   assert.match(sql, /'profile-avatars', 'profile-avatars', false, 2097152, array\['image\/png', 'image\/jpeg'\]/);
   assert.match(sql, /profiles_avatar_url_object_path/);
-  assert.match(sql, /split_part\\(avatar_url/);
+  assert.match(sql, /split_part\(avatar_url/);
   assert.match(sql, /id::text/);
   assert.doesNotMatch(sql, /create policy[^;]*profile-avatars/i);
   assert.match(sql, /public\.profiles[\s\S]*?avatar_url is null/);
