@@ -112,13 +112,13 @@ select ok(position('s.status = ''paid''' in lower(pg_get_functiondef('private.aw
   'task achievement calculations count paid submissions only');
 select ok(position('on conflict (user_id, achievement_id) do nothing' in lower(pg_get_functiondef('private.award_achievements(uuid)'::regprocedure))) > 0,
   'internal award writer is idempotent');
-select ok(
-  position('perform private.award_achievements' in lower(pg_get_functiondef('private.finalize_submission(uuid, public.submission_status, boolean, public.review_type, uuid, text, jsonb)'::regprocedure))) >
-  position('set status = ''paid''' in lower(pg_get_functiondef('private.finalize_submission(uuid, public.submission_status, boolean, public.review_type, uuid, text, jsonb)'::regprocedure))
-  and
-  position('perform private.award_achievements' in lower(pg_get_functiondef('private.finalize_submission(uuid, public.submission_status, boolean, public.review_type, uuid, text, jsonb)'::regprocedure))) <
-  position(E'\n  else' in lower(pg_get_functiondef('private.finalize_submission(uuid, public.submission_status, boolean, public.review_type, uuid, text, jsonb)'::regprocedure))),
-  'achievement awarding occurs only after approval and before the rejection branch');
+select ok((
+  select strpos(definition, 'set status = ''paid''') < strpos(definition, 'perform private.award_achievements')
+     and strpos(definition, 'perform private.award_achievements') < strpos(definition, E'\n  else')
+  from (select lower(pg_get_functiondef(
+    'private.finalize_submission(uuid, public.submission_status, boolean, public.review_type, uuid, text, jsonb)'::regprocedure
+  )) as definition) finalizer
+), 'achievement awarding occurs only after approval and before the rejection branch');
 
 -- Existing milestone catalogue remains complete and active.
 select is((select count(*) from public.achievement_definitions where is_active),
