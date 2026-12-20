@@ -198,9 +198,14 @@ export function WorkerProgressPageView({
             Your task statistics, lifetime credited rewards and achievement history. Only approved tasks count toward task milestones.
           </p>
         </div>
-        <Link href="/worker/my-tasks" className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
-          View my tasks
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/worker/analytics" className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+            View analytics
+          </Link>
+          <Link href="/worker/my-tasks" className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+            View my tasks
+          </Link>
+        </div>
       </header>
 
       {progress.status === "error" ? <SectionError message={progress.message} /> : (
