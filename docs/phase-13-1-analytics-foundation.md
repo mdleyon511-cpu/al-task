@@ -48,7 +48,7 @@ These were not duplicated.
 
 ## Additive indexes
 
-Migration 20261220114000_phase13_analytics_foundation.sql adds only the following indexes:
+Migration 20261220115515_phase13_analytics_foundation.sql adds only the following indexes:
 
 | Index | Purpose |
 | --- | --- |
