@@ -47,13 +47,19 @@ test("security: client components never import server data or access modules; no
     if (/^["']use client["']/m.test(s)) {
       assert.ok(!/lib\/dashboard\/access|core\/data|supabase|server-only/.test(s), `${rel(p)}: client component imports server code`);
     }
-    const allowsAnalyticsDateFilters = rel(p) === "src/app/(dashboard)/worker/analytics/page.tsx";
+    const workerAnalyticsPage = rel(p) === "src/app/(dashboard)/worker/analytics/page.tsx";
+    const advertiserAnalyticsPage = rel(p) === "src/app/(dashboard)/advertiser/analytics/page.tsx";
+    const allowsAnalyticsDateFilters = workerAnalyticsPage || advertiserAnalyticsPage;
     assert.ok(allowsAnalyticsDateFilters || !/searchParams|headers\(\)|cookies\(\)/.test(s), `${rel(p)}: reads request input`);
-    if (allowsAnalyticsDateFilters) {
+    if (workerAnalyticsPage) {
       assert.match(s, /requireMode\("worker", "\/worker\/analytics"\)/);
       assert.match(s, /parseWorkerAnalyticsQuery\(from, to, selectedGranularity\)/);
-      assert.doesNotMatch(s, /params\.role|searchParams\.role/i);
     }
+    if (advertiserAnalyticsPage) {
+      assert.match(s, /requireMode\("advertiser", "\/advertiser\/analytics"\)/);
+      assert.match(s, /parseAdvertiserAnalyticsQuery\(from, to, selectedGranularity\)/);
+    }
+    if (allowsAnalyticsDateFilters) assert.doesNotMatch(s, /params\.role|searchParams\.role/i);
     assert.ok(!/formData|"use server"/.test(s), `${rel(p)}: introduces a Server Action/form input`);
   }
 });
