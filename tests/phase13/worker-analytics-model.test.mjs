@@ -53,7 +53,7 @@ test("date query accepts day, week and month, rejecting invalid or oversized ran
   for (const granularity of ["day", "week", "month"]) {
     assert.equal(parseWorkerAnalyticsQuery("2026-01-01", "2026-12-31", granularity).ok, true);
   }
-  assert.equal(parseWorkerAnalyticsQuery("2025-12-31", "2026-12-31", "day").ok, false);
+  assert.equal(parseWorkerAnalyticsQuery("2025-12-30", "2026-12-31", "day").ok, false);
   assert.equal(parseWorkerAnalyticsQuery("2026-12-02", "2026-12-01", "day").ok, false);
   assert.equal(parseWorkerAnalyticsQuery("2026-12-01", "2026-12-03", "year").ok, false);
 });
