@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { IconName } from "@/lib/dashboard/core/nav";
 
-type Extra = "menu" | "close" | "clock" | "trend" | "lock" | "alert";
+type Extra = "menu" | "close" | "clock" | "lock" | "alert";
 const PATHS: Record<IconName | Extra, ReactNode> = {
   home: <path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></>,
