@@ -141,10 +141,9 @@ export function toWorkerAnalytics(value: unknown): WorkerAnalytics | null {
   const approved = count(summaryRow.approved);
   const rejected = count(summaryRow.rejected);
   const awaitingReview = count(summaryRow.awaiting_review);
-  const approvalRatePercent =
-    summaryRow.approval_rate_percent === null
-      ? null
-      : percent(summaryRow.approval_rate_percent);
+  const rateRaw = summaryRow.approval_rate_percent;
+  const approvalRatePercent = rateRaw === null ? null : percent(rateRaw);
+  if (rateRaw !== null && approvalRatePercent === null) return null;
   const earnedUnits = money(summaryRow.earned_units);
   const rewardTransactions = count(summaryRow.reward_transactions);
 
