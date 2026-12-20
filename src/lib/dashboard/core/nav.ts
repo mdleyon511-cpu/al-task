@@ -29,6 +29,7 @@ export const NAV: Record<Mode, readonly NavItem[]> = {
   advertiser: [
     { id: "overview", label: "Overview", href: "/advertiser", icon: "home" },
     { id: "campaigns", label: "Campaigns", href: "/advertiser/campaigns", icon: "megaphone" },
+    { id: "analytics", label: "Analytics", href: "/advertiser/analytics", icon: "trend" },
     { id: "pro", label: "Pro Campaigns", href: "/advertiser/pro", icon: "megaphone" },
     { id: "add-funds", label: "Add Funds", href: "/advertiser/add-funds", icon: "plus" },
     { id: "support", label: "Support", href: "/advertiser/support", icon: "support" },
