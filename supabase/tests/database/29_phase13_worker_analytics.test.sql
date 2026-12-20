@@ -1,6 +1,6 @@
 -- Phase 13.2: worker analytics RPC security, UTC buckets and date limits.
 begin;
-select plan(21);
+select plan(20);
 
 select ok(to_regprocedure('public.get_my_worker_analytics(date,date,text)') is not null,
   'worker analytics RPC exists');
