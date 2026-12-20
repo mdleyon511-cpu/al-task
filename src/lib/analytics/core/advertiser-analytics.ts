@@ -301,7 +301,7 @@ export function toAdvertiserAnalytics(value: unknown): AdvertiserAnalytics | nul
     const networkTasksSubmitted = count(network.tasks_submitted);
     const networkApprovedCount = count(network.approved);
     const networkRejectedCount = count(network.rejected);
-    const networkAwaiting = count(network.awaiting_review);
+    const networkAwaitingCount = count(network.awaiting_review);
     const networkTotalSpend = money(network.total_spend);
 
     if (
@@ -310,7 +310,7 @@ export function toAdvertiserAnalytics(value: unknown): AdvertiserAnalytics | nul
       networkTasksSubmitted === null || networkApprovedCount === null ||
       networkRejectedCount === null || networkAwaiting === null ||
       networkTotalSpend === null ||
-      networkApprovedCount + networkRejectedCount + networkAwaiting !== networkTasksSubmitted
+      networkApprovedCount + networkRejectedCount + networkAwaitingCount !== networkTasksSubmitted
     ) return null;
 
     const expectedNetworkFulfillment = roundedPercent(networkTasksSubmitted, networkTotalQuantity);
@@ -326,7 +326,7 @@ export function toAdvertiserAnalytics(value: unknown): AdvertiserAnalytics | nul
     networkSubmitted += BigInt(networkTasksSubmitted);
     networkApproved += BigInt(networkApprovedCount);
     networkRejected += BigInt(networkRejectedCount);
-    networkAwaiting += BigInt(networkAwaiting);
+    networkAwaiting += BigInt(networkAwaitingCount);
     networkSpend += networkTotalSpend;
 
     networkBreakdown.push({
@@ -336,7 +336,7 @@ export function toAdvertiserAnalytics(value: unknown): AdvertiserAnalytics | nul
       tasksSubmitted: networkTasksSubmitted,
       approved: networkApprovedCount,
       rejected: networkRejectedCount,
-      awaitingReview: networkAwaiting,
+      awaitingReview: networkAwaitingCount,
       totalSpendUnits: networkTotalSpend,
       fulfillmentRatePercent: networkFulfillmentRate,
     });
