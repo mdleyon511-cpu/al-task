@@ -7,7 +7,7 @@ const migration = read("supabase/migrations/20261220120000_phase13_worker_analyt
 const sql = migration.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("worker analytics RPC is a three-argument SECURITY INVOKER function with fixed search_path", () => {
-  assert.match(sql, /create or replace function public\.get_my_worker_analytics\(p_from date,\s*p_to date,\s*p_granularity text\)/i);
+  assert.match(sql, /create or replace function public\.get_my_worker_analytics\(\s*p_from date,\s*p_to date,\s*p_granularity text\s*\)/i);
   assert.match(sql, /returns jsonb/i);
   assert.match(sql, /security invoker/i);
   assert.match(sql, /set search_path = ''/i);
