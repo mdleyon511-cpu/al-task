@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261220120000_phase13_worker_analytics.sql");
+const migration = read("supabase/migrations/20261220122725_phase13_worker_analytics.sql");
 const sql = migration.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("worker analytics RPC is a three-argument SECURITY INVOKER function with fixed search_path", () => {
