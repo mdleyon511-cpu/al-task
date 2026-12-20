@@ -308,7 +308,7 @@ export function toAdvertiserAnalytics(value: unknown): AdvertiserAnalytics | nul
       !networkName || networkNames.has(networkName) ||
       networkCampaignCount === null || networkTotalQuantity === null ||
       networkTasksSubmitted === null || networkApprovedCount === null ||
-      networkRejectedCount === null || networkAwaiting === null ||
+      networkRejectedCount === null || networkAwaitingCount === null ||
       networkTotalSpend === null ||
       networkApprovedCount + networkRejectedCount + networkAwaitingCount !== networkTasksSubmitted
     ) return null;
