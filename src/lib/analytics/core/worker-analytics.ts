@@ -163,10 +163,10 @@ export function toWorkerAnalytics(value: unknown): WorkerAnalytics | null {
   const trend: WorkerAnalyticsBucket[] = [];
   const seenBuckets = new Set<string>();
   let previousBucket = "";
-  let submittedSum = 0;
-  let awaitingSum = 0;
-  let approvedSum = 0;
-  let rejectedSum = 0;
+  let submittedSum = 0n;
+  let awaitingSum = 0n;
+  let approvedSum = 0n;
+  let rejectedSum = 0n;
   let earnedSum = 0n;
 
   for (const item of row.trend) {
@@ -190,10 +190,10 @@ export function toWorkerAnalytics(value: unknown): WorkerAnalytics | null {
 
     seenBuckets.add(bucketStart);
     previousBucket = bucketStart;
-    submittedSum += bucketSubmitted;
-    awaitingSum += bucketAwaiting;
-    approvedSum += bucketApproved;
-    rejectedSum += bucketRejected;
+    submittedSum += BigInt(bucketSubmitted);
+    awaitingSum += BigInt(bucketAwaiting);
+    approvedSum += BigInt(bucketApproved);
+    rejectedSum += BigInt(bucketRejected);
     earnedSum += bucketEarned;
 
     trend.push({
@@ -208,10 +208,10 @@ export function toWorkerAnalytics(value: unknown): WorkerAnalytics | null {
 
   // Each trend is built from the same date-bounded source query as its summary.
   if (
-    submittedSum !== submitted ||
-    awaitingSum !== awaitingReview ||
-    approvedSum !== approved ||
-    rejectedSum !== rejected ||
+    submittedSum !== BigInt(submitted) ||
+    awaitingSum !== BigInt(awaitingReview) ||
+    approvedSum !== BigInt(approved) ||
+    rejectedSum !== BigInt(rejected) ||
     earnedSum !== earnedUnits
   ) return null;
 
