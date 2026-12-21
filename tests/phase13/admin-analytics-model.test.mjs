@@ -69,7 +69,7 @@ test("date parser accepts daily, weekly and monthly ranges up to 366 calendar da
 });
 
 test("weekly and monthly RPC buckets must start on the UTC calendar boundary", () => {
-  const weekly = { ...valid, from: "2026-12-02", to: "2026-12-08", granularity: "week",
+  const weekly = { ...valid, from: "2026-12-02", to: "2026-12-06", granularity: "week",
     trend: [{ ...valid.trend[0], bucket_start: "2026-11-30", registered_users: 1,
       new_workers: 1, new_advertisers: 0, campaigns_launched: 1, tasks_submitted: 2,
       approved_reviews: 1, rejected_reviews: 1, deposits_credited: "20", campaign_charges: "10",
