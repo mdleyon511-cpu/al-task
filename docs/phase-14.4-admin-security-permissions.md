@@ -15,7 +15,8 @@ This phase hardens the existing Phase 02 admin role model. It does not introduce
 - The `super_admin` permission set is immutable.
 - An administrator cannot change the permission map for a role already assigned to that administrator.
 - Role membership, custom role and permission-map changes require an internal reason and are written to the append-only admin activity log.
-- Authenticated direct INSERT/UPDATE/DELETE privileges are removed from `admin_roles` and `admin_role_permissions`. Reads remain subject to the existing RLS policies.
+- Authenticated direct INSERT/UPDATE/DELETE privileges are removed from `admin_user_roles`, `admin_roles` and `admin_role_permissions`; all four security catalogues retain read-only access subject to RLS.
+- Privileged implementations live in the non-exposed `private` schema as SECURITY DEFINER functions with an empty search path. The public PostgREST endpoints are SECURITY INVOKER wrappers, explicitly granted only to authenticated users. The private functions independently re-check the signed-in identity and authorization.
 
 ## Admin UI
 
