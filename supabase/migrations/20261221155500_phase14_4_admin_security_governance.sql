@@ -338,6 +338,10 @@ begin
     raise exception 'cannot_change_permissions_for_assigned_role' using errcode = 'insufficient_privilege';
   end if;
 
+  if lower(btrim(coalesce(p_permission_code, ''))) = 'admin_security.roles_manage' then
+    raise exception 'super_admin_only_role_management_permission' using errcode = 'restrict_violation';
+  end if;
+
   select id into v_permission_id
     from public.admin_permissions
    where code = lower(btrim(coalesce(p_permission_code, '')));
