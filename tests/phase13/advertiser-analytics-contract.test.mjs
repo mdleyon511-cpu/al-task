@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261220123000_phase13_advertiser_analytics.sql");
+const migration = read("supabase/migrations/20261221100142_phase13_advertiser_analytics.sql");
 const sql = migration.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("advertiser RPC is a three-argument SECURITY INVOKER wrapper with a fixed search_path", () => {
