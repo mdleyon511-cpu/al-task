@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(49);
 
 insert into auth.users(id,email) values
  ('aaaaaaaa-4400-4000-8000-000000000141','phase144-super@example.test'),
@@ -36,6 +36,8 @@ select ok(not has_table_privilege('authenticated','public.admin_roles','DELETE')
 select ok(has_table_privilege('authenticated','public.admin_roles','SELECT'),'authenticated retains role catalogue read access');
 select ok(has_table_privilege('authenticated','public.admin_permissions','SELECT'),'authenticated retains permission catalogue read access');
 
+select ok((select count(*)=1 from public.admin_permissions where code='admin_security.roles_manage'),'the dedicated role-management permission exists');
+select ok((select count(*)=1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where p.code='admin_security.roles_manage' and r.code='super_admin'),'only the Super Admin role receives role-management capability');
 select ok(has_function_privilege('authenticated','public.admin_assign_role(uuid,text,text)','EXECUTE'),'authenticated can invoke the protected assignment RPC');
 select ok(not (select prosecdef from pg_proc where oid='public.admin_assign_role(uuid,text,text)'::regprocedure),'public role assignment entry point is SECURITY INVOKER');
 select ok((select prosecdef from pg_proc where oid='private.admin_assign_role(uuid,text,text)'::regprocedure),'private role assignment implementation is SECURITY DEFINER');
