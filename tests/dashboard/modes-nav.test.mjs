@@ -66,6 +66,8 @@ test("nav: Find Tasks, My Tasks and Withdraw link to their Phase 06 pages; activ
   assert.equal(w.find((i) => i.id === "withdraw")?.href, "/worker/withdraw");
   const a = navFor("advertiser");
   assert.equal(a.find((i) => i.id === "campaigns")?.href, "/advertiser/campaigns");
+  assert.equal(a.find((i) => i.id === "analytics")?.href, "/advertiser/analytics");
+  assert.equal(a.find((i) => i.id === "analytics")?.icon, "trend");
   assert.equal(a.find((i) => i.id === "add-funds")?.href, "/advertiser/add-funds");
   assert.equal(isActive("/worker", "/worker"), true);
   assert.equal(isActive("/worker/", "/worker"), true);
