@@ -47,7 +47,7 @@ test("publish and discard both require an audit reason and pass it to the RPC", 
 });
 
 test("migration rechecks authorization, captures reason, and keeps audit RPC scoped", () => {
-  const sql = readFileSync(new URL("../../supabase/migrations/20261221140000_phase14_2_rules_governance.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261221135437_phase14_2_rules_governance.sql", import.meta.url), "utf8");
   assert.match(sql, /private\.require_admin_permission\('rules\.audit'\)/);
   assert.match(sql, /current_setting\('app\.al_task_rule_change_reason', true\)/);
   assert.match(sql, /create trigger platform_rule_versions_audit[\s\S]*private\.audit_rule_change\(\)/);

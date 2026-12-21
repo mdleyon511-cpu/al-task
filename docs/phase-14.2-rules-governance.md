@@ -21,7 +21,7 @@ Phase 14.2 extends the Phase 09 Rules Center. It does not replace its version mo
 
 ## Migration
 
-Apply `supabase/migrations/20261221140000_phase14_2_rules_governance.sql` once after the Phase 14.2 commit is integrated. The matching rollback restores the original Phase 09 RPC signatures and audit trigger wiring but intentionally retains already-written append-only audit records.
+Apply `supabase/migrations/20261221135437_phase14_2_rules_governance.sql` once after the Phase 14.2 commit is integrated. The matching rollback restores the original Phase 09 RPC signatures and audit trigger wiring but intentionally retains already-written append-only audit records.
 
 ## Verification checklist
 
