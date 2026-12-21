@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
+import { loadDocumentPreferences, loadPublicWebsiteSettings } from "@/lib/settings/public";
+import { PublicSiteAnnouncement, PublicSiteFooter } from "@/components/site/PublicSiteChrome";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,33 +17,49 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "AL Task — Social Media Exchange",
-    template: "%s | AL Task",
-  },
-  description: "AL Task is a human-reviewed social media task marketplace for workers and advertisers.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await loadPublicWebsiteSettings();
+  return {
+    title: {
+      default: settings.platformName,
+      template: \`%s | \${settings.platformName}\`,
+    },
+    description: settings.website.description,
+    icons: { icon: settings.logoReference },
+  };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const settings = await loadPublicWebsiteSettings();
+  const displayPreferences = await loadDocumentPreferences(settings.website);
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={displayPreferences.language} className={\`\${geistSans.variable} \${geistMono.variable} h-full antialiased\`}>
       <body className="min-h-full flex flex-col">
         <Suspense fallback={children}>
-          <RootBody>{children}</RootBody>
+          <RootBody settings={settings} timeZone={displayPreferences.timeZone}>{children}</RootBody>
         </Suspense>
       </body>
     </html>
   );
 }
 
-async function RootBody({ children }: { children: ReactNode }) {
+async function RootBody({
+  children,
+  settings,
+  timeZone,
+}: {
+  children: ReactNode;
+  settings: Awaited<ReturnType<typeof loadPublicWebsiteSettings>>;
+  timeZone: string;
+}) {
   const cookieStore = await cookies();
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (
-    <div className="contents" data-reduced-motion={reducedMotion ? "true" : undefined}>
+    <div className="contents" data-reduced-motion={reducedMotion ? "true" : undefined} data-default-time-zone={timeZone}>
+      <PublicSiteAnnouncement settings={settings} />
       {children}
+      <PublicSiteFooter settings={settings} />
     </div>
   );
 }

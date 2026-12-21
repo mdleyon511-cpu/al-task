@@ -57,8 +57,7 @@ test("action flow: validation (uuid row, select allow-list, required reason, len
   assert.equal((await run({ actionId: "user-status", rowId: ROW, values: { status: "suspended", reason: "x".repeat(501) } })).status, "error");
   assert.equal((await run({ actionId: "wallet-adjust", rowId: ROW, values: { amount: "0", reason: "r" } })).status, "error");
   assert.equal((await run({ actionId: "wallet-adjust", rowId: ROW, values: { amount: "1e5", reason: "r" } })).status, "error");
-  assert.equal((await run({ actionId: "setting-edit", rowId: "bad key!", values: { value: "1" } })).status, "error");
-  assert.equal((await run({ actionId: "setting-edit", rowId: "site.name", values: { value: "{oops" } })).status, "error");
+  assert.equal(actionById("setting-edit"), undefined, "the generic JSON settings editor is removed");
   assert.equal(a.calls.length, 0);
 });
 test("action flow: correct RPC and arguments; actor/ids are never taken from the form", async () => {
@@ -105,4 +104,88 @@ test("cell() reads dotted paths through joined rows", () => {
 });
 test("every view permission used by a section is a real permission (static list check)", () => {
   assert.ok(ALL_VIEW_PERMISSIONS.length >= 20);
+});
+
+
+test("website settings save through one permission-gated RPC and never trust caller identity", async () => {
+  const a = mk(["settings.manage"]);
+  const values = {
+    platform_name: "AL Task", logo_reference: "/logos/al-task-logo.png",
+    support_email: "support@example.com", support_website: "/account/help",
+    support_message: "Contact the support team.",
+    site_description: "A human-reviewed marketplace for workers and advertisers.",
+    default_language: "en", time_zone: "Asia/Dhaka", maintenance_enabled: false,
+    maintenance_message: "Scheduled maintenance is underway.", confirm_maintenance: false,
+    public_announcement_enabled: false, public_announcement_title: "Public notice",
+    public_announcement_message: "A short public update for visitors.",
+    public_announcement_link_label: "", public_announcement_link_url: "",
+    confirm_public_announcement: false, reason: "Updating public website configuration.",
+  };
+  const result = await runAdminAction(a.d, {
+    actionId: "website-configuration-save",
+    values: { ...values, p_user_id: "evil", user_id: "evil", permission: "super_admin" },
+  });
+  assert.equal(result.status, "success");
+  assert.equal(a.calls.length, 1);
+  assert.deepEqual(a.calls[0], {
+    t: "rpc",
+    fn: "admin_save_website_configuration",
+    args: {
+      p_platform_name: "AL Task", p_logo_reference: "/logos/al-task-logo.png",
+      p_support_email: "support@example.com", p_support_website: "/account/help",
+      p_support_message: "Contact the support team.",
+      p_site_description: "A human-reviewed marketplace for workers and advertisers.",
+      p_default_language: "en", p_time_zone: "Asia/Dhaka",
+      p_maintenance_enabled: false, p_maintenance_message: "Scheduled maintenance is underway.",
+      p_confirm_maintenance: false, p_public_announcement_enabled: false,
+      p_public_announcement_title: "Public notice",
+      p_public_announcement_message: "A short public update for visitors.",
+      p_public_announcement_link_label: "", p_public_announcement_link_url: "",
+      p_confirm_public_announcement: false,
+      p_reason: "Updating public website configuration.",
+    },
+  });
+
+  const viewOnly = mk(["settings.view"]);
+  const denied = await runAdminAction(viewOnly.d, { actionId: "website-configuration-save", values });
+  assert.equal(denied.status, "error");
+  assert.match(denied.message, /permission/i);
+  assert.equal(viewOnly.calls.length, 0);
+});
+
+test("website settings require explicit confirmation before enabling maintenance or public notices", async () => {
+  const a = mk(["settings.manage"]);
+  const base = {
+    platform_name: "AL Task",
+    site_description: "A human-reviewed marketplace for workers and advertisers.",
+    default_language: "en", time_zone: "UTC",
+    maintenance_enabled: true, maintenance_message: "Scheduled maintenance is underway.",
+    confirm_maintenance: false, public_announcement_enabled: false,
+    reason: "Changing public website configuration.",
+  };
+  const maintenance = await runAdminAction(a.d, { actionId: "website-configuration-save", values: base });
+  assert.equal(maintenance.status, "error");
+  assert.ok(maintenance.fieldErrors?.confirm_maintenance);
+  assert.equal(a.calls.length, 0);
+
+  const announcement = await runAdminAction(a.d, { actionId: "website-configuration-save", values: {
+    ...base, maintenance_enabled: false, public_announcement_enabled: true,
+    public_announcement_title: "Important notice",
+    public_announcement_message: "Please read this important update.",
+    confirm_public_announcement: false,
+  } });
+  assert.equal(announcement.status, "error");
+  assert.ok(announcement.fieldErrors?.confirm_public_announcement);
+  assert.equal(a.calls.length, 0);
+});
+
+test("website settings form action is reachable, uses settings.manage and has no generic JSON editor", () => {
+  const section = SECTIONS.find((s) => s.slug === "website-settings");
+  const action = actionById("website-configuration-save");
+  assert.ok(section);
+  assert.ok(section.headerActions?.some((entry) => entry.id === "website-configuration-save"));
+  assert.deepEqual(section.viewAny, ["settings.view", "settings.manage"]);
+  assert.equal(action?.permission, "settings.manage");
+  assert.equal(action?.row, "none");
+  assert.equal(actionById("setting-edit"), undefined);
 });

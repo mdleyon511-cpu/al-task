@@ -31,7 +31,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261219100159_phase11_profile_avatars.sql"), "Phase 11.3 avatar migration is present");
   assert.ok(files.includes("20261219121916_phase11_privacy_preferences.sql"), "Phase 11.5 privacy preferences migration remains present");
   assert.ok(files.includes("20261219125038_phase12_worker_stats_foundation.sql"), "Phase 12.1 foundation migration is present");
-  assert.equal(files[files.length - 1], "20261221105853_phase13_admin_analytics.sql", "latest migration is the additive Phase 13.4 admin analytics API");
+  assert.equal(files[files.length - 1], "20261221120000_phase14_1_website_settings.sql", "latest migration is the additive Phase 14.1 website settings API");
   for (const f of ["20261219095138_phase11_user_settings.sql", "20261219100159_phase11_profile_avatars.sql", "20261219121916_phase11_privacy_preferences.sql", "20261219125038_phase12_worker_stats_foundation.sql"]) {
     const sql = read("supabase/migrations/" + f);
     assert.doesNotMatch(sql, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i, f + " is additive");
@@ -126,7 +126,8 @@ test("route namespaces: user routes are inside the notification destination allo
 });
 test("the old direct-update 'guide-toggle' admin action is gone (the table is no longer directly writable); earlier actions are kept", () => {
   assert.ok(!ACTIONS.some((a) => a.id === "guide-toggle"));
-  for (const id of ["setting-edit", "user-status", "wallet-adjust"]) assert.ok(ACTIONS.some((a) => a.id === id), id);
+  for (const id of ["website-configuration-save", "user-status", "wallet-adjust"]) assert.ok(ACTIONS.some((a) => a.id === id), id);
+  assert.ok(!ACTIONS.some((a) => a.id === "setting-edit"), "raw JSON settings editor is removed");
   assert.ok(!ACTIONS.some((a) => /guide|rule/.test(a.id)), "guides and rules are managed only through the dedicated pages");
 });
 test("navigation: Help Center is reachable in both modes; the Phase 04 contract (no .rpc inside components/dashboard) still holds", () => {

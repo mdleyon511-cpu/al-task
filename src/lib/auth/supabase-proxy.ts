@@ -26,5 +26,5 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  return { response, claims: data?.claims ?? null };
+  return { response, claims: data?.claims ?? null, supabase };
 }

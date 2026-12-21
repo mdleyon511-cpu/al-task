@@ -17,9 +17,14 @@ test("every RPC called by the registry exists with exactly the named arguments",
   for (const a of ACTIONS.filter((x) => "rpc" in x.call)) {
     const args = Object.keys(a.call.args({}, "id", "req")).sort();
     const f = q(`select pg_get_function_arguments(p.oid) as a, p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='${a.call.rpc}'`);
-    assert.equal(f.length, 1, `function ${a.call.rpc}`); assert.equal(f[0].prosecdef, true, `${a.call.rpc} must be SECURITY DEFINER`);
+    assert.equal(f.length, 1, `function ${a.call.rpc}`); assert.equal(f[0].prosecdef, a.id === "website-configuration-save" ? false : true, `${a.call.rpc} security mode`);
     const names = f[0].a.split(",").map((s) => s.trim().split(" ")[0]).sort();
     for (const n of args) assert.ok(names.includes(n), `${a.id}: ${a.call.rpc} has no argument ${n}`);
+    if (a.id === "website-configuration-save") {
+      const helper = q("select pg_get_function_arguments(p.oid) as a, p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='write_website_configuration'");
+      assert.equal(helper.length, 1, "private website settings writer exists");
+      assert.equal(helper[0].prosecdef, true, "private website settings writer is SECURITY DEFINER");
+    }
   }
 });
 test("update/insert actions only touch columns that exist, on tables with the RLS policy the action relies on", opts, () => {
