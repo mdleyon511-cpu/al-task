@@ -22,6 +22,7 @@ export type ActionDef = {
 
 const reason = (required = true): Field => ({ name: "reason", label: "Reason", kind: "textarea", required, max: 500 });
 const T = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+const ADMIN_PERMISSION_CODES = ["admin_security.manage","admin_security.view","advertisers.manage","advertisers.view","analytics.view","announcements.audit","announcements.create","announcements.delivery","announcements.edit","announcements.expire","announcements.groups","announcements.manage","announcements.publish","announcements.retry","announcements.schedule","announcements.view","campaigns.manage","campaigns.view","dashboard.view","deposits.review","deposits.view","guides.archive","guides.categories","guides.create","guides.edit","guides.manage","guides.publish","guides.view","networks.manage","networks.view","notifications.manage","notifications.view","payment_methods.manage","pro_campaigns.manage","pro_campaigns.view","rewards.manage","rewards.view","rules.acknowledgements","rules.audit","rules.create","rules.edit","rules.manage","rules.publish","rules.view","services.manage","services.view","settings.manage","settings.view","support.assign","support.audit","support.manage_status","support.notes","support.priority","support.reopen","support.reply","support.view","task_reports.manage","task_reports.view","task_reviews.review","task_reviews.view","trust_accounts.restrict","trust_appeals.review","trust_appeals.view","trust_reports.review","trust_reports.view","users.manage","users.view","verification.review","verification.view","wallets.adjust","wallets.view","withdrawals.process","withdrawals.view"] as const;
 
 export const ACTIONS: readonly ActionDef[] = [
   { id: "user-status", label: "Change user status", permission: "trust.restrict", row: "uuid", success: "User status updated.", confirm: "This changes what the user can do on AL Task.",
@@ -145,12 +146,38 @@ export const ACTIONS: readonly ActionDef[] = [
       p_confirm_public_announcement: v.confirm_public_announcement === true,
       p_reason: v.reason,
     }) } },
-  { id: "admin-role-assign", label: "Assign Admin role", permission: "admin_security.manage", row: "none", success: "Role assigned.", confirm: "Gives this user Admin powers. Only assign roles you intend.",
-    fields: [{ name: "user", label: "User id", kind: "uuid", required: true }, { name: "role", label: "Role", kind: "select", required: true, options: ["moderator", "support_admin", "finance_admin", "super_admin"] }],
-    call: { rpc: "admin_assign_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role }) } },
-  { id: "admin-role-revoke", label: "Revoke Admin role", permission: "admin_security.manage", row: "none", success: "Role revoked.", confirm: "Removes this user's Admin powers.",
-    fields: [{ name: "user", label: "User id", kind: "uuid", required: true }, { name: "role", label: "Role", kind: "select", required: true, options: ["moderator", "support_admin", "finance_admin", "super_admin"] }],
-    call: { rpc: "admin_revoke_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role }) } },
+  { id: "admin-role-assign", label: "Assign Admin role", permission: "admin_security.manage", row: "none", success: "Role assigned and audited.", confirm: "Gives this user Admin powers. You cannot assign a role to your own account. Super Admin assignment is restricted to a current Super Admin.",
+    fields: [
+      { name: "user", label: "User id", kind: "uuid", required: true },
+      { name: "role", label: "Role code", kind: "text", required: true, max: 41, hint: "Use a code from the Roles panel, for example moderator or finance_admin." },
+      { name: "change_reason", label: "Reason for this assignment", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_assign_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role, p_change_reason: v.change_reason }) } },
+  { id: "admin-role-revoke", label: "Revoke Admin role", permission: "admin_security.manage", row: "none", success: "Role revoked and audited.", confirm: "Removes this user's Admin powers. The last Super Admin cannot be removed.",
+    fields: [
+      { name: "user", label: "User id", kind: "uuid", required: true },
+      { name: "role", label: "Role code", kind: "text", required: true, max: 41, hint: "Use the exact role code shown in the Roles panel." },
+      { name: "change_reason", label: "Reason for this revocation", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_revoke_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role, p_change_reason: v.change_reason }) } },
+  { id: "admin-role-create", label: "Create custom role", permission: "admin_security.roles_manage", row: "none", success: "Custom role created with no members and no permissions.", confirm: "A new role starts with zero permissions. Grant each permission deliberately.",
+    fields: [
+      { name: "code", label: "Role code", kind: "text", required: true, max: 41, hint: "Lowercase letters, numbers and underscores. System role codes are reserved." },
+      { name: "name", label: "Role name", kind: "text", required: true, max: 80 },
+      { name: "description", label: "Description", kind: "textarea", required: true, max: 500 },
+      { name: "change_reason", label: "Reason for creating this role", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_create_custom_role", args: (v) => ({ p_code: v.code, p_name: v.name, p_description: v.description, p_change_reason: v.change_reason }) } },
+  { id: "admin-role-delete-custom", label: "Delete custom role", permission: "admin_security.roles_manage", row: "uuid", success: "Unused custom role deleted and audited.", confirm: "Only a non-system role with no assigned users can be deleted.",
+    fields: [{ name: "change_reason", label: "Reason for deleting this role", kind: "textarea", required: true, max: 500 }],
+    call: { rpc: "admin_delete_custom_role", args: (v, id) => ({ p_role_id: id, p_change_reason: v.change_reason }) } },
+  { id: "admin-role-set-permission", label: "Set role permission", permission: "admin_security.roles_manage", row: "uuid", success: "Role permission updated and audited.", confirm: "Only a Super Admin can change role permissions. You cannot edit a role assigned to your own account, and the Super Admin role is immutable.",
+    fields: [
+      { name: "permission", label: "Permission code", kind: "select", required: true, options: ADMIN_PERMISSION_CODES },
+      { name: "enabled", label: "Granted (on = grant, off = revoke)", kind: "bool" },
+      { name: "change_reason", label: "Reason for this permission change", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_set_role_permission", args: (v, id) => ({ p_role_id: id, p_permission_code: v.permission, p_enabled: v.enabled === true, p_change_reason: v.change_reason }) } },
 ];
 export const actionById = (id: string): ActionDef | undefined => ACTIONS.find((a) => a.id === id);
 
@@ -167,6 +194,24 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   insufficient_balance: "The advertiser's balance is too low. The request stays pending.",
   invalid_adjustment_amount: "Enter a valid non-zero amount.",
   only_super_admin_can_manage_super_admin: "Only a Super Admin can manage Super Admin roles.",
+  only_super_admin_can_manage_custom_roles: "Only a Super Admin can create or delete custom roles.",
+  only_super_admin_can_manage_role_permissions: "Only a Super Admin can change role permissions.",
+  cannot_assign_admin_role_to_self: "You cannot assign an Admin role to your own account.",
+  cannot_remove_last_super_admin: "The last Super Admin cannot be removed.",
+  cannot_revoke_own_super_admin_role: "Transfer Super Admin responsibility before removing your own role.",
+  admin_role_assignment_not_found: "That user does not have the selected Admin role.",
+  admin_target_account_not_active: "Only an active account can be assigned an Admin role.",
+  admin_role_already_exists: "A role with that code already exists.",
+  invalid_custom_admin_role: "Enter a valid custom role code, name and description.",
+  invalid_custom_admin_role_or_reason: "The custom role or change reason is invalid.",
+  admin_permission_not_found: "That permission does not exist.",
+  invalid_role_permission_change: "Choose a role, permission and a valid change reason.",
+  super_admin_permissions_immutable: "The Super Admin permission set cannot be changed.",
+  cannot_change_permissions_for_assigned_role: "You cannot change permissions for a role assigned to your own account.",
+  system_admin_role_immutable: "System roles cannot be deleted.",
+  admin_role_has_members: "Remove the role from all users before deleting it.",
+  "missing_admin_permission:admin_security.manage": "You do not have permission for this action.",
+  "missing_admin_permission:admin_security.roles_manage": "Only a Super Admin can manage custom roles and permissions.",
   invalid_website_configuration: "One or more website settings are invalid. Review the fields and try again.",
   maintenance_confirmation_required: "Confirm that public visitor pages may be paused before enabling maintenance.",
   announcement_confirmation_required: "Confirm that the announcement is ready for public display.",
@@ -223,6 +268,17 @@ export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; ro
   for (const f of def.fields) {
     const r = parseField(f, raw.values?.[f.name]);
     if (r.ok) values[f.name] = r.value; else errors[f.name] = r.error;
+  }
+  if (def.id === "admin-role-assign" && values.user === d.user.id) {
+    errors.user = "You cannot assign an Admin role to your own account.";
+  }
+  if (["admin-role-assign", "admin-role-revoke"].includes(def.id)
+      && (typeof values.role !== "string" || !/^[a-z][a-z0-9_]{2,40}$/.test(values.role))) {
+    errors.role = "Enter a valid role code from the Roles panel.";
+  }
+  if (def.id === "admin-role-create"
+      && (typeof values.code !== "string" || !/^[a-z][a-z0-9_]{2,40}$/.test(values.code))) {
+    errors.code = "Use lowercase letters, numbers and underscores only.";
   }
   if (values.change_reason !== undefined && (typeof values.change_reason !== "string" || values.change_reason.length < 8 || values.change_reason.length > 500)) {
     errors.change_reason = "Enter a clear reason between 8 and 500 characters.";

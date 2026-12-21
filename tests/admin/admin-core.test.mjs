@@ -237,3 +237,81 @@ test("service admin panel exposes create action and separates pricing from metad
   assert.equal(actionById("service-settings")?.permission, "services.manage");
   assert.equal(actionById("service-create")?.permission, "services.manage");
 });
+
+test("Admin role actions require reasons, validate role codes, and block self-assignment before calling the database", async () => {
+  const a = mk(["admin_security.manage"]);
+  const reason = "Approved role assignment after access review";
+  const self = await runAdminAction(a.d, { actionId: "admin-role-assign", values: { user: U, role: "moderator", change_reason: reason } });
+  assert.equal(self.status, "error");
+  assert.equal(a.calls.length, 0);
+  const missingReason = await runAdminAction(a.d, { actionId: "admin-role-assign", values: { user: ROW, role: "moderator", change_reason: "short" } });
+  assert.equal(missingReason.status, "error");
+  assert.equal(a.calls.length, 0);
+  const invalidRole = await runAdminAction(a.d, { actionId: "admin-role-assign", values: { user: ROW, role: "Super Admin", change_reason: reason } });
+  assert.equal(invalidRole.status, "error");
+  assert.equal(a.calls.length, 0);
+
+  const assigned = await runAdminAction(a.d, { actionId: "admin-role-assign", values: { user: ROW, role: "moderator", change_reason: reason } });
+  assert.equal(assigned.status, "success");
+  assert.deepEqual(a.calls[0], {
+    t: "rpc", fn: "admin_assign_role",
+    args: { p_user_id: ROW, p_role_code: "moderator", p_change_reason: reason },
+  });
+  const revoked = await runAdminAction(a.d, { actionId: "admin-role-revoke", values: { user: ROW, role: "moderator", change_reason: "Removing the temporary moderator assignment" } });
+  assert.equal(revoked.status, "success");
+  assert.deepEqual(a.calls[1], {
+    t: "rpc", fn: "admin_revoke_role",
+    args: { p_user_id: ROW, p_role_code: "moderator", p_change_reason: "Removing the temporary moderator assignment" },
+  });
+});
+
+test("custom-role creation and permission edits use the Super Admin governance RPCs", async () => {
+  const a = mk(["admin_security.manage", "admin_security.roles_manage"]);
+  const reason = "Creating a least-privilege custom review role";
+  const created = await runAdminAction(a.d, {
+    actionId: "admin-role-create",
+    values: { code: "task_reviewer", name: "Task Reviewer", description: "Reviews task submissions without wallet permissions.", change_reason: reason },
+  });
+  assert.equal(created.status, "success");
+  assert.deepEqual(a.calls[0], {
+    t: "rpc", fn: "admin_create_custom_role",
+    args: {
+      p_code: "task_reviewer", p_name: "Task Reviewer",
+      p_description: "Reviews task submissions without wallet permissions.",
+      p_change_reason: reason,
+    },
+  });
+  const permission = await runAdminAction(a.d, {
+    actionId: "admin-role-set-permission", rowId: ROW,
+    values: { permission: "task_reviews.review", enabled: "on", change_reason: "Grant task review access after approval" },
+  });
+  assert.equal(permission.status, "success");
+  assert.deepEqual(a.calls[1], {
+    t: "rpc", fn: "admin_set_role_permission",
+    args: {
+      p_role_id: ROW, p_permission_code: "task_reviews.review", p_enabled: true,
+      p_change_reason: "Grant task review access after approval",
+    },
+  });
+  const deleted = await runAdminAction(a.d, {
+    actionId: "admin-role-delete-custom", rowId: ROW,
+    values: { change_reason: "Removing the unused custom role after review" },
+  });
+  assert.equal(deleted.status, "success");
+  assert.equal(a.calls[2].fn, "admin_delete_custom_role");
+});
+
+test("admin security section exposes roles, current grants, permission catalogue and reason-required controls", () => {
+  const section = sectionBySlug("admin-security");
+  assert.ok(section);
+  assert.deepEqual(section.headerActions.map((x) => x.id), ["admin-role-assign", "admin-role-revoke", "admin-role-create"]);
+  for (const id of ["roles", "role-permissions", "permission-catalogue", "activity"]) {
+    assert.ok(section.panels.some((p) => p.id === id), id);
+  }
+  for (const id of ["admin-role-assign", "admin-role-revoke", "admin-role-create", "admin-role-set-permission", "admin-role-delete-custom"]) {
+    const action = actionById(id);
+    assert.ok(action, id);
+    assert.equal(action.permission, id === "admin-role-assign" || id === "admin-role-revoke" ? "admin_security.manage" : "admin_security.roles_manage");
+  }
+  assert.ok(actionById("admin-role-set-permission").fields.some((f) => f.name === "change_reason" && f.required));
+});
