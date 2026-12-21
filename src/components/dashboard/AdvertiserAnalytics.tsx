@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AnalyticsReportActions } from "@/components/dashboard/AnalyticsReportActions";
+import { buildAdvertiserAnalyticsReport } from "@/lib/analytics/core/analytics-report-builders";
 import { SectionError } from "@/components/dashboard/parts";
 import { formatWhen } from "@/lib/dashboard/core/format";
 import { formatUsd } from "@/lib/dashboard/core/money";
@@ -9,7 +11,7 @@ import type {
   AdvertiserAnalyticsQuery,
 } from "@/lib/analytics/core/advertiser-analytics";
 
-const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
+const card = "analytics-print-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 
 function percent(value: number): string {
   return Number.isInteger(value)
@@ -250,20 +252,23 @@ export function AdvertiserAnalyticsPageView({
 }) {
   const data = analytics.status === "ok" ? analytics.data : null;
   const summary = data?.summary;
+  const exportReport = data ? buildAdvertiserAnalyticsReport(data, new Date().toISOString()) : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 analytics-print-root analytics-motion-in">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Advertiser analytics</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">Measure campaign delivery, review outcomes, network performance and campaign charges.</p>
         </div>
-        <Link href="/advertiser/campaigns" className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+        <Link href="/advertiser/campaigns" className="analytics-print-hide rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           Manage campaigns
         </Link>
       </header>
 
-      <form method="get" action="/advertiser/analytics" className={card + " grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
+      {exportReport ? <p className="analytics-print-only text-xs text-slate-600">Campaign launch period: {query.from} to {query.to} UTC · Grouped by {query.granularity} · Generated {exportReport.generatedAt}</p> : null}
+
+      <form method="get" action="/advertiser/analytics" className={card + " analytics-print-hide grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
         <div>
           <label htmlFor="advertiser-analytics-from" className="mb-1 block text-sm font-medium text-slate-700">Campaigns launched from (UTC)</label>
           <input id="advertiser-analytics-from" name="from" type="date" required defaultValue={query.from} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900" />
@@ -287,6 +292,8 @@ export function AdvertiserAnalyticsPageView({
         </div>
         <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">Choose up to 366 calendar days. The date range selects campaigns by launch date; submission, review and delivery figures show each selected campaign’s current lifetime totals.</p>
       </form>
+
+      {exportReport ? <AnalyticsReportActions report={exportReport} /> : null}
 
       {queryError ? <SectionError message={queryError} /> : analytics.status === "error" ? <SectionError message={analytics.message} /> : null}
 
