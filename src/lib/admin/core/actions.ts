@@ -211,6 +211,7 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   system_admin_role_immutable: "System roles cannot be deleted.",
   admin_role_has_members: "Remove the role from all users before deleting it.",
   "missing_admin_permission:admin_security.manage": "You do not have permission for this action.",
+  "missing_admin_permission:admin_security.roles_manage": "Only a Super Admin can manage custom roles and permissions.",
   invalid_website_configuration: "One or more website settings are invalid. Review the fields and try again.",
   maintenance_confirmation_required: "Confirm that public visitor pages may be paused before enabling maintenance.",
   announcement_confirmation_required: "Confirm that the announcement is ready for public display.",
