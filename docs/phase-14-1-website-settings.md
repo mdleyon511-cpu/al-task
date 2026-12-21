@@ -21,8 +21,8 @@ The form saves all six setting records atomically, requires a change reason, and
 
 ## Public behaviour
 
-- Platform name and description feed document metadata.
-- The configured language is used for the document language attribute.
+- Platform name, logo reference and description are rendered in the public site footer.
+- The configured language is applied to the public content region; a user's saved language preference takes priority.
 - Logo reference, support email/link and support note appear in the site footer.
 - A configured announcement appears as a compact site-wide banner. Scheduled and audience-targeted announcements continue using the existing Announcement Centre.
 - Maintenance mode routes normal visitor pages to \`/maintenance\` and returns HTTP 503 for API requests.
