@@ -266,7 +266,7 @@ test("Admin role actions require reasons, validate role codes, and block self-as
 });
 
 test("custom-role creation and permission edits use the Super Admin governance RPCs", async () => {
-  const a = mk(["admin_security.manage"]);
+  const a = mk(["admin_security.manage", "admin_security.roles_manage"]);
   const reason = "Creating a least-privilege custom review role";
   const created = await runAdminAction(a.d, {
     actionId: "admin-role-create",
