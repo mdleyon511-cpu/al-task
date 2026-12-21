@@ -12,6 +12,12 @@ drop function if exists public.admin_create_custom_role(text, text, text, text);
 drop function if exists public.admin_delete_custom_role(uuid, text);
 drop function if exists public.admin_set_role_permission(uuid, text, boolean, text);
 
+drop function if exists private.admin_assign_role(uuid, text, text);
+drop function if exists private.admin_revoke_role(uuid, text, text);
+drop function if exists private.admin_create_custom_role(text, text, text, text);
+drop function if exists private.admin_delete_custom_role(uuid, text);
+drop function if exists private.admin_set_role_permission(uuid, text, boolean, text);
+
 create or replace function private.audit_admin_change()
 returns trigger
 language plpgsql
