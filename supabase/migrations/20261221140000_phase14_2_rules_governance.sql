@@ -90,7 +90,7 @@ begin
     insert into public.platform_rule_versions (rule_id, version_number, title, content, status, change_summary, is_important, effective_at, created_by, updated_by)
     values (r.id, 1, v_title, v_content, 'draft', v_sum, coalesce(p_important, false), p_effective_at, v_admin, v_admin) returning * into v;
     perform set_config('app.al_task_rule_change_reason', '', true);
-    perform private.log_admin_activity('rule_create', 'platform_rules', r.id::text, null, jsonb_build_object('slug', r.slug, 'title', r.title, 'version', 1, 'changeReason', v_reason));
+    perform private.log_admin_activity('rule_create', 'platform_rules', r.id::text, null, jsonb_build_object('slug', r.slug, 'title', r.title, 'version', 1), jsonb_build_object('changeReason', v_reason));
     return jsonb_build_object('ruleId', r.id, 'versionId', v.id, 'version', 1, 'revision', v.revision);
   end if;
 
@@ -108,7 +108,7 @@ begin
             coalesce(p_important, false), p_effective_at, v_admin, v_admin) returning * into v;
   end if;
   perform set_config('app.al_task_rule_change_reason', '', true);
-  perform private.log_admin_activity('rule_draft_save', 'platform_rules', r.id::text, null, jsonb_build_object('version', v.version_number, 'versionId', v.id, 'important', v.is_important, 'changeReason', v_reason));
+  perform private.log_admin_activity('rule_draft_save', 'platform_rules', r.id::text, null, jsonb_build_object('version', v.version_number, 'versionId', v.id, 'important', v.is_important), jsonb_build_object('changeReason', v_reason));
   return jsonb_build_object('ruleId', r.id, 'versionId', v.id, 'version', v.version_number, 'revision', v.revision);
 end;
 $$;
@@ -152,7 +152,7 @@ begin
   perform set_config('app.al_task_rule_change_reason', '', true);
   if v.is_important then v_ann := private.rule_notify(v.id, v_admin); end if;
   perform private.log_admin_activity('rule_publish', 'platform_rule_versions', v.id::text, null,
-    jsonb_build_object('ruleId', r.id, 'slug', r.slug, 'version', v.version_number, 'effectiveAt', v.effective_at, 'important', v.is_important, 'announcementId', v_ann, 'changeReason', v_reason));
+    jsonb_build_object('ruleId', r.id, 'slug', r.slug, 'version', v.version_number, 'effectiveAt', v.effective_at, 'important', v.is_important, 'announcementId', v_ann), jsonb_build_object('changeReason', v_reason));
   return jsonb_build_object('id', v.id, 'version', v.version_number, 'effectiveAt', v.effective_at, 'publishedAt', v.published_at, 'already', false, 'announcementId', v_ann);
 end;
 $$;
@@ -177,7 +177,7 @@ begin
   perform set_config('app.al_task_rule_change_reason', v_reason, true);
   update public.platform_rule_versions x set status = 'discarded', updated_by = v_admin where x.id = v.id;
   perform set_config('app.al_task_rule_change_reason', '', true);
-  perform private.log_admin_activity('rule_draft_discard', 'platform_rules', r.id::text, null, jsonb_build_object('version', v.version_number, 'versionId', v.id, 'changeReason', v_reason));
+  perform private.log_admin_activity('rule_draft_discard', 'platform_rules', r.id::text, null, jsonb_build_object('version', v.version_number, 'versionId', v.id), jsonb_build_object('changeReason', v_reason));
   return jsonb_build_object('ruleId', r.id, 'discarded', true);
 end;
 $$;
