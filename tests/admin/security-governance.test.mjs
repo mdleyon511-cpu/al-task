@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const migrationPath = "supabase/migrations/20261221155500_phase14_4_admin_security_governance.sql";
-const rollbackPath = "supabase/rollback/20261221155500_phase14_4_admin_security_governance_rollback.sql";
+const migrationPath = "supabase/migrations/20261221161028_phase14_4_admin_security_governance.sql";
+const rollbackPath = "supabase/rollback/20261221161028_phase14_4_admin_security_governance_rollback.sql";
 const migration = read(migrationPath);
-const followupPath = "supabase/migrations/20261221162000_phase14_4_reserved_roles_manage_permission.sql";
+const followupPath = "supabase/migrations/20261221162209_phase14_4_reserved_roles_manage_permission.sql";
 const followup = read(followupPath);
 const rollback = read(rollbackPath);
 
