@@ -63,16 +63,16 @@ on conflict (role_id, permission_id) do nothing;
 
 -- Stop all direct API-role writes to role and permission catalogues.
 -- Reads remain available to Admin users under the existing RLS policies.
-revoke all privileges on table public.admin_user_roles from authenticated;
+revoke all privileges on table public.admin_user_roles from public, anon, authenticated;
 grant select on table public.admin_user_roles to authenticated;
 
-revoke all privileges on table public.admin_role_permissions from authenticated;
+revoke all privileges on table public.admin_role_permissions from public, anon, authenticated;
 grant select on table public.admin_role_permissions to authenticated;
 
-revoke all privileges on table public.admin_roles from authenticated;
+revoke all privileges on table public.admin_roles from public, anon, authenticated;
 grant select on table public.admin_roles to authenticated;
 
-revoke all privileges on table public.admin_permissions from authenticated;
+revoke all privileges on table public.admin_permissions from public, anon, authenticated;
 grant select on table public.admin_permissions to authenticated;
 
 drop policy if exists admin_role_permissions_insert on public.admin_role_permissions;
