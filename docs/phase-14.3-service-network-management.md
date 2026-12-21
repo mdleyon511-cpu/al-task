@@ -19,8 +19,8 @@
 - Existing network ids and service slugs are immutable in the service settings RPC.
 
 ## Migration and data seeding
-- Migration: 20261221141500_phase14_3_service_network_governance.sql
-- Rollback: supabase/rollback/20261221141500_phase14_3_service_network_governance_rollback.sql
+- Migration: 20261221154334_phase14_3_service_network_governance.sql
+- Rollback: supabase/rollback/20261221154334_phase14_3_service_network_governance_rollback.sql
 - Database contract: supabase/tests/database/34_phase14_3_service_network_governance.test.sql
 - The seven approved Phase 06 service mappings remain in supabase/seed/phase06_required_services_seed.sql. This is a separate owner-reviewed seed and is not automatically executed by this migration. Optional mappings remain proposed and are not invented.
 - The live catalogue had 20 enabled networks and 0 services before this phase. No service mappings or prices are auto-seeded by the migration.
