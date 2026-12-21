@@ -1,6 +1,6 @@
 -- Phase 13.4: platform-wide admin analytics access and data-minimisation checks.
 begin;
-select plan(23);
+select plan(24);
 
 select ok(to_regprocedure('public.get_admin_platform_analytics(date,date,text)') is not null,
   'public admin analytics RPC exists');
