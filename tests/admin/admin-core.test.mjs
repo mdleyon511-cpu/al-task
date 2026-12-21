@@ -304,7 +304,10 @@ test("custom-role creation and permission edits use the Super Admin governance R
 test("admin security section exposes roles, current grants, permission catalogue and reason-required controls", () => {
   const section = sectionBySlug("admin-security");
   assert.ok(section);
-  assert.deepEqual(section.headerActions.map((x) => x.id), ["admin-role-assign", "admin-role-revoke", "admin-role-create"]);
+  const admins = section.panels.find((p) => p.id === "admins");
+  const roles = section.panels.find((p) => p.id === "roles");
+  assert.deepEqual(admins?.headerActions?.map((x) => x.id), ["admin-role-assign", "admin-role-revoke"]);
+  assert.deepEqual(roles?.headerActions?.map((x) => x.id), ["admin-role-create"]);
   for (const id of ["roles", "role-permissions", "permission-catalogue", "activity"]) {
     assert.ok(section.panels.some((p) => p.id === id), id);
   }
