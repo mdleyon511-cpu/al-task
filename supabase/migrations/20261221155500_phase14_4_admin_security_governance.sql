@@ -80,7 +80,7 @@ for each row execute function private.audit_admin_change();
 drop function if exists public.admin_assign_role(uuid, text);
 drop function if exists public.admin_revoke_role(uuid, text);
 
-create function public.admin_assign_role(
+create function private.admin_assign_role(
   p_user_id uuid,
   p_role_code text,
   p_change_reason text
@@ -135,7 +135,7 @@ begin
 end;
 $function$;
 
-create function public.admin_revoke_role(
+create function private.admin_revoke_role(
   p_user_id uuid,
   p_role_code text,
   p_change_reason text
@@ -198,7 +198,7 @@ $function$;
 
 -- Custom roles can be created/deleted only by a current Super Admin.
 -- New roles are always non-system and start with zero permissions and zero members.
-create function public.admin_create_custom_role(
+create function private.admin_create_custom_role(
   p_code text,
   p_name text,
   p_description text,
@@ -243,7 +243,7 @@ begin
 end;
 $function$;
 
-create function public.admin_delete_custom_role(
+create function private.admin_delete_custom_role(
   p_role_id uuid,
   p_change_reason text
 )
@@ -284,7 +284,7 @@ $function$;
 -- Permission maps are protected independently from role assignment. An actor
 -- cannot edit a role they currently hold, and the implicit-all Super Admin role
 -- is permanently immutable.
-create function public.admin_set_role_permission(
+create function private.admin_set_role_permission(
   p_role_id uuid,
   p_permission_code text,
   p_enabled boolean,
@@ -351,6 +351,62 @@ begin
 end;
 $function$;
 
+-- Privileged implementations stay in the non-exposed private schema.
+-- The public API consists only of SECURITY INVOKER wrappers.
+grant usage on schema private to authenticated;
+
+revoke all on function private.admin_assign_role(uuid, text, text) from public, anon, authenticated, service_role;
+revoke all on function private.admin_revoke_role(uuid, text, text) from public, anon, authenticated, service_role;
+revoke all on function private.admin_create_custom_role(text, text, text, text) from public, anon, authenticated, service_role;
+revoke all on function private.admin_delete_custom_role(uuid, text) from public, anon, authenticated, service_role;
+revoke all on function private.admin_set_role_permission(uuid, text, boolean, text) from public, anon, authenticated, service_role;
+
+grant execute on function private.admin_assign_role(uuid, text, text) to authenticated;
+grant execute on function private.admin_revoke_role(uuid, text, text) to authenticated;
+grant execute on function private.admin_create_custom_role(text, text, text, text) to authenticated;
+grant execute on function private.admin_delete_custom_role(uuid, text) to authenticated;
+grant execute on function private.admin_set_role_permission(uuid, text, boolean, text) to authenticated;
+
+create function public.admin_assign_role(p_user_id uuid, p_role_code text, p_change_reason text)
+returns void language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  perform private.admin_assign_role(p_user_id, p_role_code, p_change_reason);
+end;
+$function$;
+
+create function public.admin_revoke_role(p_user_id uuid, p_role_code text, p_change_reason text)
+returns void language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  perform private.admin_revoke_role(p_user_id, p_role_code, p_change_reason);
+end;
+$function$;
+
+create function public.admin_create_custom_role(p_code text, p_name text, p_description text, p_change_reason text)
+returns uuid language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  return private.admin_create_custom_role(p_code, p_name, p_description, p_change_reason);
+end;
+$function$;
+
+create function public.admin_delete_custom_role(p_role_id uuid, p_change_reason text)
+returns void language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  perform private.admin_delete_custom_role(p_role_id, p_change_reason);
+end;
+$function$;
+
+create function public.admin_set_role_permission(p_role_id uuid, p_permission_code text, p_enabled boolean, p_change_reason text)
+returns void language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  perform private.admin_set_role_permission(p_role_id, p_permission_code, p_enabled, p_change_reason);
+end;
+$function$;
+
 revoke all on function public.admin_assign_role(uuid, text, text) from public, anon, authenticated, service_role;
 revoke all on function public.admin_revoke_role(uuid, text, text) from public, anon, authenticated, service_role;
 revoke all on function public.admin_create_custom_role(text, text, text, text) from public, anon, authenticated, service_role;
@@ -364,14 +420,14 @@ grant execute on function public.admin_delete_custom_role(uuid, text) to authent
 grant execute on function public.admin_set_role_permission(uuid, text, boolean, text) to authenticated;
 
 comment on function public.admin_assign_role(uuid, text, text) is
-  'RPC (admin_security.manage): assigns a non-self Admin membership with a mandatory audit reason. Super Admin assignment is restricted to current Super Admins.';
+  'SECURITY INVOKER RPC wrapper. The private implementation assigns a non-self Admin membership with a mandatory reason; Super Admin assignment is restricted to a current Super Admin.';
 comment on function public.admin_revoke_role(uuid, text, text) is
-  'RPC (admin_security.manage): revokes an Admin membership with a mandatory audit reason. Only a Super Admin may revoke a Super Admin; the last Super Admin is protected under a role-row lock.';
+  'SECURITY INVOKER RPC wrapper. The private implementation revokes an Admin membership with a mandatory reason; only a Super Admin may revoke a Super Admin and the final Super Admin is protected under a role-row lock.';
 comment on function public.admin_create_custom_role(text, text, text, text) is
-  'RPC (Super Admin only): creates a non-system custom role with no assigned members or permissions.';
+  'SECURITY INVOKER RPC wrapper. The private implementation creates a non-system custom role with no members or permissions; Super Admin only.';
 comment on function public.admin_delete_custom_role(uuid, text) is
-  'RPC (Super Admin only): deletes an unassigned non-system role with a mandatory audit reason.';
+  'SECURITY INVOKER RPC wrapper. The private implementation deletes only an unassigned non-system role with a mandatory reason; Super Admin only.';
 comment on function public.admin_set_role_permission(uuid, text, boolean, text) is
-  'RPC (Super Admin only): changes one permission on a role not held by the caller. The Super Admin permission set is immutable.';
+  'SECURITY INVOKER RPC wrapper. The private implementation changes one permission on a role not held by the caller; Super Admin permissions are immutable.';
 
 commit;
