@@ -476,6 +476,7 @@ export async function AdminRuleDetailPage({ id }: { id: string }) {
     <AdminShell permissions={permissions} current="al-task-rules" email={email}>
       <p><Link className={link} href={R_BASE}>← All rules</Link></p>
       <h1 className="mt-2 text-xl font-bold tracking-tight">{s(rule.title)} <span className="text-sm font-normal text-slate-600">/{s(rule.slug)}</span></h1>
+      {permissions.has("rules.audit") ? <p className="mt-2 text-sm"><Link className={link} href={R_BASE + "/" + id + "/audit"}>View rule change history</Link></p> : null}
       {rule.isActive === false ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">This rule set is inactive: users do not see it and new versions cannot be published.</p> : null}
       {canEdit && rule.isActive !== false ? <section className="mt-4" aria-labelledby="r-edit"><h2 id="r-edit" className="mb-2 text-sm font-semibold">{draft ? `Draft (version ${num(draft.version_number)})` : "Start a new version"}</h2>
         <RuleForm rule={rule} draft={draft ?? undefined} current={current ?? undefined} /></section> : null}
@@ -510,6 +511,59 @@ export async function AdminRuleVersionPage({ id }: { id: string }) {
         <h1 className="mt-1 text-xl font-bold tracking-tight">{s(v.title)}</h1>{s(v.changeSummary) ? <p className="mt-1 text-sm text-slate-800">What changed: {s(v.changeSummary)}</p> : null}
         {v.announcementId && permissions.has("announcements.view") ? <p className="mt-2 text-xs"><Link className={link} href={`/admin/announcements/${s(v.announcementId)}`}>Open the notification delivery for this version</Link></p> : null}</header>
       <section className={`${cardCls} mt-4`} aria-label="Preview"><p className="mb-2 text-xs font-semibold text-slate-600">Preview (exactly what users see{s(v.status) === "published" ? "; this published version can never be changed" : ""})</p><SafeMarkdown source={s(v.content)} /></section>
+    </AdminShell>
+  );
+}
+
+
+// =============================================================== ADMIN: immutable rule audit history
+export async function AdminRuleAuditPage({ id, searchParams }: { id: string; searchParams: Promise<Sp> }) {
+  if (!isUuid(id)) notFound();
+  const sp = await searchParams;
+  const page = pageOf(sp);
+  const { supabase, permissions, email } = await requireAdmin("al-task-rules", R_BASE + "/" + id + "/audit");
+  if (!permissions.has("rules.audit")) notFound();
+  const r = await (supabase as unknown as Loose).rpc("admin_rule_audit_history", {
+    p_rule_id: id, p_limit: LIMITS.adminPageSize, p_offset: (page - 1) * LIMITS.adminPageSize,
+  });
+  const d = r.error ? null : obj(r.data);
+  const items = arr(d?.items);
+  const total = num(d?.total);
+  const snapshot = (label: string, value: unknown) => value == null ? null : (
+    <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <summary className="cursor-pointer text-xs font-semibold text-slate-800">{label} snapshot</summary>
+      <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-700">{JSON.stringify(value, null, 2)}</pre>
+    </details>
+  );
+  const href = (p: number) => p > 1 ? R_BASE + "/" + id + "/audit?page=" + p : R_BASE + "/" + id + "/audit";
+  return (
+    <AdminShell permissions={permissions} current="al-task-rules" email={email}>
+      <p><Link className={link} href={R_BASE + "/" + id}>← Back to the rule set</Link></p>
+      <header className="mt-2 space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Rule change history</h1>
+        <p className="text-sm text-slate-700">Immutable activity records for this rule set and its versions. Reasons are internal audit notes.</p>
+      </header>
+      {r.error ? <Err>The rule audit history could not be loaded.</Err>
+        : items.length === 0 ? <Empty>No change history has been recorded for this rule set yet.</Empty>
+        : <ol className="space-y-3" aria-label="Rule audit events">
+          {items.map((event) => (
+            <li key={s(event.id)} className={cardCls}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div><p className="font-semibold">{s(event.action).replaceAll("_", " ")}</p>
+                  <p className="mt-1 text-xs text-slate-600">{s(event.actorUsername) || "Admin account"} · {formatDateTime(event.createdAt)}</p>
+                </div>
+                <span className="rounded-full border border-slate-300 px-2 py-0.5 text-xs text-slate-700">{s(event.entityType)}</span>
+              </div>
+              {s(event.reason) ? <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-950">Change reason</p><p className="mt-1 whitespace-pre-wrap text-sm text-amber-950">{s(event.reason)}</p></div>
+                : <p className="mt-2 text-xs text-slate-500">No reason was captured for this event (legacy record).</p>}
+              {Array.isArray(event.adminRoleCodes) && event.adminRoleCodes.length ? <p className="mt-2 text-xs text-slate-600">Admin roles: {event.adminRoleCodes.map(s).join(", ")}</p> : null}
+              {event.announcementId ? <p className="mt-2 text-xs"><Link className={link} href={"/admin/announcements/" + s(event.announcementId)}>Open linked announcement</Link></p> : null}
+              <div className="mt-2 grid gap-2 md:grid-cols-2">{snapshot("Before", event.beforeData)}{snapshot("After", event.afterData)}</div>
+            </li>
+          ))}
+        </ol>}
+      {!r.error && total > 0 ? <p className="text-xs text-slate-600">{total} audit event(s)</p> : null}
+      {!r.error && d ? <Pager page={page} hasNext={d.hasNext === true} href={href} /> : null}
     </AdminShell>
   );
 }
