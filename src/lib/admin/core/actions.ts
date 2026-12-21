@@ -168,7 +168,7 @@ export const ACTIONS: readonly ActionDef[] = [
       { name: "change_reason", label: "Reason for creating this role", kind: "textarea", required: true, max: 500 },
     ],
     call: { rpc: "admin_create_custom_role", args: (v) => ({ p_code: v.code, p_name: v.name, p_description: v.description, p_change_reason: v.change_reason }) } },
-  { id: "admin-role-delete-custom", label: "Delete custom role", permission: "admin_security.manage", row: "uuid", success: "Unused custom role deleted and audited.", tone: "danger", confirm: "Only a non-system role with no assigned users can be deleted.",
+  { id: "admin-role-delete-custom", label: "Delete custom role", permission: "admin_security.manage", row: "uuid", success: "Unused custom role deleted and audited.", confirm: "Only a non-system role with no assigned users can be deleted.",
     fields: [{ name: "change_reason", label: "Reason for deleting this role", kind: "textarea", required: true, max: 500 }],
     call: { rpc: "admin_delete_custom_role", args: (v, id) => ({ p_role_id: id, p_change_reason: v.change_reason }) } },
   { id: "admin-role-set-permission", label: "Set role permission", permission: "admin_security.manage", row: "uuid", success: "Role permission updated and audited.", confirm: "Only a Super Admin can change role permissions. You cannot edit a role assigned to your own account, and the Super Admin role is immutable.",
