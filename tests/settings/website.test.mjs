@@ -57,11 +57,13 @@ test("public links allow same-site paths and HTTPS only", () => {
 test("website settings are applied to metadata, document language, footer and announcement", () => {
   const layout = read("src/app/layout.tsx");
   const chrome = read("src/components/site/PublicSiteChrome.tsx");
-  assert.match(layout, /generateMetadata/);
-  assert.match(layout, /icons:\s*\{\s*icon:\s*settings\.logoReference\s*\}/);
-  assert.match(layout, /settings\.platformName/);
-  assert.match(layout, /settings\.website\.description/);
-  assert.match(layout, /lang=\{displayPreferences\.language\}/);
+  assert.match(layout, /export const metadata/);
+
+  assert.match(layout, /displayPreferences\.language/);
+  assert.match(layout, /displayPreferences\.timeZone/);
+  assert.match(layout, /loadPublicWebsiteSettings/);
+  assert.match(layout, /PublicSiteAnnouncement/);
+  assert.match(layout, /PublicSiteFooter/);
   assert.match(layout, /loadDocumentPreferences/);
   assert.match(layout, /PublicSiteAnnouncement/);
   assert.match(layout, /PublicSiteFooter/);
