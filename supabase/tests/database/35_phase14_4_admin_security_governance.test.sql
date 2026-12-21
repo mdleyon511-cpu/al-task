@@ -1,5 +1,5 @@
 begin;
-select plan(51);
+select plan(55);
 
 insert into auth.users(id,email) values
  ('aaaaaaaa-4400-4000-8000-000000000141','phase144-super@example.test'),
@@ -21,6 +21,10 @@ insert into public.admin_user_roles(user_id,role_id,assigned_by)
 select 'aaaaaaaa-4400-4000-8000-000000000141',id,null
 from public.admin_roles where code='phase144_manager';
 
+select ok(not has_table_privilege('anon','public.admin_user_roles','INSERT'),'anon cannot directly assign admin roles');
+select ok(not has_table_privilege('anon','public.admin_role_permissions','INSERT'),'anon cannot directly add role permissions');
+select ok(not has_table_privilege('anon','public.admin_roles','INSERT'),'anon cannot directly create roles');
+select ok(not has_table_privilege('anon','public.admin_permissions','INSERT'),'anon cannot directly change the permission catalogue');
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','INSERT'),'authenticated cannot directly assign admin roles');
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','DELETE'),'authenticated cannot directly revoke admin roles');
 select ok(not has_table_privilege('authenticated','public.admin_role_permissions','INSERT'),'authenticated cannot directly add role permissions');
