@@ -14,8 +14,6 @@ export type AdminAnalyticsSummary = {
   campaignsLaunched: number; activeCampaigns: number; completedCampaigns: number;
   cancelledCampaigns: number; removedCampaigns: number; campaignCapacity: number;
   campaignBudgetUnits: bigint; workerRewardAllocationUnits: bigint; platformCommissionAllocationUnits: bigint;
-  campaignCohortSubmitted: number; campaignCohortApprovedCurrent: number;
-  campaignCohortRejectedCurrent: number; campaignCohortAwaitingCurrent: number;
   tasksSubmitted: number; awaitingReviewCurrent: number; approvedReviews: number; rejectedReviews: number;
   depositsCreditedUnits: bigint; campaignChargesUnits: bigint; workerRewardsCreditedUnits: bigint;
   withdrawalPayoutsUnits: bigint;
@@ -25,8 +23,6 @@ export type AdminAnalyticsSummary = {
 export type AdminAnalyticsBucket = {
   bucketStart: string;
   registeredUsers: number; newWorkers: number; newAdvertisers: number; campaignsLaunched: number;
-  campaignCohortSubmitted: number; campaignCohortApprovedCurrent: number;
-  campaignCohortRejectedCurrent: number; campaignCohortAwaitingCurrent: number;
   tasksSubmitted: number; approvedReviews: number; rejectedReviews: number;
   depositsCreditedUnits: bigint; campaignChargesUnits: bigint;
   workerRewardsCreditedUnits: bigint; withdrawalPayoutsUnits: bigint;
@@ -80,7 +76,6 @@ function expectedBuckets(from: string, to: string, granularity: AdminAnalyticsGr
   }
   return result;
 }
-function addCount(total: bigint, value: number): bigint { return total + BigInt(value); }
 
 /** Validate the inclusive UTC reporting range and grouping before making the database call. */
 export function parseAdminAnalyticsQuery(
@@ -111,9 +106,7 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
     "registered_users", "active_users", "restricted_users", "suspended_users",
     "workers_current", "advertisers_current", "new_users", "new_workers", "new_advertisers",
     "campaigns_launched", "active_campaigns", "completed_campaigns", "cancelled_campaigns",
-    "removed_campaigns", "campaign_capacity", "campaign_cohort_submitted",
-    "campaign_cohort_approved_current", "campaign_cohort_rejected_current",
-    "campaign_cohort_awaiting_current", "tasks_submitted", "awaiting_review_current",
+    "removed_campaigns", "campaign_capacity", "tasks_submitted", "awaiting_review_current",
     "approved_reviews", "rejected_reviews", "support_created", "support_resolved", "support_open_current",
   ] as const;
   const values = Object.fromEntries(numericKeys.map((key) => [key, count(s[key])])) as Record<typeof numericKeys[number], number | null>;
@@ -131,7 +124,6 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
   const n = values as Record<typeof numericKeys[number], number>;
   if (n.active_users + n.restricted_users + n.suspended_users !== n.registered_users) return null;
   if (n.active_campaigns + n.completed_campaigns + n.cancelled_campaigns + n.removed_campaigns !== n.campaigns_launched) return null;
-  if (n.campaign_cohort_approved_current + n.campaign_cohort_rejected_current + n.campaign_cohort_awaiting_current !== n.campaign_cohort_submitted) return null;
   if (n.awaiting_review_current > n.tasks_submitted) return null;
 
   if (!Array.isArray(row.trend)) return null;
@@ -141,13 +133,10 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
   const trend: AdminAnalyticsBucket[] = [];
   const sums = {
     registeredUsers: 0n, newWorkers: 0n, newAdvertisers: 0n, campaignsLaunched: 0n,
-    campaignCohortSubmitted: 0n, campaignCohortApprovedCurrent: 0n,
-    campaignCohortRejectedCurrent: 0n, campaignCohortAwaitingCurrent: 0n,
     tasksSubmitted: 0n, approvedReviews: 0n, rejectedReviews: 0n,
     depositsCreditedUnits: 0n, campaignChargesUnits: 0n, workerRewardsCreditedUnits: 0n,
-    withdrawalPayoutsUnits: 0n, campaignBudgetUnits: 0n,
-    workerRewardAllocationUnits: 0n, platformCommissionAllocationUnits: 0n,
-    supportCreated: 0n, supportResolved: 0n,
+    withdrawalPayoutsUnits: 0n, campaignBudgetUnits: 0n, workerRewardAllocationUnits: 0n,
+    platformCommissionAllocationUnits: 0n, supportCreated: 0n, supportResolved: 0n,
   };
 
   for (let i = 0; i < row.trend.length; i++) {
@@ -155,13 +144,10 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
     if (!item || dateOnly(item.bucket_start) !== expected[i]) return null;
     const countKeys = [
       "registered_users", "new_workers", "new_advertisers", "campaigns_launched",
-      "campaign_cohort_submitted", "campaign_cohort_approved_current",
-      "campaign_cohort_rejected_current", "campaign_cohort_awaiting_current",
       "tasks_submitted", "approved_reviews", "rejected_reviews", "support_created", "support_resolved",
     ] as const;
     const c = Object.fromEntries(countKeys.map((key) => [key, count(item[key])])) as Record<typeof countKeys[number], number | null>;
     if (countKeys.some((key) => c[key] === null)) return null;
-    if (c.campaign_cohort_approved_current! + c.campaign_cohort_rejected_current! + c.campaign_cohort_awaiting_current! !== c.campaign_cohort_submitted) return null;
 
     const d = {
       depositsCreditedUnits: money(item.deposits_credited),
@@ -177,11 +163,8 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
     const bucket: AdminAnalyticsBucket = {
       bucketStart: expected[i],
       registeredUsers: c.registered_users!, newWorkers: c.new_workers!, newAdvertisers: c.new_advertisers!,
-      campaignsLaunched: c.campaigns_launched!, campaignCohortSubmitted: c.campaign_cohort_submitted!,
-      campaignCohortApprovedCurrent: c.campaign_cohort_approved_current!,
-      campaignCohortRejectedCurrent: c.campaign_cohort_rejected_current!,
-      campaignCohortAwaitingCurrent: c.campaign_cohort_awaiting_current!,
-      tasksSubmitted: c.tasks_submitted!, approvedReviews: c.approved_reviews!, rejectedReviews: c.rejected_reviews!,
+      campaignsLaunched: c.campaigns_launched!, tasksSubmitted: c.tasks_submitted!,
+      approvedReviews: c.approved_reviews!, rejectedReviews: c.rejected_reviews!,
       depositsCreditedUnits: d.depositsCreditedUnits!, campaignChargesUnits: d.campaignChargesUnits!,
       workerRewardsCreditedUnits: d.workerRewardsCreditedUnits!, withdrawalPayoutsUnits: d.withdrawalPayoutsUnits!,
       campaignBudgetUnits: d.campaignBudgetUnits!, workerRewardAllocationUnits: d.workerRewardAllocationUnits!,
@@ -189,23 +172,17 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
       supportCreated: c.support_created!, supportResolved: c.support_resolved!,
     };
     trend.push(bucket);
-    for (const key of Object.keys(sums) as (keyof typeof sums)[]) {
-      sums[key] += BigInt(bucket[key]);
-    }
+    for (const key of Object.keys(sums) as (keyof typeof sums)[]) sums[key] += BigInt(bucket[key]);
   }
 
   const expectedSums: Record<keyof typeof sums, bigint> = {
     registeredUsers: BigInt(n.new_users), newWorkers: BigInt(n.new_workers), newAdvertisers: BigInt(n.new_advertisers),
-    campaignsLaunched: BigInt(n.campaigns_launched),
-    campaignCohortSubmitted: BigInt(n.campaign_cohort_submitted),
-    campaignCohortApprovedCurrent: BigInt(n.campaign_cohort_approved_current),
-    campaignCohortRejectedCurrent: BigInt(n.campaign_cohort_rejected_current),
-    campaignCohortAwaitingCurrent: BigInt(n.campaign_cohort_awaiting_current),
-    tasksSubmitted: BigInt(n.tasks_submitted), approvedReviews: BigInt(n.approved_reviews),
-    rejectedReviews: BigInt(n.rejected_reviews), depositsCreditedUnits: depositsCreditedUnits!,
-    campaignChargesUnits: campaignChargesUnits!, workerRewardsCreditedUnits: workerRewardsCreditedUnits!,
-    withdrawalPayoutsUnits: withdrawalPayoutsUnits!, campaignBudgetUnits: campaignBudgetUnits!,
-    workerRewardAllocationUnits: workerRewardAllocationUnits!, platformCommissionAllocationUnits: platformCommissionAllocationUnits!,
+    campaignsLaunched: BigInt(n.campaigns_launched), tasksSubmitted: BigInt(n.tasks_submitted),
+    approvedReviews: BigInt(n.approved_reviews), rejectedReviews: BigInt(n.rejected_reviews),
+    depositsCreditedUnits: depositsCreditedUnits!, campaignChargesUnits: campaignChargesUnits!,
+    workerRewardsCreditedUnits: workerRewardsCreditedUnits!, withdrawalPayoutsUnits: withdrawalPayoutsUnits!,
+    campaignBudgetUnits: campaignBudgetUnits!, workerRewardAllocationUnits: workerRewardAllocationUnits!,
+    platformCommissionAllocationUnits: platformCommissionAllocationUnits!,
     supportCreated: BigInt(n.support_created), supportResolved: BigInt(n.support_resolved),
   };
   for (const key of Object.keys(sums) as (keyof typeof sums)[]) if (sums[key] !== expectedSums[key]) return null;
@@ -214,8 +191,7 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
   const networkBreakdown: AdminAnalyticsNetwork[] = [];
   const seenNetworks = new Set<string>();
   const networkSums = {
-    campaignCount: 0n, campaignCapacity: 0n, tasksSubmitted: 0n, approvedCurrent: 0n,
-    rejectedCurrent: 0n, awaitingReviewCurrent: 0n, campaignBudgetUnits: 0n,
+    campaignCount: 0n, campaignCapacity: 0n, campaignBudgetUnits: 0n,
     workerRewardAllocationUnits: 0n, platformCommissionAllocationUnits: 0n,
   };
   for (const item of row.network_breakdown) {
@@ -237,28 +213,19 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
       workerRewardAllocationUnits: workerRewardAllocation!, platformCommissionAllocationUnits: platformCommissionAllocation!,
     };
     networkBreakdown.push(parsed);
-    networkSums.campaignCount = addCount(networkSums.campaignCount, parsed.campaignCount);
-    networkSums.campaignCapacity = addCount(networkSums.campaignCapacity, parsed.campaignCapacity);
-    networkSums.tasksSubmitted = addCount(networkSums.tasksSubmitted, parsed.tasksSubmitted);
-    networkSums.approvedCurrent = addCount(networkSums.approvedCurrent, parsed.approvedCurrent);
-    networkSums.rejectedCurrent = addCount(networkSums.rejectedCurrent, parsed.rejectedCurrent);
-    networkSums.awaitingReviewCurrent = addCount(networkSums.awaitingReviewCurrent, parsed.awaitingReviewCurrent);
+    networkSums.campaignCount += BigInt(parsed.campaignCount);
+    networkSums.campaignCapacity += BigInt(parsed.campaignCapacity);
     networkSums.campaignBudgetUnits += parsed.campaignBudgetUnits;
     networkSums.workerRewardAllocationUnits += parsed.workerRewardAllocationUnits;
     networkSums.platformCommissionAllocationUnits += parsed.platformCommissionAllocationUnits;
   }
-  const expectedNetworkSums = {
-    campaignCount: BigInt(n.campaigns_launched), campaignCapacity: BigInt(n.campaign_capacity),
-    tasksSubmitted: BigInt(n.campaign_cohort_submitted),
-    approvedCurrent: BigInt(n.campaign_cohort_approved_current),
-    rejectedCurrent: BigInt(n.campaign_cohort_rejected_current),
-    awaitingReviewCurrent: BigInt(n.campaign_cohort_awaiting_current),
-    campaignBudgetUnits: campaignBudgetUnits!, workerRewardAllocationUnits: workerRewardAllocationUnits!,
-    platformCommissionAllocationUnits: platformCommissionAllocationUnits!,
-  };
-  for (const key of Object.keys(networkSums) as (keyof typeof networkSums)[]) {
-    if (networkSums[key] !== expectedNetworkSums[key]) return null;
-  }
+  if (
+    networkSums.campaignCount !== BigInt(n.campaigns_launched) ||
+    networkSums.campaignCapacity !== BigInt(n.campaign_capacity) ||
+    networkSums.campaignBudgetUnits !== campaignBudgetUnits ||
+    networkSums.workerRewardAllocationUnits !== workerRewardAllocationUnits ||
+    networkSums.platformCommissionAllocationUnits !== platformCommissionAllocationUnits
+  ) return null;
 
   return {
     ...query.value,
@@ -271,10 +238,6 @@ export function toAdminAnalytics(value: unknown): AdminAnalytics | null {
       removedCampaigns: n.removed_campaigns, campaignCapacity: n.campaign_capacity,
       campaignBudgetUnits: campaignBudgetUnits!, workerRewardAllocationUnits: workerRewardAllocationUnits!,
       platformCommissionAllocationUnits: platformCommissionAllocationUnits!,
-      campaignCohortSubmitted: n.campaign_cohort_submitted,
-      campaignCohortApprovedCurrent: n.campaign_cohort_approved_current,
-      campaignCohortRejectedCurrent: n.campaign_cohort_rejected_current,
-      campaignCohortAwaitingCurrent: n.campaign_cohort_awaiting_current,
       tasksSubmitted: n.tasks_submitted, awaitingReviewCurrent: n.awaiting_review_current,
       approvedReviews: n.approved_reviews, rejectedReviews: n.rejected_reviews,
       depositsCreditedUnits: depositsCreditedUnits!, campaignChargesUnits: campaignChargesUnits!,
