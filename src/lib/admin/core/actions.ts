@@ -3,9 +3,10 @@
 // checked here against permissions the server loaded from the database for the signed-in user, and again by the database function /
 // RLS policy the action calls. Unknown ids, unknown fields and unexpected columns are rejected (allow-lists, no dynamic SQL).
 import { fail, gate, isUuid, mapError, ok, GENERIC, SIGN_IN, type ActionState, type BaseDeps } from "../../common/core/flow.ts";
+import { NETWORKS } from "../../networks/core/catalog.ts";
 
 export type FieldKind = "text" | "textarea" | "bool" | "int" | "decimal" | "select" | "uuid" | "json";
-export type Field = { name: string; label: string; kind: FieldKind; required?: boolean; max?: number; options?: readonly string[]; hint?: string };
+export type Field = { name: string; label: string; kind: FieldKind; required?: boolean; max?: number; options?: readonly string[]; choices?: readonly { value: string; label: string }[]; hint?: string; valueFrom?: string };
 type V = Record<string, unknown>;
 
 export type ActionDef = {
@@ -35,17 +36,47 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: "verify-reject", label: "Reject account", permission: "verification.review", row: "uuid", success: "Account rejected.", confirm: "The worker's network slot is released.",
     fields: [{ name: "note", label: "Reason shown in the history", kind: "textarea", required: true, max: 500 }],
     call: { rpc: "admin_decide_verification", args: (v, id) => ({ p_account_id: id, p_decision: "reject", p_note: v.note, p_photo_present: null, p_profile_public: null, p_public_post_count: null, p_observed_identifier: null }) } },
-  { id: "network-toggle", label: "Enable / disable network", permission: "networks.manage", row: "uuid", success: "Network updated.", confirm: "Disabled networks disappear from new accounts and campaigns.",
-    fields: [{ name: "enabled", label: "Enabled", kind: "bool" }], call: { update: { table: "networks", keyCol: "id", patch: (v) => ({ is_enabled: v.enabled === true }) } } },
-  { id: "service-toggle", label: "Enable / disable service", permission: "services.manage", row: "uuid", success: "Service updated.",
-    fields: [{ name: "enabled", label: "Enabled", kind: "bool" }], call: { update: { table: "services", keyCol: "id", patch: (v) => ({ is_enabled: v.enabled === true }) } } },
-  { id: "service-prices", label: "Edit prices (per 1,000)", permission: "services.manage", row: "uuid", success: "Prices updated. Running campaigns keep their launch snapshot.", confirm: "New campaigns use the new prices. Existing campaigns are not changed.",
-    fields: [{ name: "worker", label: "Worker pool (USD)", kind: "decimal", required: true }, { name: "al", label: "AL Task revenue (USD)", kind: "decimal", required: true }],
-    // advertiser = worker + al is computed here with integer maths and re-checked by the services_price_split constraint
-    call: { update: { table: "services", keyCol: "id", patch: (v) => { const w = BigInt(String(v.worker_units)), a = BigInt(String(v.al_units)); const f = (x: bigint) => `${x / 10000n}.${(x % 10000n).toString().padStart(4, "0")}`; return { worker_reward_per_1000: f(w), platform_commission_per_1000: f(a), advertiser_price_per_1000: f(w + a) }; } } } },
-  { id: "service-instructions", label: "Edit worker instructions", permission: "services.manage", row: "uuid", success: "A new instruction revision was saved.",
-    fields: [{ name: "title", label: "Title", kind: "text", required: true, max: 120 }, { name: "instructions", label: "Instructions", kind: "textarea", required: true, max: 4000 }],
-    call: { rpc: "admin_save_instruction_template", args: (v, id) => ({ p_service_id: id, p_title: v.title, p_instructions: v.instructions }) } },
+  { id: "network-config", label: "Configure network", permission: "networks.manage", row: "uuid", success: "Network configuration saved and audited.", confirm: "Disabling a network affects new account links and campaigns only. Existing account history is retained.",
+    fields: [
+      { name: "enabled", label: "Enabled for new activity", kind: "bool", valueFrom: "is_enabled" },
+      { name: "sort_order", label: "Display order", kind: "int", required: true, valueFrom: "sort_order" },
+      { name: "min_public_posts", label: "Minimum public posts for new verification", kind: "int", required: true, valueFrom: "min_public_posts" },
+      { name: "change_reason", label: "Reason for this change", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_save_network_configuration", args: (v, id) => ({ p_network_id: id, p_is_enabled: v.enabled === true, p_sort_order: v.sort_order, p_min_public_posts: v.min_public_posts, p_change_reason: v.change_reason }) } },
+  { id: "service-create", label: "Add service", permission: "services.manage", row: "none", success: "Service created as disabled. Add worker instructions before enabling it.",
+    fields: [
+      { name: "network_slug", label: "Network", kind: "select", required: true, choices: NETWORKS.map((n) => ({ value: n.slug, label: n.name })) },
+      { name: "service_name", label: "Service name", kind: "text", required: true, max: 120 },
+      { name: "service_slug", label: "Service slug", kind: "text", required: true, max: 80, hint: "Lowercase letters and numbers separated by single hyphens." },
+      { name: "service_category", label: "Category", kind: "text", required: true, max: 60 },
+      { name: "worker", label: "Worker pool per 1,000 (USD)", kind: "decimal", required: true },
+      { name: "al", label: "AL Task revenue per 1,000 (USD)", kind: "decimal", required: true },
+      { name: "change_reason", label: "Reason for creating this service", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_create_service", args: (v) => ({ p_network_slug: v.network_slug, p_service_name: v.service_name, p_service_slug: v.service_slug, p_service_category: v.service_category, p_worker_reward_per_1000: v.worker_price, p_platform_commission_per_1000: v.al_price, p_change_reason: v.change_reason }) } },
+  { id: "service-settings", label: "Edit service settings", permission: "services.manage", row: "uuid", success: "Service details updated and audited.", confirm: "The network and service slug are permanent identifiers. Existing campaign snapshots are not changed.",
+    fields: [
+      { name: "service_name", label: "Service name", kind: "text", required: true, max: 120, valueFrom: "service_name" },
+      { name: "service_category", label: "Category", kind: "text", required: true, max: 60, valueFrom: "service_category" },
+      { name: "enabled", label: "Enabled (requires an active instruction revision and enabled network)", kind: "bool", valueFrom: "is_enabled" },
+      { name: "change_reason", label: "Reason for this change", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_save_service_settings", args: (v, id) => ({ p_service_id: id, p_service_name: v.service_name, p_service_category: v.service_category, p_is_enabled: v.enabled === true, p_change_reason: v.change_reason }) } },
+  { id: "service-prices", label: "Edit prices (per 1,000)", permission: "rewards.manage", row: "uuid", success: "Prices updated. Running campaigns keep their launch snapshot.", confirm: "Only price columns are changed. New campaigns use the new values; existing campaigns keep their launch-time snapshots.",
+    fields: [
+      { name: "worker", label: "Worker pool (USD)", kind: "decimal", required: true },
+      { name: "al", label: "AL Task revenue (USD)", kind: "decimal", required: true },
+      { name: "change_reason", label: "Reason for the price change", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_update_service_prices", args: (v, id) => ({ p_service_id: id, p_worker_reward_per_1000: v.worker_price, p_platform_commission_per_1000: v.al_price, p_change_reason: v.change_reason }) } },
+  { id: "service-instructions", label: "Create instruction revision", permission: "services.manage", row: "uuid", success: "A new immutable instruction revision was saved.", confirm: "The previous revision remains in history. Launched campaigns keep the exact instruction snapshot they used.",
+    fields: [
+      { name: "title", label: "Title", kind: "text", required: true, max: 120 },
+      { name: "instructions", label: "Instructions", kind: "textarea", required: true, max: 4000 },
+      { name: "change_reason", label: "Reason for this revision", kind: "textarea", required: true, max: 500 },
+    ],
+    call: { rpc: "admin_save_instruction_template", args: (v, id) => ({ p_service_id: id, p_title: v.title, p_instructions: v.instructions, p_change_reason: v.change_reason }) } },
   { id: "campaign-cancel", label: "Cancel campaign", permission: "campaigns.manage", row: "uuid", success: "Campaign cancelled. No refund is issued.", confirm: "Final. The advertiser is NOT refunded and in-progress workers are released.",
     fields: [reason()], call: { rpc: "admin_cancel_campaign", args: (v, id) => ({ p_campaign_id: id, p_reason: v.reason }) } },
   { id: "submission-approve", label: "Approve submission", permission: "task_reviews.review", row: "uuid", success: "Approved. The worker reward was credited once.",
@@ -139,6 +170,12 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   invalid_website_configuration: "One or more website settings are invalid. Review the fields and try again.",
   maintenance_confirmation_required: "Confirm that public visitor pages may be paused before enabling maintenance.",
   announcement_confirmation_required: "Confirm that the announcement is ready for public display.",
+  invalid_change_reason: "Enter a clear reason between 8 and 500 characters.",
+  invalid_service_prices: "Enter valid prices with up to four decimal places. The worker pool must be greater than zero.",
+  service_network_unavailable: "That network is unavailable for new services.",
+  service_slug_taken: "A service with that slug already exists on this network.",
+  service_instructions_required: "Add an active instruction revision before enabling this service.",
+  service_network_disabled: "Enable the network before enabling this service.",
   "missing_admin_permission:settings.manage": "You do not have permission for this action.",
   admin_role_not_found: "This role does not exist.",
   user_not_found: "This user was not found.",
@@ -187,11 +224,26 @@ export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; ro
     const r = parseField(f, raw.values?.[f.name]);
     if (r.ok) values[f.name] = r.value; else errors[f.name] = r.error;
   }
-  if (def.id === "service-prices" && !Object.keys(errors).length) {
+  if (["service-prices", "service-create"].includes(def.id) && !Object.keys(errors).length) {
     const w = toUnits4(String(values.worker)), a = toUnits4(String(values.al));
-    if (w === null || w <= 0n) errors.worker = "The worker pool must be greater than 0.";
-    else if (a === null) errors.al = "Enter the AL Task revenue (0 or more).";
-    else { values.worker_units = w.toString(); values.al_units = a.toString(); }
+    const maxUnits = 999999999999n;
+    if (w === null || w <= 0n) errors.worker = "The worker pool must be greater than 0 (up to four decimals).";
+    else if (a === null) errors.al = "Enter AL Task revenue as zero or a positive amount (up to four decimals).";
+    else if (w + a > maxUnits) errors.al = "The combined advertiser price is too high.";
+    else {
+      values.worker_price = `${w / 10000n}.${(w % 10000n).toString().padStart(4, "0")}`;
+      values.al_price = `${a / 10000n}.${(a % 10000n).toString().padStart(4, "0")}`;
+    }
+  }
+  if (def.id === "network-config" && !Object.keys(errors).length) {
+    if (Number(values.sort_order) < 0 || Number(values.sort_order) > 100000) errors.sort_order = "Display order must be between 0 and 100,000.";
+    if (Number(values.min_public_posts) < 0 || Number(values.min_public_posts) > 10) errors.min_public_posts = "Minimum public posts must be between 0 and 10.";
+  }
+  if (def.id === "service-create" && !Object.keys(errors).length) {
+    const slug = String(values.service_slug ?? "");
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) errors.service_slug = "Use lowercase letters/numbers with single hyphens only.";
+    if (typeof values.service_name !== "string" || values.service_name.trim().length < 3) errors.service_name = "Enter a service name with at least 3 characters.";
+    if (typeof values.service_category !== "string" || values.service_category.trim().length < 2) errors.service_category = "Enter a service category.";
   }
   if (def.id === "wallet-adjust" && !Object.keys(errors).length && (/^-?0+(\.0+)?$/.test(String(values.amount)))) errors.amount = "Enter a non-zero amount.";
   if (def.id === "website-configuration-save" && !Object.keys(errors).length) {

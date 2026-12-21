@@ -5,7 +5,7 @@ import { adminAction } from "@/lib/admin/actions";
 import { IDLE, type ActionState } from "@/lib/common/core/flow";
 import { FieldError, Message, SubmitButton, fieldErrors, inputCls } from "./ui";
 
-export type FieldDto = { name: string; label: string; kind: string; required?: boolean; max?: number; options?: readonly string[]; hint?: string };
+export type FieldDto = { name: string; label: string; kind: string; required?: boolean; max?: number; options?: readonly string[]; choices?: readonly { value: string; label: string }[]; hint?: string; defaultValue?: string; defaultChecked?: boolean };
 export type ActionDto = { id: string; label: string; tone?: "primary" | "danger"; confirm?: string; fields: FieldDto[] };
 
 /** Renders one registry action. It only sends the action id, the row key and the declared fields; the server decides everything else. */
@@ -26,18 +26,20 @@ export function AdminActionForm({ action: a, rowId, requestId }: { action: Actio
           return (
             <div key={f.name}>
               {f.kind === "bool" ? (
-                <label className="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" name={f.name} value="true" className="h-4 w-4" />{f.label}</label>
+                <label className="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" name={f.name} value="true" defaultChecked={f.defaultChecked} className="h-4 w-4" />{f.label}</label>
               ) : (
                 <>
                   <label htmlFor={id} className="text-xs font-medium text-slate-800">{f.label}{f.required ? " *" : ""}</label>
                   {f.kind === "select" ? (
-                    <select id={id} name={f.name} required={f.required} className={inputCls} defaultValue="">
-                      <option value="" disabled>Choose…</option>{f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                    <select id={id} name={f.name} required={f.required} className={inputCls} defaultValue={f.defaultValue ?? ""}>
+                      <option value="" disabled>Choose…</option>
+                      {f.choices?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : f.kind === "textarea" || f.kind === "json" ? (
-                    <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} className={inputCls} />
+                    <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} className={inputCls} />
                   ) : (
-                    <input id={id} name={f.name} required={f.required} maxLength={f.max} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} className={inputCls} />
+                    <input id={id} name={f.name} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} className={inputCls} />
                   )}
                 </>
               )}
