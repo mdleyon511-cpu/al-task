@@ -31,9 +31,9 @@ Role assignment/revocation and custom-role/permission actions call database RPCs
 
 ## Database migration
 
-- Migration: `supabase/migrations/20261221155500_phase14_4_admin_security_governance.sql`
-- Follow-up: `supabase/migrations/20261221162000_phase14_4_reserved_roles_manage_permission.sql` (makes the Super Admin role-management capability non-grantable to custom roles)
-- Rollback: `supabase/rollback/20261221155500_phase14_4_admin_security_governance_rollback.sql`
+- Migration: `supabase/migrations/20261221161028_phase14_4_admin_security_governance.sql`
+- Follow-up: `supabase/migrations/20261221162209_phase14_4_reserved_roles_manage_permission.sql` (makes the Super Admin role-management capability non-grantable to custom roles)
+- Rollback: `supabase/rollback/20261221161028_phase14_4_admin_security_governance_rollback.sql`
 - Database contract: `supabase/tests/database/35_phase14_4_admin_security_governance.test.sql`
 - Read-only precheck: `supabase/prechecks/phase14_4_admin_security_precheck.sql`
 
