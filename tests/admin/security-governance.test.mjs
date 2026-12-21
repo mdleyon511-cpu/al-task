@@ -23,7 +23,7 @@ test("Phase 14.4 adds the migration, rollback, read-only precheck and database c
 
 test("admin role catalogues are readable but never directly writable by authenticated users", () => {
   for (const table of ["admin_user_roles", "admin_role_permissions", "admin_roles", "admin_permissions"]) {
-    assert.ok(migration.includes("revoke all privileges on table public." + table + " from authenticated"), table);
+    assert.ok(migration.includes("revoke all privileges on table public." + table + " from public, anon, authenticated"), table);
     assert.ok(migration.includes("grant select on table public." + table + " to authenticated"), table);
   }
   for (const policy of [
