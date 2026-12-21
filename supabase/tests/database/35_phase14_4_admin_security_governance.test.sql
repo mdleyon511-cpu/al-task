@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(51);
 
 insert into auth.users(id,email) values
  ('aaaaaaaa-4400-4000-8000-000000000141','phase144-super@example.test'),
@@ -37,6 +37,7 @@ select ok(has_table_privilege('authenticated','public.admin_roles','SELECT'),'au
 select ok(has_table_privilege('authenticated','public.admin_permissions','SELECT'),'authenticated retains permission catalogue read access');
 
 select ok((select count(*)=1 from public.admin_permissions where code='admin_security.roles_manage'),'the dedicated role-management permission exists');
+select ok(not exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where p.code='admin_security.roles_manage' and r.code<>'super_admin'),'no non-Super-Admin role has role-management capability');
 select ok((select count(*)=1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where p.code='admin_security.roles_manage' and r.code='super_admin'),'only the Super Admin role receives role-management capability');
 select ok(has_function_privilege('authenticated','public.admin_assign_role(uuid,text,text)','EXECUTE'),'authenticated can invoke the protected assignment RPC');
 select ok(not (select prosecdef from pg_proc where oid='public.admin_assign_role(uuid,text,text)'::regprocedure),'public role assignment entry point is SECURITY INVOKER');
@@ -51,6 +52,7 @@ select ok(to_regprocedure('public.admin_revoke_role(uuid,text)') is null,'the le
 
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"bbbbbbbb-4400-4000-8000-000000000142","role":"authenticated"}';
+select ok(not private.has_admin_permission('admin_security.roles_manage'),'ordinary role manager cannot manage role definitions or permission maps');
 select throws_ok($$select public.admin_assign_role('bbbbbbbb-4400-4000-8000-000000000142','moderator','Attempting to assign myself a role')$$,'42501',null,'a manager cannot assign a role to their own account');
 select throws_ok($$select public.admin_assign_role('cccccccc-4400-4000-8000-000000000143','super_admin','Attempting to assign Super Admin without authority')$$,'42501',null,'a non-Super Admin cannot assign Super Admin');
 select lives_ok($$select public.admin_assign_role('cccccccc-4400-4000-8000-000000000143','moderator','Assigning the approved test moderator role')$$,'a manager can assign a non-Super Admin role to another active user');
