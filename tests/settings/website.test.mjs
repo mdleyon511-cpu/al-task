@@ -103,7 +103,7 @@ test("public settings reader uses the request session and filters out private ke
 
 
 test("Phase 14.1 migration keeps direct settings writes closed and uses a guarded atomic RPC", () => {
-  const migration = read("supabase/migrations/20261221120000_phase14_1_website_settings.sql");
+  const migration = read("supabase/migrations/20261221130743_phase14_1_website_settings.sql");
   assert.match(migration, /revoke insert, update, delete on public\.site_settings from authenticated/i);
   assert.match(migration, /create policy site_settings_anon_public_read[\s\S]*?using \(is_public\)/i);
   assert.match(migration, /create or replace function public\.admin_save_website_configuration[\s\S]*?security invoker/i);

@@ -42,13 +42,13 @@ The default time zone is persisted and exposed as a root data attribute for site
 
 ## Database deployment
 
-Migration: \`20261221120000_phase14_1_website_settings.sql\`
+Migration: \`20261221130743_phase14_1_website_settings.sql\`
 
 Precheck: \`supabase/prechecks/phase14_1_website_settings_precheck.sql\`
 
 Database contract: \`supabase/tests/database/32_phase14_1_website_settings.test.sql\`
 
-Rollback (manual, owner-reviewed only): \`supabase/rollback/20261221120000_phase14_1_website_settings_rollback.sql\`
+Rollback (manual, owner-reviewed only): \`supabase/rollback/20261221130743_phase14_1_website_settings_rollback.sql\`
 
 The rollback deliberately retains website configuration values. Do not apply it as part of a routine deployment.
 
