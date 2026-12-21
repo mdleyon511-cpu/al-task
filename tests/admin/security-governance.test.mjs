@@ -9,11 +9,14 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 const migrationPath = "supabase/migrations/20261221155500_phase14_4_admin_security_governance.sql";
 const rollbackPath = "supabase/rollback/20261221155500_phase14_4_admin_security_governance_rollback.sql";
 const migration = read(migrationPath);
+const followupPath = "supabase/migrations/20261221162000_phase14_4_reserved_roles_manage_permission.sql";
+const followup = read(followupPath);
 const rollback = read(rollbackPath);
 
 test("Phase 14.4 adds the migration, rollback, read-only precheck and database contract", () => {
   for (const path of [
     migrationPath,
+    followupPath,
     rollbackPath,
     "supabase/prechecks/phase14_4_admin_security_precheck.sql",
     "supabase/tests/database/35_phase14_4_admin_security_governance.test.sql",
@@ -104,4 +107,13 @@ test("rollback restores the prior policies and signatures without deleting audit
   assert.ok(rollback.includes("create policy admin_role_permissions_insert"));
   assert.ok(rollback.includes("create policy admin_roles_update"));
   assert.doesNotMatch(rollback, /delete from public\.admin_activity_logs|truncate public\.admin_activity_logs|drop table/i);
+});
+
+test("role-governance capability cannot be granted to custom roles", () => {
+  assert.match(migration, /admin_security\.roles_manage/);
+  assert.match(migration, /where r\.code = 'super_admin' and p\.code = 'admin_security\.roles_manage'/);
+  assert.match(followup, /create or replace function private\.admin_set_role_permission/);
+  assert.match(followup, /p_permission_code[^;]*admin_security\.roles_manage/s);
+  assert.match(followup, /super_admin_only_role_management_permission/);
+  assert.match(followup, /restrict_violation/);
 });

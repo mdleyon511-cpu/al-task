@@ -1,5 +1,5 @@
 begin;
-select plan(55);
+select plan(56);
 
 insert into auth.users(id,email) values
  ('aaaaaaaa-4400-4000-8000-000000000141','phase144-super@example.test'),
@@ -80,7 +80,8 @@ select ok(exists(select 1 from public.admin_activity_logs where target_entity_ty
   and request_metadata->>'changeReason'='Grant read-only user lookup to the temporary role'),'permission grant audit contains its reason');
 select lives_ok($$select public.admin_set_role_permission((select id from public.admin_roles where code='phase144_custom'),'users.view',false,'Remove the temporary read-only permission')$$,'Super Admin can revoke a permission with a reason');
 select ok(not exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where r.code='phase144_custom' and p.code='users.view'),'permission revocation is stored');
-select throws_ok($$select public.admin_set_role_permission((select id from public.admin_roles where code='super_admin'),'users.view',false,'Attempting to edit the immutable Super Admin role')$$,'23001',null,'Super Admin permission set cannot be edited');
+select throws_ok($select public.admin_set_role_permission((select id from public.admin_roles where code='super_admin'),'users.view',false,'Attempting to edit the immutable Super Admin role')$,'23001',null,'Super Admin permission set cannot be edited');
+select throws_ok($select public.admin_set_role_permission((select id from public.admin_roles where code='phase144_custom'),'admin_security.roles_manage',true,'Attempting to copy the reserved Super Admin role capability')$,'23001',null,'reserved role management capability cannot be granted to a custom role');
 select throws_ok($$select public.admin_set_role_permission((select id from public.admin_roles where code='phase144_manager'),'users.view',true,'Attempting to edit a role the actor holds')$$,'42501',null,'an actor cannot edit permissions for a role assigned to them');
 select throws_ok($$select public.admin_delete_custom_role((select id from public.admin_roles where code='super_admin'),'Attempting to delete a system role')$$,'23001',null,'a system role cannot be deleted');
 select lives_ok($$select public.admin_delete_custom_role((select id from public.admin_roles where code='phase144_custom'),'Deleting the unused temporary custom role')$$,'Super Admin can delete an unassigned custom role');
