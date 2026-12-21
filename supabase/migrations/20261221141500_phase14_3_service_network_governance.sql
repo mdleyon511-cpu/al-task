@@ -50,8 +50,8 @@ declare
   v_reason text := btrim(coalesce(p_change_reason,''));
   v_current public.networks%rowtype;
 begin
-  if p_network_id is null or p_is_enabled is null or p_sort_order not between 0 and 100000
-     or p_min_public_posts not between 0 and 10 then
+  if p_network_id is null or p_is_enabled is null or p_sort_order is null or p_min_public_posts is null
+     or p_sort_order not between 0 and 100000 or p_min_public_posts not between 0 and 10 then
     raise exception 'invalid_network_configuration' using errcode='check_violation';
   end if;
   if char_length(v_reason) not between 8 and 500 then
@@ -106,11 +106,13 @@ begin
     advertiser_price_per_1000,worker_reward_per_1000,platform_commission_per_1000,is_enabled)
   values(v_network_id,v_name,v_slug,v_category,
     p_worker_reward_per_1000+p_platform_commission_per_1000,p_worker_reward_per_1000,p_platform_commission_per_1000,false)
+  on conflict (network_id,service_slug) do nothing
   returning id into v_service_id;
   perform pg_catalog.set_config('app.al_task_service_change_reason','',true);
+  if v_service_id is null then
+    raise exception 'service_slug_already_exists' using errcode='unique_violation';
+  end if;
   return v_service_id;
-exception when unique_violation then
-  raise exception 'service_slug_already_exists' using errcode='unique_violation';
 end;
 $function$;
 

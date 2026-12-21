@@ -173,7 +173,7 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   invalid_change_reason: "Enter a clear reason between 8 and 500 characters.",
   invalid_service_prices: "Enter valid prices with up to four decimal places. The worker pool must be greater than zero.",
   service_network_unavailable: "That network is unavailable for new services.",
-  service_slug_taken: "A service with that slug already exists on this network.",
+  service_slug_already_exists: "A service with that slug already exists on this network.",
   service_instructions_required: "Add an active instruction revision before enabling this service.",
   service_network_disabled: "Enable the network before enabling this service.",
   "missing_admin_permission:settings.manage": "You do not have permission for this action.",
@@ -189,7 +189,7 @@ function parseField(f: Field, raw: unknown): { ok: true; value: unknown } | { ok
   if (f.max && s.length > f.max) return { ok: false, error: `${f.label} is too long.` };
   switch (f.kind) {
     case "text": case "textarea": return { ok: true, value: s };
-    case "select": return f.options?.includes(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} is not valid.` };
+    case "select": return f.options?.includes(s) || f.choices?.some((choice) => choice.value === s) ? { ok: true, value: s } : { ok: false, error: `${f.label} is not valid.` };
     case "uuid": return isUuid(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} must be a valid id.` };
     case "int": return /^\d{1,7}$/.test(s) ? { ok: true, value: Number(s) } : { ok: false, error: `${f.label} must be a whole number.` };
     case "decimal": return /^-?\d{1,8}(\.\d{1,4})?$/.test(s) ? { ok: true, value: s } : { ok: false, error: `${f.label} must be a number (up to 4 decimals).` };
@@ -223,6 +223,9 @@ export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; ro
   for (const f of def.fields) {
     const r = parseField(f, raw.values?.[f.name]);
     if (r.ok) values[f.name] = r.value; else errors[f.name] = r.error;
+  }
+  if (values.change_reason !== undefined && (typeof values.change_reason !== "string" || values.change_reason.length < 8 || values.change_reason.length > 500)) {
+    errors.change_reason = "Enter a clear reason between 8 and 500 characters.";
   }
   if (["service-prices", "service-create"].includes(def.id) && !Object.keys(errors).length) {
     const w = toUnits4(String(values.worker)), a = toUnits4(String(values.al));
