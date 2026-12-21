@@ -69,7 +69,7 @@ select set_config('request.jwt.claims', '{"sub":"90000000-0000-0000-0000-0000000
 select throws_ok($$select public.admin_guide_save(null, current_setting('p9.cat_pub')::uuid, 'A guide title', 'a-guide', 'A summary that is long enough', 'guide', 'all', 'Some content that is long enough.', '')$$, '42501', null, 'C12. support_admin cannot create guides (no guides.create)');
 select set_config('request.jwt.claims', '{"sub":"90000000-0000-0000-0000-000000000006","role":"authenticated","permissions":["guides.manage","guides.publish"],"app_metadata":{"role":"super_admin"}}', true);
 select throws_ok($$select public.admin_guide_list()$$, '42501', null, 'C13. forged permission claims in the token do nothing');
-select throws_ok($$select public.admin_rule_publish(gen_random_uuid(), null, null,, 'Recorded for Phase 09 regression coverage')$$, '42501', null, 'C14. ... also for rule publication');
+select throws_ok($$select public.admin_rule_publish(gen_random_uuid(), null, null, 'Recorded for Phase 09 regression coverage')$$, '42501', null, 'C14. ... also for rule publication');
 reset role;
 set local role anon;
 select throws_ok($$select public.help_categories()$$, '42501', null, 'C15. an anonymous visitor cannot call the Help Center RPCs');
@@ -273,9 +273,9 @@ select throws_ok($$select public.admin_rule_save(null, 'al-task-rules', 'AL Task
 select lives_ok($$select set_config('p9.r1', (public.admin_rule_save(null, 'al-task-rules', 'AL Task Rules', E'## Rules\n\n1. Be honest about your accounts.\n2. Do not share passwords.', 'Initial rules', true, null, null, 'Recorded for Phase 09 regression coverage') ->> 'ruleId'), true)$$, 'R8. an editor creates a rule set with a first draft');
 select lives_ok($$select set_config('p9.rv1', (select id::text from public.platform_rule_versions where rule_id = current_setting('p9.r1')::uuid and version_number = 1), true)$$, 'R9. version 1 exists');
 select throws_ok($$select public.admin_rule_save(null, 'al-task-rules', 'Other', 'Rule body text that is long enough to save.', 'first', true, null, null, 'Recorded for Phase 09 regression coverage')$$, '23505', 'slug_taken', 'R10. a duplicate rule slug is refused');
-select lives_ok($$select public.admin_rule_save(current_setting('p9.r1')::uuid, null, 'AL Task Rules', E'## Rules\n\n1. Be honest about your accounts.\n2. Do not share passwords.\n3. Follow task instructions.', 'Initial rules', true, null, 1,, 'Recorded for Phase 09 regression coverage')$$, 'R11. the draft is edited in place');
+select lives_ok($$select public.admin_rule_save(current_setting('p9.r1')::uuid, null, 'AL Task Rules', E'## Rules\n\n1. Be honest about your accounts.\n2. Do not share passwords.\n3. Follow task instructions.', 'Initial rules', true, null, 1, 'Recorded for Phase 09 regression coverage')$$, 'R11. the draft is edited in place');
 select is((select count(*) || '|' || max(revision) from public.platform_rule_versions where rule_id = current_setting('p9.r1')::uuid), '1|2', 'R12. still one version, revision 2');
-select throws_ok($$select public.admin_rule_save(current_setting('p9.r1')::uuid, null, 'AL Task Rules', 'Stale write with enough content here.', 'x', true, null, 1,, 'Recorded for Phase 09 regression coverage')$$, '40001', 'rule_changed', 'R13. a stale revision is refused');
+select throws_ok($$select public.admin_rule_save(current_setting('p9.r1')::uuid, null, 'AL Task Rules', 'Stale write with enough content here.', 'x', true, null, 1, 'Recorded for Phase 09 regression coverage')$$, '40001', 'rule_changed', 'R13. a stale revision is refused');
 select throws_ok($$select public.admin_rule_publish(current_setting('p9.rv1')::uuid, null, null, 'Recorded for Phase 09 regression coverage')$$, '42501', null, 'R14. an editor cannot publish');
 reset role;
 
@@ -440,10 +440,10 @@ select set_config('request.jwt.claims', '{"sub":"90000000-0000-0000-0000-0000000
 select ok((public.admin_rule_get(current_setting('p9.r1')::uuid) -> 'versions' -> 2 ->> 'acknowledgements') is null, 'M2. a viewer without that permission sees no counts');
 select is(jsonb_array_length(public.admin_rule_get(current_setting('p9.r1')::uuid) -> 'versions'), 3, 'M3. ... but sees the three versions');
 select ok(jsonb_array_length(public.admin_rule_list()) >= 2, 'M4. the viewer lists rule sets');
-select throws_ok($$select public.admin_rule_discard_draft(gen_random_uuid(),, 'Recorded for Phase 09 regression coverage')$$, '42501', null, 'M5. the viewer cannot discard');
+select throws_ok($$select public.admin_rule_discard_draft(gen_random_uuid(), 'Recorded for Phase 09 regression coverage')$$, '42501', null, 'M5. the viewer cannot discard');
 select set_config('request.jwt.claims', '{"sub":"90000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 select lives_ok($$select set_config('p9.rv4', (public.admin_rule_save(current_setting('p9.r1')::uuid, null, 'AL Task Rules', E'## Rules\n\nA draft that will be thrown away, long enough.', 'Throwaway', false, null, null, 'Recorded for Phase 09 regression coverage') ->> 'versionId'), true)$$, 'M6. the editor saves a draft version 4');
-select lives_ok($$select public.admin_rule_discard_draft(current_setting('p9.rv4')::uuid,, 'Recorded for Phase 09 regression coverage')$$, 'M7. ... and discards it');
+select lives_ok($$select public.admin_rule_discard_draft(current_setting('p9.rv4')::uuid, 'Recorded for Phase 09 regression coverage')$$, 'M7. ... and discards it');
 select set_config('request.jwt.claims', '{"sub":"90000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select throws_ok($$select public.admin_rule_publish(current_setting('p9.rv4')::uuid, null, null, 'Recorded for Phase 09 regression coverage')$$, '23001', 'rule_version_not_publishable', 'M8. a discarded draft can never be published');
 select is((public.admin_rule_version_get(current_setting('p9.rv4')::uuid) ->> 'status'), 'discarded', 'M9. it stays on record as discarded');
