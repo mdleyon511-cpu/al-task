@@ -75,7 +75,7 @@ test("weekly and monthly RPC buckets must start on the UTC calendar boundary", (
       approved_reviews: 1, rejected_reviews: 1, deposits_credited: "20", campaign_charges: "10",
       worker_rewards_credited: "3", withdrawal_payouts: "2", campaign_budget: "10",
       worker_reward_allocation: "6", platform_commission_allocation: "4", support_created: 2, support_resolved: 1 }],
-    summary: { ...valid.summary, new_users: 1, tasks_submitted: 2 } };
+    summary: { ...valid.summary, new_users: 1, new_advertisers: 0, tasks_submitted: 2 } };
   assert.ok(toAdminAnalytics(weekly));
   assert.equal(toAdminAnalytics({ ...weekly, trend: [{ ...weekly.trend[0], bucket_start: "2026-12-02" }] }), null);
 });
