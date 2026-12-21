@@ -29,7 +29,7 @@ test("every Admin page and route handler calls requireAdmin (or SectionView, whi
   assert.equal((sp.match(/await requireAdmin\("support-tickets"/g) ?? []).length, 2);
   // Phase 09: the Guides and Rules pages delegate to components that gate first.
   const cp = code(join(root, "src/components/content/pages.tsx"));
-  assert.equal((cp.match(/await requireAdmin\("guides"/g) ?? []).length, 5); assert.equal((cp.match(/await requireAdmin\("al-task-rules"/g) ?? []).length, 4);
+  assert.equal((cp.match(/await requireAdmin\("guides"/g) ?? []).length, 5); assert.equal((cp.match(/await requireAdmin\("al-task-rules"/g) ?? []).length, 5);
 });
 
 test("the proxy protects /admin but is not the only gate", () => {
