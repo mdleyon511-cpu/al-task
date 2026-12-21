@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AdminPanelView, AdminShell, KeyValues } from "./AdminView";
+import { WebsiteSettingsPanel } from "./WebsiteSettingsPanel";
+import { readWebsiteSettings, WEBSITE_SETTING_KEYS } from "@/lib/settings/website";
 import { requireAdmin } from "@/lib/admin/server";
 import { loadPanel, readFilters, type Sp } from "@/lib/admin/loader";
 import type { Section } from "@/lib/admin/core/sections";
@@ -12,6 +14,22 @@ export async function SectionView({ slug, searchParams }: { slug: string; search
   const sec = section as Section;
   const sp = await searchParams;
   const db = supabase as unknown as Db;
+
+  if (sec.id === "settings") {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("key,value")
+      .in("key", [...WEBSITE_SETTING_KEYS])
+      .eq("is_public", true);
+    const initialSettings = readWebsiteSettings((data ?? []) as Array<{ key: string; value: unknown }>);
+    return (
+      <AdminShell permissions={permissions} current={sec.slug} email={email}>
+        <h1 className="text-2xl font-bold tracking-tight">{sec.title}</h1>
+        <p className="mt-1 text-sm text-slate-700">{sec.summary}</p>
+        <WebsiteSettingsPanel initialSettings={initialSettings} canManage={permissions.has("settings.manage")} loadError={!!error} />
+      </AdminShell>
+    );
+  }
   const multi = sec.panels.length > 1;
   const panels = await Promise.all(sec.panels.map(async (p) => ({ p, d: await loadPanel(db, p, readFilters(p, multi, sp)) })));
   let analytics: { data: Record<string, unknown> | null; error: boolean } | null = null;

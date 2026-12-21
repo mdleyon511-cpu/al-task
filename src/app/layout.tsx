@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
+import { loadDocumentPreferences, loadPublicWebsiteSettings } from "@/lib/settings/public";
+import { PublicSiteAnnouncement, PublicSiteFooter } from "@/components/site/PublicSiteChrome";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,9 +16,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+export const metadata = {
   title: {
-    default: "AL Task — Social Media Exchange",
+    default: "AL Task",
     template: "%s | AL Task",
   },
   description: "AL Task is a human-reviewed social media task marketplace for workers and advertisers.",
@@ -25,9 +26,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={geistSans.variable + " " + geistMono.variable + " h-full antialiased"}>
       <body className="min-h-full flex flex-col">
-        <Suspense fallback={children}>
+        <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-hidden="true" />}>
           <RootBody>{children}</RootBody>
         </Suspense>
       </body>
@@ -35,13 +36,23 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   );
 }
 
+/** Request-bound settings stay inside Suspense so static routes can prerender normally. */
 async function RootBody({ children }: { children: ReactNode }) {
+  const settings = await loadPublicWebsiteSettings();
+  const displayPreferences = await loadDocumentPreferences(settings.website);
   const cookieStore = await cookies();
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (
-    <div className="contents" data-reduced-motion={reducedMotion ? "true" : undefined}>
+    <div
+      lang={displayPreferences.language}
+      className="contents"
+      data-reduced-motion={reducedMotion ? "true" : undefined}
+      data-default-time-zone={displayPreferences.timeZone}
+    >
+      <PublicSiteAnnouncement settings={settings} />
       {children}
+      <PublicSiteFooter settings={settings} />
     </div>
   );
 }

@@ -190,3 +190,16 @@ div[data-reduced-motion="true"] *::after {
     transition: none !important;
   }
 }
+
+
+/* Website settings: restrained entrance motion with a reduced-motion fallback. */
+@keyframes website-settings-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.settings-motion-in {
+  animation: website-settings-arrive 360ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-motion-in { animation: none !important; }
+}

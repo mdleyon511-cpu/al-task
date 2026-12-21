@@ -1,17 +1,20 @@
-// Next.js 16 Proxy (replaces middleware.ts). Session refresh + first-line
-// navigation checks only. Real authorisation stays next to the data
-// (requireUser() in pages, user checks in Server Actions, RLS in the database).
+// Next.js 16 Proxy: session refresh, first-line navigation checks, and public maintenance gating.
+// Authorisation for data/actions remains server-side and in Postgres RLS/RPCs.
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/auth/supabase-proxy";
 
 const PROTECTED = ["/account", "/profile", "/worker", "/advertiser", "/admin"];
 const AUTH_ONLY = ["/login", "/signup", "/forgot-password"];
+const MAINTENANCE_BYPASS = [
+  "/admin", "/login", "/signup", "/forgot-password", "/reset-password",
+  "/resend-confirmation", "/auth", "/maintenance", "/api/cron", "/api/captcha",
+];
 
 const matches = (path: string, bases: string[]) =>
   bases.some((b) => path === b || path.startsWith(b + "/"));
 
 export async function proxy(request: NextRequest) {
-  const { response, claims } = await updateSession(request);
+  const { response, claims, supabase } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
   const redirect = (to: string) => {
@@ -20,7 +23,6 @@ export async function proxy(request: NextRequest) {
     url.pathname = path;
     url.search = query ? `?${query}` : "";
     const res = NextResponse.redirect(url);
-    // Keep any refreshed session cookies on the redirect response.
     for (const c of response.cookies.getAll()) res.cookies.set(c);
     return res;
   };
@@ -31,6 +33,36 @@ export async function proxy(request: NextRequest) {
   if (claims && matches(pathname, AUTH_ONLY)) {
     return redirect("/account");
   }
+
+  if (!matches(pathname, MAINTENANCE_BYPASS)) {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "site.maintenance")
+        .eq("is_public", true)
+        .maybeSingle();
+      const value = data?.value && typeof data.value === "object"
+        ? data.value as Record<string, unknown>
+        : null;
+
+      if (!error && value?.enabled === true) {
+        const message = typeof value.message === "string"
+          ? value.message
+          : "The service is temporarily unavailable.";
+        if (pathname.startsWith("/api/")) {
+          return NextResponse.json(
+            { error: "maintenance_mode", message },
+            { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store" } },
+          );
+        }
+        return redirect("/maintenance");
+      }
+    } catch {
+      // Fail open if the settings API is temporarily unavailable; RLS remains the authority.
+    }
+  }
+
   return response;
 }
 

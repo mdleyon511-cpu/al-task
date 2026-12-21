@@ -79,8 +79,41 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: "wallet-adjust", label: "Adjust wallet", permission: "wallets.adjust", row: "uuid", success: "Wallet adjusted (ledger entry created).", confirm: "Creates a permanent ledger entry. Use a negative amount to deduct.",
     fields: [{ name: "amount", label: "Amount in USD (negative to deduct)", kind: "decimal", required: true }, reason()],
     call: { rpc: "admin_adjust_wallet", args: (v, id, req) => ({ p_user_id: id, p_amount: v.amount, p_reason: v.reason, p_idempotency_key: `admin-adjust:${req}` }) } },
-  { id: "setting-edit", label: "Edit setting", permission: "settings.manage", row: "key", success: "Setting saved.",
-    fields: [{ name: "value", label: "Value (JSON)", kind: "json", required: true, max: 4000, hint: 'For example true, 5, or "text".' }], call: { update: { table: "site_settings", keyCol: "key", patch: (v) => ({ value: v.value }) } } },
+  { id: "website-configuration-save", label: "Save website settings", permission: "settings.manage", fields: [
+    { name: "platform_name", label: "Platform name", kind: "text", required: true, max: 80 },
+    { name: "logo_reference", label: "Logo reference", kind: "text", max: 500 },
+    { name: "support_email", label: "Support email", kind: "text", max: 254 },
+    { name: "support_website", label: "Support website", kind: "text", max: 500 },
+    { name: "support_message", label: "Support note", kind: "textarea", max: 180 },
+    { name: "site_description", label: "Website description", kind: "textarea", required: true, max: 240 },
+    { name: "default_language", label: "Default language", kind: "select", required: true, options: ["en", "bn"] },
+    { name: "time_zone", label: "Default time zone", kind: "select", required: true, options: ["UTC", "Asia/Dhaka", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Dubai", "Asia/Singapore", "Asia/Tokyo", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney"] },
+    { name: "maintenance_enabled", label: "Maintenance enabled", kind: "bool" },
+    { name: "maintenance_message", label: "Maintenance message", kind: "textarea", max: 300 },
+    { name: "confirm_maintenance", label: "Confirm maintenance", kind: "bool" },
+    { name: "public_announcement_enabled", label: "Public announcement enabled", kind: "bool" },
+    { name: "public_announcement_title", label: "Announcement title", kind: "text", max: 100 },
+    { name: "public_announcement_message", label: "Announcement message", kind: "textarea", max: 280 },
+    { name: "public_announcement_link_label", label: "Announcement link label", kind: "text", max: 40 },
+    { name: "public_announcement_link_url", label: "Announcement link URL", kind: "text", max: 500 },
+    { name: "confirm_public_announcement", label: "Confirm public announcement", kind: "bool" },
+    reason(),
+  ], row: "none", success: "Website configuration saved. Public pages will use the updated settings.",
+    call: { rpc: "admin_save_website_configuration", args: (v) => ({
+      p_platform_name: v.platform_name, p_logo_reference: v.logo_reference,
+      p_support_email: v.support_email, p_support_website: v.support_website,
+      p_support_message: v.support_message, p_site_description: v.site_description,
+      p_default_language: v.default_language, p_time_zone: v.time_zone,
+      p_maintenance_enabled: v.maintenance_enabled === true, p_maintenance_message: v.maintenance_message,
+      p_confirm_maintenance: v.confirm_maintenance === true,
+      p_public_announcement_enabled: v.public_announcement_enabled === true,
+      p_public_announcement_title: v.public_announcement_title,
+      p_public_announcement_message: v.public_announcement_message,
+      p_public_announcement_link_label: v.public_announcement_link_label,
+      p_public_announcement_link_url: v.public_announcement_link_url,
+      p_confirm_public_announcement: v.confirm_public_announcement === true,
+      p_reason: v.reason,
+    }) } },
   { id: "admin-role-assign", label: "Assign Admin role", permission: "admin_security.manage", row: "none", success: "Role assigned.", confirm: "Gives this user Admin powers. Only assign roles you intend.",
     fields: [{ name: "user", label: "User id", kind: "uuid", required: true }, { name: "role", label: "Role", kind: "select", required: true, options: ["moderator", "support_admin", "finance_admin", "super_admin"] }],
     call: { rpc: "admin_assign_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role }) } },
@@ -103,6 +136,10 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   insufficient_balance: "The advertiser's balance is too low. The request stays pending.",
   invalid_adjustment_amount: "Enter a valid non-zero amount.",
   only_super_admin_can_manage_super_admin: "Only a Super Admin can manage Super Admin roles.",
+  invalid_website_configuration: "One or more website settings are invalid. Review the fields and try again.",
+  maintenance_confirmation_required: "Confirm that public visitor pages may be paused before enabling maintenance.",
+  announcement_confirmation_required: "Confirm that the announcement is ready for public display.",
+  "missing_admin_permission:settings.manage": "You do not have permission for this action.",
   admin_role_not_found: "This role does not exist.",
   user_not_found: "This user was not found.",
 };
@@ -157,6 +194,14 @@ export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; ro
     else { values.worker_units = w.toString(); values.al_units = a.toString(); }
   }
   if (def.id === "wallet-adjust" && !Object.keys(errors).length && (/^-?0+(\.0+)?$/.test(String(values.amount)))) errors.amount = "Enter a non-zero amount.";
+  if (def.id === "website-configuration-save" && !Object.keys(errors).length) {
+    if (values.maintenance_enabled === true && values.confirm_maintenance !== true) {
+      errors.confirm_maintenance = "Confirm the maintenance impact before continuing.";
+    }
+    if (values.public_announcement_enabled === true && values.confirm_public_announcement !== true) {
+      errors.confirm_public_announcement = "Confirm the public announcement before continuing.";
+    }
+  }
   if (Object.keys(errors).length) return fail(Object.values(errors)[0], errors);
   try {
     const req = isUuid(raw.requestId) ? raw.requestId : (d.uuid ?? (() => crypto.randomUUID()))();
