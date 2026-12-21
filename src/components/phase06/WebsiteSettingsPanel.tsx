@@ -54,13 +54,33 @@ export function WebsiteSettingsPanel({
     return (
       <div className="mt-6 space-y-4">
         <div className={cardCls}>
-          <h2 className="font-semibold text-slate-950">Current website configuration</h2>
-          <p className="mt-1 text-sm text-slate-600">You have read-only access. A user with settings.manage permission is required to make changes.</p>
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div><dt className="text-xs text-slate-500">Platform name</dt><dd className="mt-1 font-medium">{initialSettings.platformName}</dd></div>
-            <div><dt className="text-xs text-slate-500">Default language</dt><dd className="mt-1 font-medium">{initialSettings.website.defaultLanguage === "bn" ? "বাংলা" : "English"}</dd></div>
-            <div><dt className="text-xs text-slate-500">Maintenance</dt><dd className="mt-1 font-medium">{initialSettings.maintenance.enabled ? "Enabled" : "Disabled"}</dd></div>
-            <div><dt className="text-xs text-slate-500">Public announcement</dt><dd className="mt-1 font-medium">{initialSettings.announcement.enabled ? "Visible" : "Off"}</dd></div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-slate-950">Current website configuration</h2>
+              <p className="mt-1 text-sm text-slate-600">Read-only access. A user with settings.manage permission is required to make changes.</p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">View only</span>
+          </div>
+          {loadError ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">Settings could not be loaded. The values below are safe defaults, not confirmed live values.</p> : null}
+          <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div><dt className="text-xs text-slate-500">Platform name</dt><dd className="mt-1 font-medium text-slate-900">{initialSettings.platformName}</dd></div>
+            <div><dt className="text-xs text-slate-500">Logo reference</dt><dd className="mt-1 break-all text-sm text-slate-800">{initialSettings.logoReference}</dd></div>
+            <div><dt className="text-xs text-slate-500">Support email</dt><dd className="mt-1 break-all text-sm text-slate-800">{initialSettings.support.email || "Not configured"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Support website</dt><dd className="mt-1 break-all text-sm text-slate-800">{initialSettings.support.website || "Not configured"}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Support note</dt><dd className="mt-1 text-sm leading-5 text-slate-800">{initialSettings.support.message || "Not configured"}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Website description</dt><dd className="mt-1 text-sm leading-5 text-slate-800">{initialSettings.website.description}</dd></div>
+            <div><dt className="text-xs text-slate-500">Default language</dt><dd className="mt-1 font-medium text-slate-900">{initialSettings.website.defaultLanguage === "bn" ? "বাংলা" : "English"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Default time zone</dt><dd className="mt-1 font-medium text-slate-900">{initialSettings.website.timeZone}</dd></div>
+            <div><dt className="text-xs text-slate-500">Maintenance</dt><dd className="mt-1 font-medium text-slate-900">{initialSettings.maintenance.enabled ? "Enabled" : "Disabled"}</dd></div>
+            {initialSettings.maintenance.enabled ? <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Maintenance message</dt><dd className="mt-1 text-sm text-slate-800">{initialSettings.maintenance.message}</dd></div> : null}
+            <div><dt className="text-xs text-slate-500">Public announcement</dt><dd className="mt-1 font-medium text-slate-900">{initialSettings.announcement.enabled ? "Visible" : "Off"}</dd></div>
+            {initialSettings.announcement.enabled ? (
+              <div className="sm:col-span-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+                <dt className="text-xs font-medium text-indigo-800">{initialSettings.announcement.title}</dt>
+                <dd className="mt-1 text-sm leading-5 text-slate-800">{initialSettings.announcement.message}</dd>
+                {initialSettings.announcement.linkLabel && initialSettings.announcement.linkUrl ? <dd className="mt-2 text-xs font-medium text-indigo-700">{initialSettings.announcement.linkLabel}: {initialSettings.announcement.linkUrl}</dd> : null}
+              </div>
+            ) : null}
           </dl>
         </div>
       </div>
