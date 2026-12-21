@@ -31,7 +31,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261219100159_phase11_profile_avatars.sql"), "Phase 11.3 avatar migration is present");
   assert.ok(files.includes("20261219121916_phase11_privacy_preferences.sql"), "Phase 11.5 privacy preferences migration remains present");
   assert.ok(files.includes("20261219125038_phase12_worker_stats_foundation.sql"), "Phase 12.1 foundation migration is present");
-  assert.equal(files[files.length - 1], "20261221161500_phase14_4_reserved_roles_manage_permission.sql", "latest migration is the Phase 14.4 reserved Super Admin role capability hardening");
+  assert.equal(files[files.length - 1], "20261221162000_phase14_4_reserved_roles_manage_permission.sql", "latest migration is the Phase 14.4 reserved Super Admin role capability hardening");
   assert.ok(files.includes("20261221130743_phase14_1_website_settings.sql"), "Phase 14.1 website settings migration remains present");
   for (const f of ["20261219095138_phase11_user_settings.sql", "20261219100159_phase11_profile_avatars.sql", "20261219121916_phase11_privacy_preferences.sql", "20261219125038_phase12_worker_stats_foundation.sql"]) {
     const sql = read("supabase/migrations/" + f);
