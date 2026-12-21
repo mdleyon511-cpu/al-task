@@ -10,7 +10,7 @@ This phase hardens the existing Phase 02 admin role model. It does not introduce
 - An Admin cannot assign a role to their own account.
 - Only an existing, authorized Super Admin can assign or revoke the `super_admin` role.
 - The final Super Admin membership cannot be removed. A role-row lock serializes Super Admin assignment and revocation so concurrent requests cannot remove the last member.
-- Only a current Super Admin can create/delete custom roles or change role permission maps.
+- Only a current Super Admin can create/delete custom roles or change role permission maps. The dedicated `admin_security.roles_manage` capability is assigned only to the existing Super Admin role; `admin_security.manage` remains for normal Admin membership operations.
 - Custom roles start with no permissions and no assigned users.
 - The `super_admin` permission set is immutable.
 - An administrator cannot change the permission map for a role already assigned to that administrator.
