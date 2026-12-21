@@ -121,15 +121,15 @@ export const SECTIONS: readonly Section[] = [
       rowKey: "key", emptyText: "Website settings are being initialised." }] },
   { id: "security", slug: "admin-security", title: "Admin Security & Activity Logs", summary: "Admin membership, role permissions and the append-only record of privileged changes.", viewAny: ["admin_security.view"],
     scopeNote: "Role assignment and permission changes require a recorded reason. Only a current Super Admin can change permission maps or create/delete custom roles. Super Admin permissions are immutable, self-assignment is blocked, and the last Super Admin cannot be removed.",
-    headerActions: [
-      { id: "admin-role-assign", label: "Assign role", tone: "primary" },
-      { id: "admin-role-revoke", label: "Revoke role", tone: "danger" },
-      { id: "admin-role-create", label: "Create custom role", tone: "primary" },
-    ],
     panels: [
       { id: "admins", title: "Admin membership", source: { kind: "table", table: "admin_user_roles", select: "user_id,created_at,admin_roles(code,name),profiles:user_id(username)", order: { col: "created_at" } },
+        headerActions: [
+          { id: "admin-role-assign", label: "Assign role", tone: "primary" },
+          { id: "admin-role-revoke", label: "Revoke role", tone: "danger" },
+        ],
         columns: [{ key: "profiles.username", label: "User" }, { key: "admin_roles.code", label: "Role", kind: "badge" }, { key: "created_at", label: "Since", kind: "date" }, { key: "user_id", label: "User id", kind: "id" }], rowKey: "user_id", emptyText: "No Admin roles are assigned." },
       { id: "roles", title: "Roles & permission controls", note: "Custom roles start with zero permissions. The Super Admin permission set is fixed. Permission changes are checked again by the database.", source: { kind: "table", table: "admin_roles", select: "id,code,name,description,is_system,created_at", order: { col: "created_at", asc: true } },
+        headerActions: [{ id: "admin-role-create", label: "Create custom role", tone: "primary" }],
         columns: [{ key: "name", label: "Role" }, { key: "code", label: "Role code", kind: "badge" }, { key: "description", label: "Description" }, { key: "is_system", label: "System role", kind: "bool" }, { key: "created_at", label: "Created", kind: "date" }],
         rowKey: "id", rowActions: [{ id: "admin-role-set-permission", label: "Set permission" }, { id: "admin-role-delete-custom", label: "Delete custom role", tone: "danger", when: { key: "is_system", in: ["false"] } }], emptyText: "The role catalogue is empty." },
       { id: "role-permissions", title: "Current role permissions", source: { kind: "table", table: "admin_role_permissions", select: "role_id,permission_id,created_at,admin_roles(code,name),admin_permissions(code,section)", order: { col: "created_at", asc: true } },
