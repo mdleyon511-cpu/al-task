@@ -311,7 +311,7 @@ test("admin security section exposes roles, current grants, permission catalogue
   for (const id of ["admin-role-assign", "admin-role-revoke", "admin-role-create", "admin-role-set-permission", "admin-role-delete-custom"]) {
     const action = actionById(id);
     assert.ok(action, id);
-    assert.equal(action.permission, "admin_security.manage");
+    assert.equal(action.permission, id === "admin-role-assign" || id === "admin-role-revoke" ? "admin_security.manage" : "admin_security.roles_manage");
   }
   assert.ok(actionById("admin-role-set-permission").fields.some((f) => f.name === "change_reason" && f.required));
 });
