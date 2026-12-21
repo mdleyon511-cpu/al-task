@@ -205,11 +205,11 @@ export function AdminAnalyticsPageView({
       <form method="get" action="/admin/analytics-revenue" className={card + " grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
         <div>
           <label htmlFor="admin-analytics-from" className="mb-1 block text-sm font-medium text-slate-700">From (UTC)</label>
-          <input id="admin-analytics-from" name="from" type="date" required value={query.from} readOnly={false} className={input} />
+          <input id="admin-analytics-from" name="from" type="date" required defaultValue={query.from} className={input} />
         </div>
         <div>
           <label htmlFor="admin-analytics-to" className="mb-1 block text-sm font-medium text-slate-700">To (UTC)</label>
-          <input id="admin-analytics-to" name="to" type="date" required value={query.to} readOnly={false} className={input} />
+          <input id="admin-analytics-to" name="to" type="date" required defaultValue={query.to} className={input} />
         </div>
         <div>
           <label htmlFor="admin-analytics-granularity" className="mb-1 block text-sm font-medium text-slate-700">Group by</label>
