@@ -4,6 +4,13 @@
 
 begin;
 
+-- Remove only the Phase 14.4 capability and its Super Admin mapping.
+delete from public.admin_role_permissions rp
+using public.admin_roles r, public.admin_permissions p
+where rp.role_id = r.id and rp.permission_id = p.id
+  and r.code = 'super_admin' and p.code = 'admin_security.roles_manage';
+delete from public.admin_permissions where code = 'admin_security.roles_manage';
+
 drop trigger if exists admin_user_roles_audit on public.admin_user_roles;
 
 drop function if exists public.admin_assign_role(uuid, text, text);
