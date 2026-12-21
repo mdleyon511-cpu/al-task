@@ -47,6 +47,20 @@ begin
 end;
 $function$;
 
+-- A dedicated UI permission separates Super Admin-only role-map governance
+-- from ordinary Admin membership assignment/revocation. No user membership is added.
+insert into public.admin_permissions(code, section, description)
+values ('admin_security.roles_manage', 'admin_security', 'Create/delete custom roles and edit role permissions (Super Admin only)')
+on conflict (code) do update
+set section = excluded.section, description = excluded.description;
+
+insert into public.admin_role_permissions(role_id, permission_id)
+select r.id, p.id
+from public.admin_roles r
+cross join public.admin_permissions p
+where r.code = 'super_admin' and p.code = 'admin_security.roles_manage'
+on conflict (role_id, permission_id) do nothing;
+
 -- Stop all direct API-role writes to role and permission catalogues.
 -- Reads remain available to Admin users under the existing RLS policies.
 revoke all privileges on table public.admin_user_roles from authenticated;
@@ -210,7 +224,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_admin uuid := private.require_admin_permission('admin_security.manage');
+  v_admin uuid := private.require_admin_permission('admin_security.roles_manage');
   v_id uuid;
   v_code text := lower(btrim(coalesce(p_code, '')));
   v_name text := btrim(coalesce(p_name, ''));
@@ -253,7 +267,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_admin uuid := private.require_admin_permission('admin_security.manage');
+  v_admin uuid := private.require_admin_permission('admin_security.roles_manage');
   v_role public.admin_roles%rowtype;
   v_reason text := btrim(coalesce(p_change_reason, ''));
 begin
@@ -296,7 +310,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_admin uuid := private.require_admin_permission('admin_security.manage');
+  v_admin uuid := private.require_admin_permission('admin_security.roles_manage');
   v_role public.admin_roles%rowtype;
   v_permission_id uuid;
   v_reason text := btrim(coalesce(p_change_reason, ''));
