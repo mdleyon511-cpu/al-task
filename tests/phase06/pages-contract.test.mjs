@@ -21,7 +21,7 @@ test("every Admin page and route handler calls requireAdmin (or SectionView, whi
   for (const p of pages) {
     const s = code(p);
     if (/route\.ts$/.test(p)) assert.ok(/requireVerifiedUser/.test(s) && /loadAdminPermissions/.test(s) && /decideEvidence/.test(s), rel(p));
-    else assert.ok(/requireAdmin\(/.test(s) || /<SectionView/.test(s) || /<AdminSupport(List|Detail)Page/.test(s) || /<Admin(AnnouncementList|AnnouncementNew|AnnouncementDetail|Groups|GroupDetail)Page/.test(s) || /<Admin(GuideList|GuideNew|GuideDetail|GuideVersion|Categories|RuleList|RuleNew|RuleDetail|RuleVersion)Page/.test(s), rel(p) + " has no server-side admin gate");
+    else assert.ok(/requireAdmin\(/.test(s) || /<SectionView/.test(s) || /<AdminSupport(List|Detail)Page/.test(s) || /<Admin(AnnouncementList|AnnouncementNew|AnnouncementDetail|Groups|GroupDetail|RuleAudit)Page/.test(s) || /<Admin(GuideList|GuideNew|GuideDetail|GuideVersion|Categories|RuleList|RuleNew|RuleDetail|RuleVersion)Page/.test(s), rel(p) + " has no server-side admin gate");
   }
   assert.match(code(join(root, "src/components/phase06/SectionView.tsx")), /requireAdmin\(slug/);
   // Phase 07: the Support pages delegate to components that gate first.
