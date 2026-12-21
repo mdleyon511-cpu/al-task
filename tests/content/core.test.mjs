@@ -168,7 +168,7 @@ test("rule actions: publishing / discarding needs the confirmation; published im
   const again = await ruleActionFlow(deps(() => ({ data: { already: true }, error: null })), { kind: "publish", versionId: V, confirm: "on", changeReason: "Required governance review" }); assert.match(again.message, /already published/);
   const dis = deps(() => ({ data: {}, error: null })); assert.equal((await ruleActionFlow(dis, { kind: "discard", versionId: V, confirm: "on", changeReason: "Required governance review" })).status, "success"); assert.equal(dis.calls[0].fn, "admin_rule_discard_draft");
   for (const [m, re] of [["effective_before_previous", /earlier than the previous/], ["rule_version_not_publishable", /cannot be published or discarded/], ["no_changes", /Nothing changed/], ["rule_changed", /changed by someone else/]])
-    assert.match((await ruleActionFlow(deps(() => ({ data: null, error: { message: m } })), { kind: "publish", versionId: V, confirm: "on" })).message, re);
+    assert.match((await ruleActionFlow(deps(() => ({ data: null, error: { message: m } })), { kind: "publish", versionId: V, confirm: "on", changeReason: "Required governance review" })).message, re);
   assert.equal((await ruleActionFlow(deps(), { kind: "delete", versionId: V, confirm: "on" })).status, "error");
   assert.equal((await ruleActionFlow(deps(), { kind: "publish", versionId: "x", confirm: "on" })).status, "error");
   assert.equal((await ruleActionFlow(deps(), { kind: "publish", versionId: V, confirm: "on", effectiveAt: "nonsense", changeReason: "Required governance review" })).status, "error");
