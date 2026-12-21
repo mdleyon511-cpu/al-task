@@ -179,6 +179,12 @@ export function RuleForm({ rule, draft, current }: { rule?: Row; draft?: Row; cu
         <FieldError id={`${uid}-cs-e`} text={fe.changeSummary} />
         <p className="mt-1 text-xs text-slate-600">Shown to users in the version history and in the important-change notification.</p>
       </div>
+      <div>
+        <label htmlFor={`${uid}-reason`} className="text-sm font-medium text-slate-800">Reason for this change *</label>
+        <textarea id={`${uid}-reason`} name="changeReason" required minLength={LIMITS.changeReasonMin} maxLength={LIMITS.changeReasonMax} rows={3} aria-invalid={!!fe.changeReason} aria-describedby={`${uid}-reason-e`} className={inputCls} placeholder="Explain why this rule change is needed." />
+        <FieldError id={`${uid}-reason-e`} text={fe.changeReason} />
+        <p className="mt-1 text-xs text-slate-600">Internal audit record only. This is separate from the public “What changed” summary.</p>
+      </div>
       <div className="flex flex-wrap items-end gap-6">
         <div><label htmlFor={`${uid}-e`} className="text-sm font-medium text-slate-800">Effective from (UTC, optional)</label><input id={`${uid}-e`} name="effectiveAt" type="datetime-local" defaultValue={toLocal(draft?.effective_at)} aria-describedby={`${uid}-e-e`} className={inputCls} /><FieldError id={`${uid}-e-e`} text={fe.effectiveAt} /><p className="mt-1 text-xs text-slate-600">Empty = effective as soon as it is published.</p></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="important" defaultChecked={draft?.is_important === true} /> Important change: notify all users when published</label>
@@ -198,6 +204,7 @@ export function RuleControl({ versionId, kind, label, tone = "neutral", confirm,
       {revision !== undefined ? <input type="hidden" name="revision" value={str(revision)} /> : null}
       <Message state={state} />
       {withDate ? <div><label htmlFor={`${uid}-d`} className="text-xs font-medium text-slate-800">Effective from (UTC)</label><input id={`${uid}-d`} name="effectiveAt" type="datetime-local" defaultValue={toLocal(effectiveAt)} aria-describedby={`${uid}-d-e`} className={inputCls} /><FieldError id={`${uid}-d-e`} text={fe.effectiveAt} /></div> : null}
+      <div><label htmlFor={`${uid}-reason`} className="text-xs font-medium text-slate-800">Reason for this action *</label><textarea id={`${uid}-reason`} name="changeReason" required minLength={LIMITS.changeReasonMin} maxLength={LIMITS.changeReasonMax} rows={3} aria-invalid={!!fe.changeReason} aria-describedby={`${uid}-reason-e`} className={inputCls} placeholder="Explain why you are publishing or discarding this draft." /><FieldError id={`${uid}-reason-e`} text={fe.changeReason} /></div>
       <div><label className="flex items-start gap-2 text-xs text-slate-800"><input type="checkbox" name="confirm" required aria-describedby={`${uid}-c-e`} className="mt-0.5" /> <span>{confirm}</span></label><FieldError id={`${uid}-c-e`} text={fe.confirm} /></div>
       <SubmitButton tone={tone} pending="Working…">{label}</SubmitButton>
     </form>
