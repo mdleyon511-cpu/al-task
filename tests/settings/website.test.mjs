@@ -76,7 +76,7 @@ test("website settings are applied to metadata, document language, footer and an
 test("maintenance mode keeps admin, authentication, recovery and cron routes available", () => {
   const proxy = read("src/proxy.ts");
   assert.match(proxy, /MAINTENANCE_BYPASS/);
-  for (const route of ["/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/resend-confirmation", "/auth", "/maintenance", "/api/cron"]) {
+  for (const route of ["/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/resend-confirmation", "/auth", "/maintenance", "/api/cron", "/api/captcha"]) {
     assert.ok(proxy.includes(route), route);
   }
   assert.match(proxy, /pathname\.startsWith\("\/api\/"\)/);

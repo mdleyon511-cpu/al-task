@@ -7,7 +7,7 @@ const PROTECTED = ["/account", "/profile", "/worker", "/advertiser", "/admin"];
 const AUTH_ONLY = ["/login", "/signup", "/forgot-password"];
 const MAINTENANCE_BYPASS = [
   "/admin", "/login", "/signup", "/forgot-password", "/reset-password",
-  "/resend-confirmation", "/auth", "/maintenance", "/api/cron",
+  "/resend-confirmation", "/auth", "/maintenance", "/api/cron", "/api/captcha",
 ];
 
 const matches = (path: string, bases: string[]) =>
