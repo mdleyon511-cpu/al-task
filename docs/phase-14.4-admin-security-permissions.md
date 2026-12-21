@@ -12,7 +12,7 @@ This phase hardens the existing Phase 02 admin role model. It does not introduce
 - The final Super Admin membership cannot be removed. A role-row lock serializes Super Admin assignment and revocation so concurrent requests cannot remove the last member.
 - Only a current Super Admin can create/delete custom roles or change role permission maps. The dedicated `admin_security.roles_manage` capability is assigned only to the existing Super Admin role; `admin_security.manage` remains for normal Admin membership operations.
 - Custom roles start with no permissions and no assigned users.
-- The `super_admin` permission set is immutable.
+- The `super_admin` permission set is immutable. The dedicated `admin_security.roles_manage` capability is reserved to the existing Super Admin role and cannot be granted to custom roles.
 - An administrator cannot change the permission map for a role already assigned to that administrator.
 - Role membership, custom role and permission-map changes require an internal reason and are written to the append-only admin activity log.
 - Authenticated direct INSERT/UPDATE/DELETE privileges are removed from `admin_user_roles`, `admin_roles` and `admin_role_permissions`; all four security catalogues retain read-only access subject to RLS.
@@ -32,6 +32,7 @@ Role assignment/revocation and custom-role/permission actions call database RPCs
 ## Database migration
 
 - Migration: `supabase/migrations/20261221155500_phase14_4_admin_security_governance.sql`
+- Follow-up: `supabase/migrations/20261221161500_phase14_4_reserved_roles_manage_permission.sql` (makes the Super Admin role-management capability non-grantable to custom roles)
 - Rollback: `supabase/rollback/20261221155500_phase14_4_admin_security_governance_rollback.sql`
 - Database contract: `supabase/tests/database/35_phase14_4_admin_security_governance.test.sql`
 - Read-only precheck: `supabase/prechecks/phase14_4_admin_security_precheck.sql`
