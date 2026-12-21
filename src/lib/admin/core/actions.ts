@@ -207,6 +207,7 @@ export const ADMIN_ERRORS: Readonly<Record<string, string>> = {
   admin_permission_not_found: "That permission does not exist.",
   invalid_role_permission_change: "Choose a role, permission and a valid change reason.",
   super_admin_permissions_immutable: "The Super Admin permission set cannot be changed.",
+  super_admin_only_role_management_permission: "The role-management capability is reserved for the Super Admin role.",
   cannot_change_permissions_for_assigned_role: "You cannot change permissions for a role assigned to your own account.",
   system_admin_role_immutable: "System roles cannot be deleted.",
   admin_role_has_members: "Remove the role from all users before deleting it.",
