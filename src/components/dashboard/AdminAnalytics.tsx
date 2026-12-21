@@ -1,4 +1,6 @@
 import { formatUsd } from "@/lib/dashboard/core/money";
+import { AnalyticsReportActions } from "@/components/dashboard/AnalyticsReportActions";
+import { buildAdminAnalyticsReport } from "@/lib/analytics/core/analytics-report-builders";
 import type { Section } from "@/lib/dashboard/core/data";
 import type {
   AdminAnalytics,
@@ -7,7 +9,7 @@ import type {
   AdminAnalyticsQuery,
 } from "@/lib/analytics/core/admin-analytics";
 
-const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
+const card = "analytics-print-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600";
 
 function MetricCard({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -192,16 +194,19 @@ export function AdminAnalyticsPageView({
 }) {
   const data = analytics.status === "ok" ? analytics.data : null;
   const summary = data?.summary;
+  const exportReport = data ? buildAdminAnalyticsReport(data, new Date().toISOString()) : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 analytics-print-root analytics-motion-in">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Platform reporting</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Analytics &amp; Revenue</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-600">Platform-wide growth, campaign activity, worker delivery, support operations and wallet ledger movements.</p>
       </header>
 
-      <form method="get" action="/admin/analytics-revenue" className={card + " grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
+      {exportReport ? <p className="analytics-print-only text-xs text-slate-600">Reporting period: {query.from} to {query.to} UTC · Grouped by {query.granularity} · Generated {exportReport.generatedAt}</p> : null}
+
+      <form method="get" action="/admin/analytics-revenue" className={card + " analytics-print-hide grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
         <div>
           <label htmlFor="admin-analytics-from" className="mb-1 block text-sm font-medium text-slate-700">From (UTC)</label>
           <input id="admin-analytics-from" name="from" type="date" required defaultValue={query.from} className={input} />
@@ -227,6 +232,8 @@ export function AdminAnalyticsPageView({
           Select up to 366 calendar days. All reporting boundaries and chart buckets use UTC. Changing the range does not change account or wallet data.
         </p>
       </form>
+
+      {exportReport ? <AnalyticsReportActions report={exportReport} /> : null}
 
       {queryError ? <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{queryError}</p> : null}
       {analytics.status === "error" ? <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">{analytics.message}</p> : null}
