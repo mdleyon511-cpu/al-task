@@ -140,7 +140,7 @@ test("website settings save through one permission-gated RPC and never trust cal
       p_confirm_maintenance: false, p_public_announcement_enabled: false,
       p_public_announcement_title: "Public notice",
       p_public_announcement_message: "A short public update for visitors.",
-      p_public_announcement_link_label: "", p_public_announcement_link_url: "",
+      p_public_announcement_link_label: null, p_public_announcement_link_url: null,
       p_confirm_public_announcement: false,
       p_reason: "Updating public website configuration.",
     },
