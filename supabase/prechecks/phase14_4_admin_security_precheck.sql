@@ -5,6 +5,7 @@ select
   (select count(*) from public.admin_permissions where code = 'admin_security.manage') as admin_security_manage_permission_count,
   (select count(*) from public.admin_permissions where code = 'admin_security.view') as admin_security_view_permission_count,
   (select count(*) from public.admin_permissions where code = 'admin_security.roles_manage') as admin_security_roles_manage_permission_count,
+  has_table_privilege('anon', 'public.admin_user_roles', 'INSERT') as anon_can_insert_admin_membership,
   has_table_privilege('authenticated', 'public.admin_user_roles', 'INSERT') as authenticated_can_insert_admin_membership,
   has_table_privilege('authenticated', 'public.admin_role_permissions', 'INSERT') as authenticated_can_insert_role_permissions,
   has_table_privilege('authenticated', 'public.admin_role_permissions', 'DELETE') as authenticated_can_delete_role_permissions,
