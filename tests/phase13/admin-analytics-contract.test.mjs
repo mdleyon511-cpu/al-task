@@ -12,7 +12,7 @@ test("admin page is server-gated by the existing analytics.view section permissi
   assert.match(page, /loadAdminAnalytics/);
   assert.match(page, /AdminShell permissions=\{permissions\} current="analytics-revenue"/);
   assert.match(server, /loadAdminPermissions/);
-  assert.match(access, /permissions\.has\(p\)/);
+  assert.match(access, /perms\.has\(p\)/);
 });
 
 test("dashboard uses an aggregate RPC through the session database client only", () => {
