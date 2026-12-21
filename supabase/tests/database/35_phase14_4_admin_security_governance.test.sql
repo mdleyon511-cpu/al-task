@@ -17,6 +17,9 @@ where r.code='phase144_manager' and p.code='admin_security.manage';
 insert into public.admin_user_roles(user_id,role_id,assigned_by)
 select 'bbbbbbbb-4400-4000-8000-000000000142',id,'aaaaaaaa-4400-4000-8000-000000000141'
 from public.admin_roles where code='phase144_manager';
+insert into public.admin_user_roles(user_id,role_id,assigned_by)
+select 'aaaaaaaa-4400-4000-8000-000000000141',id,null
+from public.admin_roles where code='phase144_manager';
 
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','INSERT'),'authenticated cannot directly assign admin roles');
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','DELETE'),'authenticated cannot directly revoke admin roles');
@@ -66,8 +69,8 @@ select throws_ok($$select public.admin_delete_custom_role((select id from public
 select lives_ok($$select public.admin_delete_custom_role((select id from public.admin_roles where code='phase144_custom'),'Deleting the unused temporary custom role')$$,'Super Admin can delete an unassigned custom role');
 select ok(not exists(select 1 from public.admin_roles where code='phase144_custom'),'custom role was deleted');
 
-select lives_ok($select public.admin_revoke_role('cccccccc-4400-4000-8000-000000000143','moderator','Revoking the temporary moderator role after the permission test')$,'Super Admin can revoke the temporary moderator assignment');
-select lives_ok($select public.admin_assign_role('cccccccc-4400-4000-8000-000000000143','super_admin','Appointing a second Super Admin for the concurrency contract')$,'current Super Admin can appoint another Super Admin');
+select lives_ok($q$select public.admin_revoke_role('cccccccc-4400-4000-8000-000000000143','moderator','Revoking the temporary moderator role after the permission test')$q$,'Super Admin can revoke the temporary moderator assignment');
+select lives_ok($q$select public.admin_assign_role('cccccccc-4400-4000-8000-000000000143','super_admin','Appointing a second Super Admin for the concurrency contract')$q$,'current Super Admin can appoint another Super Admin');
 select is((select count(*) from public.admin_user_roles ur join public.admin_roles r on r.id=ur.role_id where r.code='super_admin'),2::bigint,'second Super Admin membership exists');
 select lives_ok($$select public.admin_revoke_role('cccccccc-4400-4000-8000-000000000143','super_admin','Revoking the temporary second Super Admin assignment')$$,'current Super Admin can revoke another Super Admin while one remains');
 select throws_ok($$select public.admin_revoke_role('aaaaaaaa-4400-4000-8000-000000000141','super_admin','Attempting to remove the final Super Admin')$$,'23001',null,'last Super Admin cannot be revoked');
