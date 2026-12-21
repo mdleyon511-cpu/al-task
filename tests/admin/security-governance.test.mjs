@@ -23,8 +23,8 @@ test("Phase 14.4 adds the migration, rollback, read-only precheck and database c
 
 test("admin role catalogues are readable but never directly writable by authenticated users", () => {
   for (const table of ["admin_user_roles", "admin_role_permissions", "admin_roles", "admin_permissions"]) {
-    assert.match(migration, new RegExp("revoke all privileges on table public\\." + table + " from authenticated", "i"), table);
-    assert.match(migration, new RegExp("grant select on table public\\." + table + " to authenticated", "i"), table);
+    assert.ok(migration.includes("revoke all privileges on table public." + table + " from authenticated"), table);
+    assert.ok(migration.includes("grant select on table public." + table + " to authenticated"), table);
   }
   for (const policy of [
     "admin_role_permissions_insert",
@@ -32,30 +32,41 @@ test("admin role catalogues are readable but never directly writable by authenti
     "admin_roles_insert",
     "admin_roles_update",
     "admin_roles_delete",
-  ]) assert.match(migration, new RegExp("drop policy if exists " + policy, "i"), policy);
+  ]) assert.ok(migration.includes("drop policy if exists " + policy), policy);
 });
 
 test("public role RPCs are SECURITY INVOKER wrappers and private writers are protected SECURITY DEFINER functions", () => {
-  const publicNames = ["admin_assign_role", "admin_revoke_role", "admin_create_custom_role", "admin_delete_custom_role", "admin_set_role_permission"];
-  for (const name of publicNames) {
+  const names = ["admin_assign_role", "admin_revoke_role", "admin_create_custom_role", "admin_delete_custom_role", "admin_set_role_permission"];
+  for (const name of names) {
     const publicStart = migration.indexOf("create function public." + name + "(");
     assert.ok(publicStart >= 0, name + " public wrapper exists");
-    const publicBody = migration.slice(publicStart, migration.indexOf("$function$;", publicStart) + 11);
+    const publicEnd = migration.indexOf("$function$;", publicStart);
+    const publicBody = migration.slice(publicStart, publicEnd);
     assert.match(publicBody, /security invoker/i, name + " wrapper uses invoker rights");
-    assert.match(migration, new RegExp("create function private\\." + name + "\\([\\s\\S]*?security definer[\\s\\S]*?set search_path = ''", "i"), name + " private writer is hardened");
-    assert.match(migration, new RegExp("grant execute on function public\\." + name, "i"), name + " public wrapper is explicitly granted");
-    assert.match(migration, new RegExp("grant execute on function private\\." + name, "i"), name + " private writer is explicitly granted to authenticated");
+
+    const privateStart = migration.indexOf("create function private." + name + "(");
+    assert.ok(privateStart >= 0, name + " private implementation exists");
+    const privateEnd = migration.indexOf("$function$;", privateStart);
+    const privateBody = migration.slice(privateStart, privateEnd);
+    assert.match(privateBody, /security definer/i, name + " private writer is definer-protected");
+    assert.match(privateBody, /set search_path = ''/i, name + " private writer has an empty search path");
+    assert.ok(migration.includes("grant execute on function public." + name), name + " public wrapper is explicitly granted");
+    assert.ok(migration.includes("grant execute on function private." + name), name + " private writer has an explicit grant");
   }
   assert.match(migration, /grant usage on schema private to authenticated/i);
-  assert.doesNotMatch(migration, /grant execute on function public\\.admin_(assign_role|revoke_role|create_custom_role|delete_custom_role|set_role_permission)[^;]*to anon/i);
+  assert.match(migration, /revoke all on function private\.admin_assign_role\(uuid, text, text\) from public, anon, authenticated, service_role/i);
+  assert.match(migration, /revoke all on function public\.admin_assign_role\(uuid, text, text\) from public, anon, authenticated, service_role/i);
 });
 
 test("Super Admin assignment, self-escalation and last-Super-Admin protections are database-enforced", () => {
-  assert.match(migration, /if p_user_id = v_admin then[\\s\\S]*?cannot_assign_admin_role_to_self/i);
-  assert.match(migration, /v_role\.code = 'super_admin' and not private\.is_super_admin\(\)/i);
-  assert.match(migration, /select count\(\) into v_members[\\s\\S]*?from public\.admin_user_roles[\\s\\S]*?if v_members <= 1 then[\\s\\S]*?cannot_remove_last_super_admin/i);
-  assert.match(migration, /from public\.admin_roles[\\s\\S]*?for update/i, "role-row lock serializes membership changes");
-  assert.match(migration, /if v_role\.code = 'super_admin' then[\\s\\S]*?private\.is_super_admin\(\)/i);
+  assert.ok(migration.includes("if p_user_id = v_admin then"));
+  assert.ok(migration.includes("cannot_assign_admin_role_to_self"));
+  assert.ok(migration.includes("v_role.code = 'super_admin' and not private.is_super_admin()"));
+  assert.ok(migration.includes("select count(*) into v_members"));
+  assert.ok(migration.includes("if v_members <= 1 then"));
+  assert.ok(migration.includes("cannot_remove_last_super_admin"));
+  assert.ok(migration.includes("from public.admin_roles\n   where code = lower(btrim(coalesce(p_role_code, '')))\n   for update"));
+  assert.ok(migration.includes("cannot_revoke_own_super_admin_role"));
 });
 
 test("custom roles are empty by default and permission changes cannot self-escalate", () => {
@@ -64,29 +75,33 @@ test("custom roles are empty by default and permission changes cannot self-escal
   const createBody = migration.slice(createStart, createEnd);
   assert.match(createBody, /values \(v_code, v_name, v_description, false\)/);
   assert.doesNotMatch(createBody, /insert into public\.(admin_user_roles|admin_role_permissions)/i);
+
   const permissionStart = migration.indexOf("create function private.admin_set_role_permission(");
   const permissionEnd = migration.indexOf("$function$;", permissionStart);
   const permissionBody = migration.slice(permissionStart, permissionEnd);
-  assert.match(permissionBody, /if v_role\.code = 'super_admin' then[\\s\\S]*?super_admin_permissions_immutable/i);
-  assert.match(permissionBody, /where user_id = v_admin and role_id = p_role_id[\\s\\S]*?cannot_change_permissions_for_assigned_role/i);
+  assert.ok(permissionBody.includes("super_admin_permissions_immutable"));
+  assert.ok(permissionBody.includes("where user_id = v_admin and role_id = p_role_id"));
+  assert.ok(permissionBody.includes("cannot_change_permissions_for_assigned_role"));
   assert.match(permissionBody, /char_length\(v_reason\) not between 8 and 500/i);
 });
 
 test("membership, role and permission changes include the actor's change reason in the append-only audit path", () => {
-  assert.match(migration, /create trigger admin_user_roles_audit[\\s\\S]*?before insert or delete[\\s\\S]*?private\.audit_admin_change/i);
-  assert.match(migration, /current_setting\('app\.al_task_admin_security_reason', true\)/);
-  assert.match(migration, /jsonb_build_object\('changeReason', v_reason\)/);
-  assert.match(migration, /set_config\('app\.al_task_admin_security_reason', v_reason, true\)/);
-  assert.match(migration, /private\.log_admin_activity/);
+  assert.ok(migration.includes("create trigger admin_user_roles_audit"));
+  assert.ok(migration.includes("before insert or delete on public.admin_user_roles"));
+  assert.ok(migration.includes("private.audit_admin_change()"));
+  assert.ok(migration.includes("current_setting('app.al_task_admin_security_reason', true)"));
+  assert.ok(migration.includes("jsonb_build_object('changeReason', v_reason)"));
+  assert.ok(migration.includes("set_config('app.al_task_admin_security_reason', v_reason, true)"));
+  assert.ok(migration.includes("private.log_admin_activity"));
 });
 
 test("rollback restores the prior policies and signatures without deleting audit history", () => {
-  assert.match(rollback, /^\\s*begin;/m);
-  assert.match(rollback, /commit;\\s*$/m);
-  assert.match(rollback, /drop trigger if exists admin_user_roles_audit/i);
-  assert.match(rollback, /create function public\.admin_assign_role\(p_user_id uuid, p_role_code text\)/i);
-  assert.match(rollback, /grant execute on function public\.admin_assign_role\(uuid, text\) to authenticated/i);
-  assert.match(rollback, /create policy admin_role_permissions_insert/i);
-  assert.match(rollback, /create policy admin_roles_update/i);
+  assert.match(rollback, /^\s*begin;/m);
+  assert.match(rollback, /commit;\s*$/m);
+  assert.ok(rollback.includes("drop trigger if exists admin_user_roles_audit"));
+  assert.ok(rollback.includes("create function public.admin_assign_role(p_user_id uuid, p_role_code text)"));
+  assert.ok(rollback.includes("grant execute on function public.admin_assign_role(uuid, text) to authenticated"));
+  assert.ok(rollback.includes("create policy admin_role_permissions_insert"));
+  assert.ok(rollback.includes("create policy admin_roles_update"));
   assert.doesNotMatch(rollback, /delete from public\.admin_activity_logs|truncate public\.admin_activity_logs|drop table/i);
 });
