@@ -31,8 +31,7 @@ function bucketLabel(value: string, granularity: AdminAnalyticsGranularity): str
 
 type CountKey = keyof Pick<AdminAnalyticsBucket,
   "registeredUsers" | "newWorkers" | "newAdvertisers" | "campaignsLaunched" |
-  "campaignCohortSubmitted" | "campaignCohortApprovedCurrent" | "campaignCohortRejectedCurrent" |
-  "campaignCohortAwaitingCurrent" | "tasksSubmitted" | "approvedReviews" | "rejectedReviews" |
+  "tasksSubmitted" | "approvedReviews" | "rejectedReviews" |
   "supportCreated" | "supportResolved">;
 type MoneyKey = keyof Pick<AdminAnalyticsBucket,
   "depositsCreditedUnits" | "campaignChargesUnits" | "workerRewardsCreditedUnits" |
@@ -277,10 +276,6 @@ export function AdminAnalyticsPageView({
               <MetricCard label="Cancelled campaigns" value={number(summary.cancelledCampaigns)} />
               <MetricCard label="Removed campaigns" value={number(summary.removedCampaigns)} />
               <MetricCard label="Campaign capacity" value={number(summary.campaignCapacity)} />
-              <MetricCard label="Campaign cohort submitted" value={number(summary.campaignCohortSubmitted)} />
-              <MetricCard label="Cohort approved (current)" value={number(summary.campaignCohortApprovedCurrent)} />
-              <MetricCard label="Cohort rejected (current)" value={number(summary.campaignCohortRejectedCurrent)} />
-              <MetricCard label="Cohort awaiting (current)" value={number(summary.campaignCohortAwaitingCurrent)} />
               <MetricCard label="Campaign budget charged" value={formatUsd(summary.campaignBudgetUnits)} note="Full budget recorded at launch" />
               <MetricCard label="Worker reward allocation" value={formatUsd(summary.workerRewardAllocationUnits)} note="Launch snapshot × quantity ÷ 1,000" />
               <MetricCard label="Commission allocation" value={formatUsd(summary.platformCommissionAllocationUnits)} note="Budget component, not recognized profit" />
