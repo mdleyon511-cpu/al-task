@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={geistSans.variable + " " + geistMono.variable + " h-full antialiased"}>
       <body className="min-h-full flex flex-col">
-        <Suspense fallback={children}>
+        <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-hidden="true" />}>
           <RootBody>{children}</RootBody>
         </Suspense>
       </body>

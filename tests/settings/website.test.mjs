@@ -62,6 +62,8 @@ test("website settings drive the public brand, language preference and site chro
   assert.match(layout, /displayPreferences\.timeZone/);
   assert.match(layout, /loadPublicWebsiteSettings/);
   assert.match(layout, /loadDocumentPreferences/);
+  assert.match(layout, /fallback=\{<div className="min-h-screen bg-slate-50"/);
+  assert.doesNotMatch(layout, /fallback=\{children\}/);
   assert.match(layout, /PublicSiteAnnouncement/);
   assert.match(layout, /PublicSiteFooter/);
   assert.match(chrome, /settings\.platformName/);
