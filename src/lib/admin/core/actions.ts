@@ -160,7 +160,7 @@ export const ACTIONS: readonly ActionDef[] = [
       { name: "change_reason", label: "Reason for this revocation", kind: "textarea", required: true, max: 500 },
     ],
     call: { rpc: "admin_revoke_role", args: (v) => ({ p_user_id: v.user, p_role_code: v.role, p_change_reason: v.change_reason }) } },
-  { id: "admin-role-create", label: "Create custom role", permission: "admin_security.manage", row: "none", success: "Custom role created with no members and no permissions.", confirm: "A new role starts with zero permissions. Grant each permission deliberately.",
+  { id: "admin-role-create", label: "Create custom role", permission: "admin_security.roles_manage", row: "none", success: "Custom role created with no members and no permissions.", confirm: "A new role starts with zero permissions. Grant each permission deliberately.",
     fields: [
       { name: "code", label: "Role code", kind: "text", required: true, max: 41, hint: "Lowercase letters, numbers and underscores. System role codes are reserved." },
       { name: "name", label: "Role name", kind: "text", required: true, max: 80 },
@@ -168,10 +168,10 @@ export const ACTIONS: readonly ActionDef[] = [
       { name: "change_reason", label: "Reason for creating this role", kind: "textarea", required: true, max: 500 },
     ],
     call: { rpc: "admin_create_custom_role", args: (v) => ({ p_code: v.code, p_name: v.name, p_description: v.description, p_change_reason: v.change_reason }) } },
-  { id: "admin-role-delete-custom", label: "Delete custom role", permission: "admin_security.manage", row: "uuid", success: "Unused custom role deleted and audited.", confirm: "Only a non-system role with no assigned users can be deleted.",
+  { id: "admin-role-delete-custom", label: "Delete custom role", permission: "admin_security.roles_manage", row: "uuid", success: "Unused custom role deleted and audited.", confirm: "Only a non-system role with no assigned users can be deleted.",
     fields: [{ name: "change_reason", label: "Reason for deleting this role", kind: "textarea", required: true, max: 500 }],
     call: { rpc: "admin_delete_custom_role", args: (v, id) => ({ p_role_id: id, p_change_reason: v.change_reason }) } },
-  { id: "admin-role-set-permission", label: "Set role permission", permission: "admin_security.manage", row: "uuid", success: "Role permission updated and audited.", confirm: "Only a Super Admin can change role permissions. You cannot edit a role assigned to your own account, and the Super Admin role is immutable.",
+  { id: "admin-role-set-permission", label: "Set role permission", permission: "admin_security.roles_manage", row: "uuid", success: "Role permission updated and audited.", confirm: "Only a Super Admin can change role permissions. You cannot edit a role assigned to your own account, and the Super Admin role is immutable.",
     fields: [
       { name: "permission", label: "Permission code", kind: "select", required: true, options: ADMIN_PERMISSION_CODES },
       { name: "enabled", label: "Granted (on = grant, off = revoke)", kind: "bool" },
