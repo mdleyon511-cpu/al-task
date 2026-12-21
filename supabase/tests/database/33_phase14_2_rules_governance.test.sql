@@ -19,7 +19,7 @@ insert into public.admin_roles(code,name) values
  ('p14_rule_governance_viewer','Phase 14.2 rules governance viewer');
 insert into public.admin_role_permissions(role_id,permission_id)
 select r.id,p.id from public.admin_roles r cross join public.admin_permissions p
-where (r.code='p14_rule_governance_admin' and p.code in ('rules.view','rules.create','rules.edit','rules.publish','rules.audit'))
+where (r.code='p14_rule_governance_admin' and p.code in ('rules.view','rules.create','rules.edit','rules.publish','rules.audit','admin_security.view'))
    or (r.code='p14_rule_governance_viewer' and p.code='rules.view');
 insert into public.admin_user_roles(user_id,role_id)
 select u.id,r.id from (values
