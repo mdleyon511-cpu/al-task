@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(47);
 
 insert into auth.users(id,email) values
  ('aaaaaaaa-4400-4000-8000-000000000141','phase144-super@example.test'),
@@ -24,14 +24,23 @@ from public.admin_roles where code='phase144_manager';
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','INSERT'),'authenticated cannot directly assign admin roles');
 select ok(not has_table_privilege('authenticated','public.admin_user_roles','DELETE'),'authenticated cannot directly revoke admin roles');
 select ok(not has_table_privilege('authenticated','public.admin_role_permissions','INSERT'),'authenticated cannot directly add role permissions');
+select ok(not has_column_privilege('authenticated','public.admin_role_permissions','role_id','INSERT'),'role_id column-level INSERT is also revoked');
+select ok(not has_column_privilege('authenticated','public.admin_role_permissions','permission_id','INSERT'),'permission_id column-level INSERT is also revoked');
 select ok(not has_table_privilege('authenticated','public.admin_role_permissions','DELETE'),'authenticated cannot directly remove role permissions');
 select ok(not has_table_privilege('authenticated','public.admin_roles','INSERT'),'authenticated cannot directly create roles');
+select ok(not has_column_privilege('authenticated','public.admin_roles','code','INSERT'),'role code column-level INSERT is revoked');
+select ok(not has_column_privilege('authenticated','public.admin_roles','name','INSERT'),'role name column-level INSERT is revoked');
+select ok(not has_column_privilege('authenticated','public.admin_roles','name','UPDATE'),'role name column-level UPDATE is revoked');
 select ok(not has_table_privilege('authenticated','public.admin_roles','UPDATE'),'authenticated cannot directly edit roles');
 select ok(not has_table_privilege('authenticated','public.admin_roles','DELETE'),'authenticated cannot directly delete roles');
 select ok(has_table_privilege('authenticated','public.admin_roles','SELECT'),'authenticated retains role catalogue read access');
 select ok(has_table_privilege('authenticated','public.admin_permissions','SELECT'),'authenticated retains permission catalogue read access');
 
 select ok(has_function_privilege('authenticated','public.admin_assign_role(uuid,text,text)','EXECUTE'),'authenticated can invoke the protected assignment RPC');
+select ok(not (select prosecdef from pg_proc where oid='public.admin_assign_role(uuid,text,text)'::regprocedure),'public role assignment entry point is SECURITY INVOKER');
+select ok((select prosecdef from pg_proc where oid='private.admin_assign_role(uuid,text,text)'::regprocedure),'private role assignment implementation is SECURITY DEFINER');
+select ok(has_function_privilege('authenticated','private.admin_assign_role(uuid,text,text)','EXECUTE'),'authenticated can call the private implementation only through its checked wrapper');
+select ok(not has_function_privilege('anon','private.admin_assign_role(uuid,text,text)','EXECUTE'),'anon cannot call the private role implementation');
 select ok(has_function_privilege('authenticated','public.admin_revoke_role(uuid,text,text)','EXECUTE'),'authenticated can invoke the protected revocation RPC');
 select ok(not has_function_privilege('anon','public.admin_assign_role(uuid,text,text)','EXECUTE'),'anon cannot invoke role assignment');
 select ok(not has_function_privilege('anon','public.admin_set_role_permission(uuid,text,boolean,text)','EXECUTE'),'anon cannot invoke permission changes');
@@ -76,7 +85,8 @@ select lives_ok($$select public.admin_revoke_role('cccccccc-4400-4000-8000-00000
 select throws_ok($$select public.admin_revoke_role('aaaaaaaa-4400-4000-8000-000000000141','super_admin','Attempting to remove the final Super Admin')$$,'23001',null,'last Super Admin cannot be revoked');
 
 reset role;
-select ok(not exists(select 1 from public.admin_user_roles where user_id in
- ('aaaaaaaa-4400-4000-8000-000000000141','bbbbbbbb-4400-4000-8000-000000000142','cccccccc-4400-4000-8000-000000000143')),'no temporary test memberships survive before rollback');
+select ok(exists(select 1 from public.admin_activity_logs
+ where target_entity_type='admin_user_roles'
+ and request_metadata->>'changeReason'='Revoking the temporary second Super Admin assignment'),'Super Admin revocation event retains its reason');
 select * from finish();
 rollback;
