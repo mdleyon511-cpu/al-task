@@ -6,7 +6,8 @@ drop policy if exists site_settings_anon_public_read on public.site_settings;
 create policy site_settings_anon_public_read
   on public.site_settings for select to anon
   using (is_public);
-grant select on public.site_settings to anon;
+revoke select on public.site_settings from anon;
+grant select (key, value, is_public) on public.site_settings to anon;
 
 insert into public.site_settings (key, value, description, is_public)
 values

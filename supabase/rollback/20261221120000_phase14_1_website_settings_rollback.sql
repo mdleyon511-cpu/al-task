@@ -12,6 +12,7 @@ drop function if exists private.write_website_configuration(text,text,text,text,
 drop function if exists private.audit_site_settings_change();
 
 drop policy if exists site_settings_anon_public_read on public.site_settings;
+revoke select (key, value, is_public) on public.site_settings from anon;
 revoke select on public.site_settings from anon;
 grant insert, update, delete on public.site_settings to authenticated;
 

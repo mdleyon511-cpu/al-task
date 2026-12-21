@@ -1,10 +1,15 @@
 -- Phase 14.1 database contract: public reads, settings.manage writes, typed RPC, and append-only audit.
 begin;
-select plan(33);
+select plan(38);
 
 select ok(to_regclass('public.site_settings') is not null, 'existing site_settings table is reused');
 select ok((select relrowsecurity from pg_class where oid='public.site_settings'::regclass), 'site settings RLS remains enabled');
-select ok(has_table_privilege('anon', 'public.site_settings', 'SELECT'), 'anonymous visitors have SELECT for public settings');
+select ok(not has_table_privilege('anon', 'public.site_settings', 'SELECT'), 'anonymous visitors have no table-wide SELECT grant');
+select ok(has_column_privilege('anon', 'public.site_settings', 'key', 'SELECT'), 'anonymous visitors can read public setting keys');
+select ok(has_column_privilege('anon', 'public.site_settings', 'value', 'SELECT'), 'anonymous visitors can read public setting values');
+select ok(has_column_privilege('anon', 'public.site_settings', 'is_public', 'SELECT'), 'anonymous visitors can filter by public visibility');
+select ok(not has_column_privilege('anon', 'public.site_settings', 'updated_by', 'SELECT'), 'anonymous visitors cannot read Admin actor ids');
+select ok(not has_column_privilege('anon', 'public.site_settings', 'created_at', 'SELECT'), 'anonymous visitors cannot read internal timestamps');
 select ok(not has_table_privilege('anon', 'public.site_settings', 'UPDATE'), 'anonymous visitors cannot update settings');
 select ok(not has_table_privilege('authenticated', 'public.site_settings', 'INSERT'), 'authenticated users cannot insert settings directly');
 select ok(not has_table_privilege('authenticated', 'public.site_settings', 'UPDATE'), 'authenticated users cannot update settings directly');
