@@ -54,10 +54,17 @@ function renderCell(col: Col, v: unknown): ReactNode {
   }
 }
 
-function toDto(ref: RowActionRef, permissions: ReadonlySet<string>): ActionDto | null {
+function toDto(ref: RowActionRef, permissions: ReadonlySet<string>, row?: Record<string, unknown>): ActionDto | null {
   const def = actionById(ref.id);
   if (!def || !permissions.has(def.permission)) return null; // hidden (not authoritative: the server re-checks)
-  return { id: def.id, label: ref.label, tone: ref.tone, confirm: def.confirm, fields: def.fields.map((f) => ({ ...f })) };
+  const fields = def.fields.map((f) => {
+    if (!f.valueFrom || !row) return { ...f };
+    const value = cell(row, f.valueFrom);
+    return f.kind === "bool"
+      ? { ...f, defaultChecked: value === true }
+      : { ...f, defaultValue: value === null || value === undefined ? "" : String(value) };
+  });
+  return { id: def.id, label: ref.label, tone: ref.tone, confirm: def.confirm, fields };
 }
 
 export function AdminPanelView({ section, panel, data, sp, permissions, extraLinks }: { section: Section; panel: Panel; data: PanelData; sp: Sp; permissions: ReadonlySet<string>; extraLinks?: (row: Record<string, unknown>) => ReactNode }) {
@@ -71,9 +78,13 @@ export function AdminPanelView({ section, panel, data, sp, permissions, extraLin
     const q = p.toString(); return `${base}${q ? `?${q}` : ""}`;
   };
   const actions = (panel.rowActions ?? []).map((r) => ({ ref: r, dto: toDto(r, permissions) })).filter((x): x is { ref: RowActionRef; dto: ActionDto } => x.dto !== null);
+  const headerActions = (panel.headerActions ?? []).map((r) => ({ ref: r, dto: toDto(r, permissions) })).filter((x): x is { ref: RowActionRef; dto: ActionDto } => x.dto !== null);
   return (
     <section aria-labelledby={`p-${panel.id}`} className="mt-6">
-      <h2 id={`p-${panel.id}`} className="text-lg font-bold">{panel.title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={`p-${panel.id}`} className="text-lg font-bold">{panel.title}</h2>
+        {headerActions.length ? <div className="flex flex-wrap gap-2">{headerActions.map(({ dto }) => <AdminActionForm key={dto.id} action={dto} rowId="" requestId={crypto.randomUUID()} />)}</div> : null}
+      </div>
       {panel.note ? <p className="mt-1 text-sm text-slate-700">{panel.note}</p> : null}
       {panel.filters?.length ? (
         <form method="get" className="mt-3 flex flex-wrap items-end gap-3" role="search">
@@ -105,7 +116,10 @@ export function AdminPanelView({ section, panel, data, sp, permissions, extraLin
                     {actions.length || extraLinks ? (
                       <td className="min-w-40 space-y-1 px-3 py-2">
                         {extraLinks?.(row)}
-                        {actions.filter(({ ref }) => !ref.when || ref.when.in.includes(String(cell(row, ref.when.key)))).map(({ dto }) => <AdminActionForm key={dto.id} action={dto} rowId={key} requestId={crypto.randomUUID()} />)}
+                        {actions.filter(({ ref }) => !ref.when || ref.when.in.includes(String(cell(row, ref.when.key)))).map(({ ref, dto }) => {
+                          const rowDto = toDto(ref, permissions, row);
+                          return rowDto ? <AdminActionForm key={dto.id} action={rowDto} rowId={key} requestId={crypto.randomUUID()} /> : null;
+                        })}
                       </td>) : null}
                   </tr>);
               })}</tbody></table>

@@ -19,7 +19,7 @@ test("23 sections in the approved order, unique ids and slugs", () => {
   assert.ok(sectionBySlug("account-verification"));
 });
 test("every row action referenced by a section exists in the registry, and every registry action is reachable from a section", () => {
-  const ref = new Set(SECTIONS.flatMap((s) => [...(s.headerActions ?? []), ...s.panels.flatMap((p) => p.rowActions ?? [])].map((a) => a.id)));
+  const ref = new Set(SECTIONS.flatMap((s) => [...(s.headerActions ?? []), ...s.panels.flatMap((p) => [...(p.headerActions ?? []), ...(p.rowActions ?? [])])].map((a) => a.id)));
   for (const id of ref) assert.ok(actionById(id), `missing action ${id}`);
   for (const a of ACTIONS) assert.ok(ref.has(a.id), `unreachable action ${a.id}`);
   assert.equal(new Set(ACTIONS.map((a) => a.id)).size, ACTIONS.length);
@@ -68,17 +68,20 @@ test("action flow: correct RPC and arguments; actor/ids are never taken from the
   assert.deepEqual(a.calls[1].args, { p_user_id: ROW, p_amount: "-2.50", p_reason: "fix", p_idempotency_key: "admin-adjust:33333333-3333-4333-8333-333333333333" });
 });
 test("update actions must change exactly one row (RLS denial shows as 0 rows, never as success)", async () => {
-  const a = mk(["networks.manage"]); a.d.client.update = async () => ({ count: 0, error: null });
-  const r = await runAdminAction(a.d, { actionId: "network-toggle", rowId: ROW, values: { enabled: "on" } });
+  const a = mk(["payment_methods.manage"]); a.d.client.update = async () => ({ count: 0, error: null });
+  const r = await runAdminAction(a.d, { actionId: "method-edit", rowId: ROW, values: { address: "", enabled: "on", wenabled: "on" } });
   assert.equal(r.status, "error"); assert.match(r.message, /not applied/);
 });
-test("service price edit: advertiser = worker + AL computed with integers (Share 6 + 7 = 13; Retweet 8 + 5 = 13)", async () => {
-  const a = mk(["services.manage"]);
-  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "6", al: "7" } });
-  assert.deepEqual(a.calls[0].patch, { worker_reward_per_1000: "6.0000", platform_commission_per_1000: "7.0000", advertiser_price_per_1000: "13.0000" });
-  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0.1", al: "0.2" } });
-  assert.equal(a.calls[1].patch.advertiser_price_per_1000, "0.3000");
-  assert.equal((await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0", al: "1" } })).status, "error");
+test("service price edit uses the price-only RPC, exact integer arithmetic and a required audit reason", async () => {
+  const a = mk(["rewards.manage"]);
+  const reason = "Approved service pricing update";
+  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "6", al: "7", change_reason: reason } });
+  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_update_service_prices", args: { p_service_id: ROW, p_worker_reward_per_1000: "6.0000", p_platform_commission_per_1000: "7.0000", p_change_reason: reason } });
+  await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0.1", al: "0.2", change_reason: reason } });
+  assert.equal(a.calls[1].args.p_worker_reward_per_1000, "0.1000");
+  assert.equal(a.calls[1].args.p_platform_commission_per_1000, "0.2000");
+  assert.equal((await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "0", al: "1", change_reason: reason } })).status, "error");
+  assert.equal((await runAdminAction(a.d, { actionId: "service-prices", rowId: ROW, values: { worker: "1", al: "0", change_reason: "short" } })).status, "error");
 });
 test("database refusals are mapped to safe sentences, internals never leak", async () => {
   const a = mk(["deposits.review"]); a.d.client.rpc = async () => ({ data: null, error: { message: "cannot_review_own_request" } });
@@ -188,4 +191,49 @@ test("website settings form action is reachable, uses settings.manage and has no
   assert.equal(action?.permission, "settings.manage");
   assert.equal(action?.row, "none");
   assert.equal(actionById("setting-edit"), undefined);
+});
+
+test("network governance uses a reason-bearing RPC and validates numeric bounds", async () => {
+  const a = mk(["networks.manage"]);
+  const reason = "Adjusting network verification and visibility";
+  const result = await runAdminAction(a.d, { actionId: "network-config", rowId: ROW, values: { enabled: "on", sort_order: "12", min_public_posts: "4", change_reason: reason } });
+  assert.equal(result.status, "success");
+  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_save_network_configuration", args: { p_network_id: ROW, p_is_enabled: true, p_sort_order: 12, p_min_public_posts: 4, p_change_reason: reason } });
+  assert.equal((await runAdminAction(a.d, { actionId: "network-config", rowId: ROW, values: { enabled: true, sort_order: "100001", min_public_posts: "4", change_reason: reason } })).status, "error");
+  assert.equal((await runAdminAction(a.d, { actionId: "network-config", rowId: ROW, values: { enabled: true, sort_order: "12", min_public_posts: "11", change_reason: reason } })).status, "error");
+});
+
+test("service creation uses a static network choice, exact split prices and starts disabled", async () => {
+  const a = mk(["services.manage"]);
+  const reason = "Adding a reviewed service to the catalogue";
+  const result = await runAdminAction(a.d, { actionId: "service-create", values: { network_slug: "github", service_name: "Repository Star", service_slug: "repository-star", service_category: "engagement", worker: "2", al: "2", change_reason: reason } });
+  assert.equal(result.status, "success");
+  assert.deepEqual(a.calls[0], { t: "rpc", fn: "admin_create_service", args: { p_network_slug: "github", p_service_name: "Repository Star", p_service_slug: "repository-star", p_service_category: "engagement", p_worker_reward_per_1000: "2.0000", p_platform_commission_per_1000: "2.0000", p_change_reason: reason } });
+  assert.equal((await runAdminAction(a.d, { actionId: "service-create", values: { network_slug: "not-a-supported-network", service_name: "Example Service", service_slug: "example-service", service_category: "engagement", worker: "2", al: "2", change_reason: reason } })).status, "error");
+  assert.equal((await runAdminAction(a.d, { actionId: "service-create", values: { network_slug: "github", service_name: "Example Service", service_slug: "Bad slug!", service_category: "engagement", worker: "2", al: "2", change_reason: reason } })).status, "error");
+});
+
+test("service settings and instruction revisions require services.manage and a change reason", async () => {
+  const reason = "Updating service description and activation state";
+  const admin = mk(["services.manage"]);
+  const r = await runAdminAction(admin.d, { actionId: "service-settings", rowId: ROW, values: { service_name: "Updated name", service_category: "engagement", enabled: "on", change_reason: reason } });
+  assert.equal(r.status, "success");
+  assert.deepEqual(admin.calls[0], { t: "rpc", fn: "admin_save_service_settings", args: { p_service_id: ROW, p_service_name: "Updated name", p_service_category: "engagement", p_is_enabled: true, p_change_reason: reason } });
+  const noReason = await runAdminAction(admin.d, { actionId: "service-instructions", rowId: ROW, values: { title: "New instructions", instructions: "Complete the task and submit proof.", change_reason: "" } });
+  assert.equal(noReason.status, "error");
+  assert.equal(admin.calls.length, 1);
+  const finance = mk(["rewards.manage"]);
+  assert.equal((await runAdminAction(finance.d, { actionId: "service-settings", rowId: ROW, values: { service_name: "Updated name", service_category: "engagement", enabled: "on", change_reason: reason } })).status, "error");
+  assert.equal(finance.calls.length, 0);
+});
+
+test("service admin panel exposes create action and separates pricing from metadata management", () => {
+  const section = sectionBySlug("services");
+  assert.ok(section);
+  assert.ok(section.viewAny.includes("services.view"));
+  const panel = section.panels.find((x) => x.id === "services");
+  assert.ok(panel?.headerActions?.some((x) => x.id === "service-create"));
+  assert.equal(actionById("service-prices")?.permission, "rewards.manage");
+  assert.equal(actionById("service-settings")?.permission, "services.manage");
+  assert.equal(actionById("service-create")?.permission, "services.manage");
 });

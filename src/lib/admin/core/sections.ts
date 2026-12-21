@@ -13,7 +13,7 @@ export type Source =
 
 export type Panel = {
   id: string; title: string; note?: string; source: Source; columns: readonly Col[]; filters?: readonly FilterDef[];
-  rowKey: string; rowActions?: readonly RowActionRef[]; emptyText: string;
+  rowKey: string; rowActions?: readonly RowActionRef[]; headerActions?: readonly RowActionRef[]; emptyText: string;
 };
 export type Section = {
   id: string; slug: string; title: string; summary: string;
@@ -43,14 +43,21 @@ export const SECTIONS: readonly Section[] = [
   { id: "advertisers", slug: "advertisers", title: "Advertiser Management", summary: "Advertiser accounts and their wallets.", viewAny: ["advertisers.view"],
     panels: [{ id: "advertisers", title: "Advertisers", source: { kind: "table", table: "user_roles", select: "user_id,role,created_at,profiles(username,account_status)", order: { col: "created_at" }, extra: { role: "advertiser" } },
       columns: [{ key: "profiles.username", label: "Username" }, { key: "profiles.account_status", label: "Status", kind: "badge" }, { key: "created_at", label: "Advertiser since", kind: "date" }, { key: "user_id", label: "User id", kind: "id" }], rowKey: "user_id", emptyText: "No advertisers yet." }] },
-  { id: "networks", slug: "networks", title: "Network Management", summary: "The 20 supported networks. Disabling a network hides it from new accounts and campaigns; existing records are kept.", viewAny: ["networks.view"],
-    panels: [{ id: "networks", title: "Networks", source: { kind: "table", table: "networks", select: "id,name,slug,sort_order,is_enabled,min_public_posts", order: { col: "sort_order", asc: true } },
-      columns: [{ key: "sort_order", label: "#", kind: "int" }, { key: "name", label: "Network" }, { key: "slug", label: "Slug" }, { key: "min_public_posts", label: "Min public posts", kind: "int" }, { key: "is_enabled", label: "Enabled", kind: "bool" }],
-      rowKey: "id", rowActions: [{ id: "network-toggle", label: "Enable / disable" }], emptyText: "No networks." }] },
-  { id: "services", slug: "services", title: "Service Management", summary: "Services per network with their prices per 1,000 (advertiser = worker + AL Task).", viewAny: ["services.view"],
-    panels: [{ id: "services", title: "Services", source: { kind: "table", table: "services", select: "id,service_name,service_slug,service_category,advertiser_price_per_1000,worker_reward_per_1000,platform_commission_per_1000,is_enabled,networks(name)", order: { col: "created_at" } },
-      columns: [{ key: "networks.name", label: "Network" }, { key: "service_name", label: "Service" }, { key: "advertiser_price_per_1000", label: "Advertiser / 1,000", kind: "money" }, { key: "worker_reward_per_1000", label: "Worker pool / 1,000", kind: "money" }, { key: "platform_commission_per_1000", label: "AL Task / 1,000", kind: "money" }, { key: "is_enabled", label: "Enabled", kind: "bool" }],
-      rowKey: "id", rowActions: [{ id: "service-toggle", label: "Enable / disable" }, { id: "service-prices", label: "Edit prices" }, { id: "service-instructions", label: "Edit instructions" }], emptyText: "No services have been added yet. Run the reviewed seed (docs/PRODUCTION_MIGRATION_GUIDE.md) or add services through the owner-approved process." }] },
+  { id: "networks", slug: "networks", title: "Network Management", summary: "Manage the 20 code-supported networks, their order, verification threshold and availability. Changes affect new activity; existing account history and evidence snapshots are retained.", viewAny: ["networks.view"],
+    panels: [{ id: "networks", title: "Supported networks", source: { kind: "table", table: "networks", select: "id,name,slug,sort_order,is_enabled,min_public_posts", order: { col: "sort_order", asc: true } },
+      columns: [{ key: "sort_order", label: "Order", kind: "int" }, { key: "name", label: "Network" }, { key: "slug", label: "Slug" }, { key: "min_public_posts", label: "Minimum public posts", kind: "int" }, { key: "is_enabled", label: "Available", kind: "bool" }],
+      rowKey: "id", rowActions: [{ id: "network-config", label: "Configure network" }], emptyText: "No supported networks are configured." }] },
+  { id: "services", slug: "services", title: "Service Management", summary: "Create services and manage service details, prices and immutable instruction revisions. Advertiser price always equals worker pool plus AL Task revenue.", viewAny: ["services.view"],
+    panels: [
+      { id: "services", title: "Service catalogue", source: { kind: "table", table: "services", select: "id,service_name,service_slug,service_category,advertiser_price_per_1000,worker_reward_per_1000,platform_commission_per_1000,is_enabled,networks(name)", order: { col: "created_at" } },
+        columns: [{ key: "networks.name", label: "Network" }, { key: "service_name", label: "Service" }, { key: "service_slug", label: "Identifier" }, { key: "service_category", label: "Category" }, { key: "advertiser_price_per_1000", label: "Advertiser / 1,000", kind: "money" }, { key: "worker_reward_per_1000", label: "Worker pool / 1,000", kind: "money" }, { key: "platform_commission_per_1000", label: "AL Task / 1,000", kind: "money" }, { key: "is_enabled", label: "Available", kind: "bool" }],
+        rowKey: "id", headerActions: [{ id: "service-create", label: "Add service", tone: "primary" }],
+        rowActions: [{ id: "service-settings", label: "Edit service" }, { id: "service-prices", label: "Edit prices" }, { id: "service-instructions", label: "New instructions" }],
+        emptyText: "No services exist yet. Add a service here or run the separately reviewed Phase 06 seed." },
+      { id: "instructions", title: "Instruction revision history", source: { kind: "table", table: "service_instruction_templates", select: "id,service_id,title,version,is_active,created_at", order: { col: "created_at" } },
+        columns: [{ key: "service_id", label: "Service id", kind: "id" }, { key: "title", label: "Instruction title" }, { key: "version", label: "Revision", kind: "int" }, { key: "is_active", label: "Current", kind: "bool" }, { key: "created_at", label: "Created", kind: "date" }],
+        rowKey: "id", emptyText: "Instruction history will appear after instructions are added." },
+    ] },
   { id: "campaigns", slug: "campaigns", title: "Campaign Management", summary: "All campaigns. Cancelling is final and never refunds the advertiser.", viewAny: ["campaigns.view"],
     panels: [{ id: "campaigns", title: "Campaigns", source: { kind: "rpc", fn: "admin_list_campaigns", args: { p_status: "status", p_type: "type", p_search: "search", p_limit: "limit", p_offset: "offset" } },
       columns: [{ key: "campaign_code", label: "Code" }, { key: "advertiser_username", label: "Advertiser" }, { key: "network_name", label: "Network" }, { key: "service_name", label: "Service" }, { key: "campaign_type", label: "Type", kind: "badge" }, { key: "status", label: "Status", kind: "badge" }, { key: "submitted_count", label: "Submitted", kind: "int" }, { key: "quantity_total", label: "Quantity", kind: "int" }, { key: "budget_total", label: "Charged", kind: "money" }, { key: "distinct_reports", label: "Reports", kind: "int" }],
