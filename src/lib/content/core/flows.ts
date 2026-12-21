@@ -3,7 +3,7 @@
 // Admin permission is enforced by the database functions; the flows shape input, validate early and map errors to fixed sentences.
 import { fail, gate, isUuid, mapError, ok, GENERIC, type ActionState, type BaseDeps } from "../../common/core/flow.ts";
 import {
-  isAudience, isKind, parseUtcDateTime, validateCategoryDescription, validateCategoryName, validateChangeNote, validateChangeSummary, validateGuideContent, validateGuideSummary,
+  isAudience, isKind, parseUtcDateTime, validateCategoryDescription, validateCategoryName, validateChangeNote, validateChangeReason, validateChangeSummary, validateGuideContent, validateGuideSummary,
   validateGuideTitle, validateRuleContent, validateRuleTitle, validateSlug, validateSortOrder,
 } from "./model.ts";
 
@@ -27,6 +27,7 @@ export const CONTENT_ERRORS: Readonly<Record<string, string>> = {
   invalid_content: "Check the content length.",
   invalid_change_note: "The change note is too long.",
   invalid_change_summary: "Describe what changed (3–500 characters).",
+  invalid_change_reason: "Enter a change reason of 8–500 characters using plain text.",
   invalid_category: "Choose a valid category.",
   invalid_audience: "Choose a valid audience.",
   invalid_kind: "Choose a valid type.",
@@ -143,13 +144,14 @@ export async function saveRuleFlow(d: BaseDeps, raw: Record<string, unknown>): P
   const title = validateRuleTitle(raw.title); if (!title.ok) fe.title = title.error;
   const content = validateRuleContent(raw.content); if (!content.ok) fe.content = content.error;
   const sum = validateChangeSummary(raw.changeSummary, false); if (!sum.ok) fe.changeSummary = sum.error;
+  const reason = validateChangeReason(raw.changeReason); if (!reason.ok) fe.changeReason = reason.error;
   const slug = validateSlug(raw.slug); if (ruleId === null && !slug.ok) fe.slug = slug.error;
   const eff = parseUtcDateTime(raw.effectiveAt); if (!eff.ok) fe.effectiveAt = eff.error;
-  if (Object.keys(fe).length || !title.ok || !content.ok || !sum.ok || !eff.ok) return fail(FIX, fe);
+  if (Object.keys(fe).length || !title.ok || !content.ok || !sum.ok || !reason.ok || !eff.ok) return fail(FIX, fe);
   try {
     const r = await d.client.rpc("admin_rule_save", {
       p_rule_id: ruleId, p_slug: slug.ok ? slug.value : null, p_title: title.value, p_content: content.value, p_change_summary: sum.value,
-      p_important: flag(raw.important), p_effective_at: eff.value, p_expected_revision: optRev(raw.revision),
+      p_important: flag(raw.important), p_effective_at: eff.value, p_expected_revision: optRev(raw.revision), p_change_reason: reason.value,
     });
     if (r.error) return fail(mapError(r.error, CONTENT_ERRORS));
     const j = obj(r.data);
@@ -159,18 +161,19 @@ export async function saveRuleFlow(d: BaseDeps, raw: Record<string, unknown>): P
 
 export const RULE_ACTIONS = ["publish", "discard"] as const;
 export type RuleActionKind = (typeof RULE_ACTIONS)[number];
-export async function ruleActionFlow(d: BaseDeps, raw: { kind?: unknown; versionId?: unknown; effectiveAt?: unknown; revision?: unknown; confirm?: unknown }): Promise<ActionState<undefined>> {
+export async function ruleActionFlow(d: BaseDeps, raw: { kind?: unknown; versionId?: unknown; effectiveAt?: unknown; revision?: unknown; confirm?: unknown; changeReason?: unknown }): Promise<ActionState<undefined>> {
   const b = gate(d, "rule-act", { max: 30, windowMs: 60_000 }); if (b) return b;
   if (typeof raw.kind !== "string" || !(RULE_ACTIONS as readonly string[]).includes(raw.kind)) return fail(GENERIC);
   if (!isUuid(raw.versionId)) return fail("This rule version was not found.");
   if (!flag(raw.confirm)) return fail("Please tick the confirmation box first.", { confirm: "Confirmation is required." });
+  const reason = validateChangeReason(raw.changeReason); if (!reason.ok) return fail(FIX, { changeReason: reason.error });
   try {
     if (raw.kind === "discard") {
-      const r = await d.client.rpc("admin_rule_discard_draft", { p_version_id: raw.versionId });
+      const r = await d.client.rpc("admin_rule_discard_draft", { p_version_id: raw.versionId, p_change_reason: reason.value });
       return r.error ? fail(mapError(r.error, CONTENT_ERRORS)) : ok("The draft was discarded.");
     }
     const eff = parseUtcDateTime(raw.effectiveAt); if (!eff.ok) return fail(eff.error, { effectiveAt: eff.error });
-    const r = await d.client.rpc("admin_rule_publish", { p_version_id: raw.versionId, p_effective_at: eff.value, p_expected_revision: optRev(raw.revision) });
+    const r = await d.client.rpc("admin_rule_publish", { p_version_id: raw.versionId, p_effective_at: eff.value, p_expected_revision: optRev(raw.revision), p_change_reason: reason.value });
     if (r.error) return fail(mapError(r.error, CONTENT_ERRORS));
     const j = obj(r.data);
     return ok(j.already === true ? "This version was already published." : "Published. This version can no longer be changed.");

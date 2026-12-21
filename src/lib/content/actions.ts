@@ -31,11 +31,11 @@ export async function saveCategoryAction(_p: S, fd: FormData): Promise<S> {
 export async function saveRuleAction(_p: S, fd: FormData): Promise<S> {
   try {
     const { base } = await sessionDeps();
-    const r = await saveRuleFlow(base, formToRaw(fd, ["ruleId", "slug", "title", "content", "changeSummary", "important", "effectiveAt", "revision"]));
+    const r = await saveRuleFlow(base, formToRaw(fd, ["ruleId", "slug", "title", "content", "changeSummary", "changeReason", "important", "effectiveAt", "revision"]));
     if (r.status === "success") rulePaths();
     return r;
   } catch { return fail(GENERIC); }
 }
 export async function ruleAction(_p: S, fd: FormData): Promise<S> {
-  try { const { base } = await sessionDeps(); const r = await ruleActionFlow(base, formToRaw(fd, ["kind", "versionId", "effectiveAt", "revision", "confirm"])); if (r.status === "success") rulePaths(); return r; } catch { return fail(GENERIC); }
+  try { const { base } = await sessionDeps(); const r = await ruleActionFlow(base, formToRaw(fd, ["kind", "versionId", "effectiveAt", "revision", "confirm", "changeReason"])); if (r.status === "success") rulePaths(); return r; } catch { return fail(GENERIC); }
 }

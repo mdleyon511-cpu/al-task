@@ -49,3 +49,8 @@ If you ran `supabase/seed/phase09_initial_content.sql`:
   * Prices in the campaign guide are the catalog prices at the time of writing. If the catalog changes, edit and republish that guide.
   * The relationship between each service and each network is not defined in the project documentation, so the guides do not promise any specific service on any specific network; the Create Campaign page is the source of truth.
 * The rule set `al-task-rules` contains only a **draft** marked “DRAFT for owner review”. It is a starting point, not legal advice. Replace it with your real rules before publishing; nothing was published or announced for you.
+
+
+## Phase 14.2 — governance and audit history
+
+Phase 14.2 adds a required internal change reason to every rule draft save, publication and discard. Administrators with the separate `rules.audit` permission can open the rule-specific immutable audit timeline from a rule set. The migration maps `rules.audit` only to existing roles with `rules.manage`; it creates no new role. See `docs/phase-14.2-rules-governance.md` for the audit model and verification steps.

@@ -25,7 +25,7 @@ export function cleanText(text: unknown): string {
 
 export const LIMITS = {
   titleMin: 3, guideTitleMax: 150, ruleTitleMax: 120, summaryMax: 300, guideSummaryMin: 10, guideContentMin: 10, guideContentMax: 50_000,
-  ruleContentMin: 20, ruleContentMax: 60_000, noteMax: 300, changeSummaryMax: 500, slugMax: 80, nameMin: 2, nameMax: 80, descriptionMax: 300,
+  ruleContentMin: 20, ruleContentMax: 60_000, noteMax: 300, changeSummaryMax: 500, changeReasonMin: 8, changeReasonMax: 500, slugMax: 80, nameMin: 2, nameMax: 80, descriptionMax: 300,
   searchMax: 100, pageSize: 12, adminPageSize: 20,
 } as const;
 
@@ -60,6 +60,7 @@ export const validateGuideContent = (v: unknown) => text(v, "Content", LIMITS.gu
 export const validateRuleContent = (v: unknown) => text(v, "Rule text", LIMITS.ruleContentMin, LIMITS.ruleContentMax, true);
 export const validateChangeNote = (v: unknown) => text(v, "Change note", 0, LIMITS.noteMax, false);
 export const validateChangeSummary = (v: unknown, required: boolean) => text(v, "Change summary", required ? 3 : 0, LIMITS.changeSummaryMax, required);
+export const validateChangeReason = (v: unknown) => text(v, "Change reason", LIMITS.changeReasonMin, LIMITS.changeReasonMax, true);
 export const validateCategoryName = (v: unknown) => text(v, "Name", LIMITS.nameMin, LIMITS.nameMax, true);
 export const validateCategoryDescription = (v: unknown) => text(v, "Description", 0, LIMITS.descriptionMax, false);
 export function validateGuideSummary(v: unknown, kind: Kind): Check<string> {

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SQL_PATTERNS, contentIsSafe, cleanText, isSlug, validateGuideTitle, validateGuideContent, validateRuleContent, validateGuideSummary, validateSlug, validateSortOrder, validateChangeSummary, parseUtcDateTime, parseHelpQuery, formatDate, LIMITS } from "../../src/lib/content/core/model.ts";
+import { SQL_PATTERNS, contentIsSafe, cleanText, isSlug, validateGuideTitle, validateGuideContent, validateRuleContent, validateGuideSummary, validateSlug, validateSortOrder, validateChangeSummary, validateChangeReason, parseUtcDateTime, parseHelpQuery, formatDate, LIMITS } from "../../src/lib/content/core/model.ts";
 import { parseMarkdown, parseInline, safeHref, inlineText, MAX_MARKDOWN_CHARS } from "../../src/lib/content/core/markdown.ts";
 import { acknowledgeRuleFlow, saveGuideFlow, guideActionFlow, saveCategoryFlow, saveRuleFlow, ruleActionFlow, CONTENT_ERRORS } from "../../src/lib/content/core/flows.ts";
 
@@ -74,6 +74,7 @@ test("validators: lengths, safety, slug, order, date", () => {
   assert.equal(validateRuleContent("x".repeat(19)).ok, false); assert.equal(validateRuleContent("x".repeat(20)).ok, true);
   assert.equal(validateGuideSummary("", "faq").ok, true); assert.equal(validateGuideSummary("too short", "guide").ok, false); assert.equal(validateGuideSummary("long enough summary", "guide").ok, true);
   assert.equal(validateChangeSummary("", false).ok, true); assert.equal(validateChangeSummary("ab", true).ok, false);
+  assert.equal(validateChangeReason("Clear policy reason").ok, true); assert.equal(validateChangeReason("short").ok, false); assert.equal(validateChangeReason("<script>x</script>").ok, false);
   assert.equal(validateSlug("Getting-Started").value, "getting-started"); for (const bad of ["a b", "a--b", "-a", "a-", "a_b", "", "x".repeat(81)]) assert.equal(validateSlug(bad).ok, false, bad);
   assert.equal(isSlug("a-b-1"), true); assert.equal(isSlug("A"), false);
   assert.deepEqual(validateSortOrder(""), { ok: true, value: 0 }); assert.equal(validateSortOrder("1.5").ok, false); assert.equal(validateSortOrder("100001").ok, false); assert.equal(validateSortOrder("-1000").ok, true);
@@ -149,7 +150,7 @@ test("saveCategory flow", async () => {
 });
 
 // ---------------------------------------------------------------- flows: admin rules
-const ruleRaw = (o = {}) => ({ slug: "al-task-rules", title: "AL Task Rules", content: "# Rules\n\nBe honest. Do not cheat.", changeSummary: "", important: "", effectiveAt: "", ...o });
+const ruleRaw = (o = {}) => ({ slug: "al-task-rules", title: "AL Task Rules", content: "# Rules\n\nBe honest. Do not cheat.", changeSummary: "", changeReason: "Required governance review", important: "", effectiveAt: "", ...o });
 test("saveRule flow: validated input only; effective date parsed as UTC", async () => {
   const d = deps(() => ({ data: { ruleId: V, versionId: C }, error: null }));
   const r = await saveRuleFlow(d, { ...ruleRaw({ important: "on", effectiveAt: "2030-01-02T03:04", changeSummary: "New wording" }), userId: "evil" });
@@ -158,19 +159,19 @@ test("saveRule flow: validated input only; effective date parsed as UTC", async 
   for (const bad of [ruleRaw({ title: "x" }), ruleRaw({ content: "tiny" }), ruleRaw({ slug: "A B" }), ruleRaw({ effectiveAt: "tomorrow" }), ruleRaw({ content: "<iframe src=x></iframe> long enough" })]) {
     const e = deps(); assert.equal((await saveRuleFlow(e, bad)).status, "error"); assert.equal(e.calls.length, 0);
   }
-  const upd = deps(() => ({ data: { ruleId: V, versionId: C }, error: null })); await saveRuleFlow(upd, { ...ruleRaw(), ruleId: V, slug: "", revision: "3" }); assert.equal(upd.calls[0].args.p_rule_id, V); assert.equal(upd.calls[0].args.p_expected_revision, 3);
+  const upd = deps(() => ({ data: { ruleId: V, versionId: C }, error: null })); await saveRuleFlow(upd, { ...ruleRaw(), ruleId: V, slug: "", revision: "3" }); assert.equal(upd.calls[0].args.p_rule_id, V); assert.equal(upd.calls[0].args.p_expected_revision, 3); assert.equal(upd.calls[0].args.p_change_reason, "Required governance review");
 });
 test("rule actions: publishing / discarding needs the confirmation; published immutability errors are mapped", async () => {
   const d = deps(); assert.equal((await ruleActionFlow(d, { kind: "publish", versionId: V })).status, "error"); assert.equal(d.calls.length, 0);
-  const ok = deps(() => ({ data: { already: false }, error: null })); const r = await ruleActionFlow(ok, { kind: "publish", versionId: V, confirm: "on", effectiveAt: "2030-01-02T03:04", revision: "1" });
-  assert.equal(r.status, "success"); assert.deepEqual(ok.calls[0], { fn: "admin_rule_publish", args: { p_version_id: V, p_effective_at: "2030-01-02T03:04:00.000Z", p_expected_revision: 1 } });
-  const again = await ruleActionFlow(deps(() => ({ data: { already: true }, error: null })), { kind: "publish", versionId: V, confirm: "on" }); assert.match(again.message, /already published/);
-  const dis = deps(() => ({ data: {}, error: null })); assert.equal((await ruleActionFlow(dis, { kind: "discard", versionId: V, confirm: "on" })).status, "success"); assert.equal(dis.calls[0].fn, "admin_rule_discard_draft");
+  const ok = deps(() => ({ data: { already: false }, error: null })); const r = await ruleActionFlow(ok, { kind: "publish", versionId: V, confirm: "on", effectiveAt: "2030-01-02T03:04", revision: "1", changeReason: "Required governance review" });
+  assert.equal(r.status, "success"); assert.deepEqual(ok.calls[0], { fn: "admin_rule_publish", args: { p_version_id: V, p_effective_at: "2030-01-02T03:04:00.000Z", p_expected_revision: 1, p_change_reason: "Required governance review" } });
+  const again = await ruleActionFlow(deps(() => ({ data: { already: true }, error: null })), { kind: "publish", versionId: V, confirm: "on", changeReason: "Required governance review" }); assert.match(again.message, /already published/);
+  const dis = deps(() => ({ data: {}, error: null })); assert.equal((await ruleActionFlow(dis, { kind: "discard", versionId: V, confirm: "on", changeReason: "Required governance review" })).status, "success"); assert.equal(dis.calls[0].fn, "admin_rule_discard_draft");
   for (const [m, re] of [["effective_before_previous", /earlier than the previous/], ["rule_version_not_publishable", /cannot be published or discarded/], ["no_changes", /Nothing changed/], ["rule_changed", /changed by someone else/]])
-    assert.match((await ruleActionFlow(deps(() => ({ data: null, error: { message: m } })), { kind: "publish", versionId: V, confirm: "on" })).message, re);
+    assert.match((await ruleActionFlow(deps(() => ({ data: null, error: { message: m } })), { kind: "publish", versionId: V, confirm: "on", changeReason: "Required governance review" })).message, re);
   assert.equal((await ruleActionFlow(deps(), { kind: "delete", versionId: V, confirm: "on" })).status, "error");
   assert.equal((await ruleActionFlow(deps(), { kind: "publish", versionId: "x", confirm: "on" })).status, "error");
-  assert.equal((await ruleActionFlow(deps(), { kind: "publish", versionId: V, confirm: "on", effectiveAt: "nonsense" })).status, "error");
+  assert.equal((await ruleActionFlow(deps(), { kind: "publish", versionId: V, confirm: "on", effectiveAt: "nonsense", changeReason: "Required governance review" })).status, "error");
 });
 test("every error token raised by the Phase 09 migration has a fixed user sentence", () => {
   const raised = new Set([...mig.matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]));
