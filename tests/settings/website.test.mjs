@@ -54,27 +54,22 @@ test("public links allow same-site paths and HTTPS only", () => {
   }
 });
 
-test("website settings are applied to metadata, document language, footer and announcement", () => {
+test("website settings drive the public brand, language preference and site chrome", () => {
   const layout = read("src/app/layout.tsx");
   const chrome = read("src/components/site/PublicSiteChrome.tsx");
   assert.match(layout, /export const metadata/);
-
   assert.match(layout, /displayPreferences\.language/);
   assert.match(layout, /displayPreferences\.timeZone/);
   assert.match(layout, /loadPublicWebsiteSettings/);
-  assert.match(layout, /PublicSiteAnnouncement/);
-  assert.match(layout, /PublicSiteFooter/);
   assert.match(layout, /loadDocumentPreferences/);
   assert.match(layout, /PublicSiteAnnouncement/);
   assert.match(layout, /PublicSiteFooter/);
-  assert.match(layout, /displayPreferences\.timeZone/);
   assert.match(chrome, /settings\.platformName/);
   assert.match(chrome, /settings\.logoReference/);
   assert.match(chrome, /settings\.support/);
   assert.match(chrome, /settings\.announcement/);
   assert.match(chrome, /noopener noreferrer nofollow/);
 });
-
 test("maintenance mode keeps admin, authentication, recovery and cron routes available", () => {
   const proxy = read("src/proxy.ts");
   assert.match(proxy, /MAINTENANCE_BYPASS/);
