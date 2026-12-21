@@ -21,14 +21,14 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     const [path, query] = to.split("?");
     url.pathname = path;
-    url.search = query ? \`?\${query}\` : "";
+    url.search = query ? `?${query}` : "";
     const res = NextResponse.redirect(url);
     for (const c of response.cookies.getAll()) res.cookies.set(c);
     return res;
   };
 
   if (!claims && matches(pathname, PROTECTED)) {
-    return redirect(\`/login?next=\${encodeURIComponent(pathname + search)}\`);
+    return redirect(`/login?next=${encodeURIComponent(pathname + search)}`);
   }
   if (claims && matches(pathname, AUTH_ONLY)) {
     return redirect("/account");

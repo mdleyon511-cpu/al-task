@@ -26,12 +26,12 @@ function SectionHeading({ number, title, note }: { number: string; title: string
 }
 
 function Field({ name, label, error, children }: { name: string; label: string; error?: string; children: ReactNode }) {
-  const id = \`website-\${name}\`;
+  const id = `website-${name}`;
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-xs font-medium text-slate-700">{label}</label>
       {children}
-      <FieldError id={\`\${id}-error\`} text={error} />
+      <FieldError id={`${id}-error`} text={error} />
     </div>
   );
 }

@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: {
       default: settings.platformName,
-      template: \`%s | \${settings.platformName}\`,
+      template: `%s | ${settings.platformName}`,
     },
     description: settings.website.description,
     icons: { icon: settings.logoReference },
@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const settings = await loadPublicWebsiteSettings();
   const displayPreferences = await loadDocumentPreferences(settings.website);
   return (
-    <html lang={displayPreferences.language} className={\`\${geistSans.variable} \${geistMono.variable} h-full antialiased\`}>
+    <html lang={displayPreferences.language} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <Suspense fallback={children}>
           <RootBody settings={settings} timeZone={displayPreferences.timeZone}>{children}</RootBody>

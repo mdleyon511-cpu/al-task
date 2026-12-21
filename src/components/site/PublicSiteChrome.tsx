@@ -36,7 +36,7 @@ export function PublicSiteFooter({ settings }: { settings: WebsiteSettings }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
-          {support.email ? <a className="transition-colors hover:text-indigo-700" href={\`mailto:\${support.email}\`}>Contact support</a> : null}
+          {support.email ? <a className="transition-colors hover:text-indigo-700" href={`mailto:${support.email}`}>Contact support</a> : null}
           {support.website ? (
             support.website.startsWith("https://")
               ? <a className="transition-colors hover:text-indigo-700" href={support.website} target="_blank" rel="noopener noreferrer nofollow">Help & support</a>
