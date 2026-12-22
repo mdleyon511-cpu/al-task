@@ -120,7 +120,7 @@ export const SECTIONS: readonly Section[] = [
       columns: [{ key: "key", label: "Setting" }, { key: "description", label: "Purpose" }, { key: "is_public", label: "Public", kind: "bool" }, { key: "updated_at", label: "Updated", kind: "date" }],
       rowKey: "key", emptyText: "Website settings are being initialised." }] },
   { id: "security", slug: "admin-security", title: "Admin Security & Activity Logs", summary: "Admin membership, role permissions and the append-only record of privileged changes.", viewAny: ["admin_security.view"],
-    scopeNote: "Role assignment and permission changes require a recorded reason. Only a current Super Admin can change permission maps or create/delete custom roles. Super Admin permissions are immutable, self-assignment is blocked, and the last Super Admin cannot be removed.",
+    scopeNote: "Role assignment and permission changes require a recorded reason. Only a current Super Admin can change permission maps, create/delete custom roles, or review Admin sessions. Session review is read-only; tokens are never displayed. Super Admin permissions are immutable, self-assignment is blocked, and the last Super Admin cannot be removed.",
     panels: [
       { id: "admins", title: "Admin membership", source: { kind: "table", table: "admin_user_roles", select: "user_id,created_at,admin_roles(code,name),profiles:user_id(username)", order: { col: "created_at" } },
         headerActions: [
