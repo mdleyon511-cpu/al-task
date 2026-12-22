@@ -3,8 +3,6 @@ import { createSupabaseServerClient } from "@/lib/auth/supabase-server";
 import { loadAdminPermissions } from "@/lib/phase06/server";
 import { getSmtpPublicStatus, sendSmtpTestEmail } from "@/lib/email/smtp";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 function response(message: string, status: number, headers?: HeadersInit) {
   return NextResponse.json(
