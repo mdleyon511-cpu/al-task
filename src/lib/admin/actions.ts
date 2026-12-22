@@ -16,6 +16,10 @@ export async function adminAction(_prev: ActionState<unknown>, fd: FormData): Pr
     if (!base.user) return fail("Your session has expired. Please sign in again.");
     const id = fd.get("actionId");
     const def = typeof id === "string" ? actionById(id) : undefined;
+    // Confirmation is an explicit server-validated acknowledgement, not only a browser checkbox.
+    if (def?.confirm && fd.get("confirm_action") !== "confirmed") {
+      return fail("Please confirm this sensitive action before continuing.");
+    }
     const values: Record<string, unknown> = {};
     // Allow-list: only the fields this action declares are read.
     for (const f of def?.fields ?? []) { const v = fd.get(f.name); if (typeof v === "string") values[f.name] = v; }
