@@ -82,7 +82,7 @@ test("SMTP adapter enforces TLS, verification and bounded connection timeouts wi
 test("SMTP credentials are server-side environment variables and are not added to website settings", () => {
   const env = read(".env.example");
   const panel = read("src/components/phase15/EmailInfrastructurePanel.tsx");
-  const migration = read("supabase/migrations/20261222170000_phase15_1_email_smtp_foundation.sql");
+  const migration = read("supabase/migrations/20261222154443_phase15_1_email_smtp_foundation.sql");
   for (const key of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM_EMAIL", "SMTP_FROM_NAME"]) {
     assert.match(env, new RegExp("^" + key + "=", "m"));
     assert.ok(!key.startsWith("NEXT_PUBLIC_"));
@@ -92,7 +92,7 @@ test("SMTP credentials are server-side environment variables and are not added t
 });
 
 test("cooldown is atomic, five minutes, private and Super Admin-only", () => {
-  const migration = read("supabase/migrations/20261222170000_phase15_1_email_smtp_foundation.sql");
+  const migration = read("supabase/migrations/20261222154443_phase15_1_email_smtp_foundation.sql");
   assert.match(migration, /where r\.code = 'super_admin'/);
   assert.match(migration, /delete from public\.admin_role_permissions[\s\S]*?r\.code <> 'super_admin'/);
   assert.match(migration, /private\.require_admin_permission\('email\.smtp_manage'\)/);
