@@ -138,8 +138,8 @@ export const SECTIONS: readonly Section[] = [
       { id: "permission-catalogue", title: "Permission catalogue", source: { kind: "table", table: "admin_permissions", select: "code,section,description", order: { col: "section", asc: true } },
         columns: [{ key: "section", label: "Section", kind: "badge" }, { key: "code", label: "Permission code" }, { key: "description", label: "Purpose" }],
         rowKey: "code", emptyText: "No permissions are registered." },
-      { id: "activity", title: "Admin activity log", source: { kind: "table", table: "admin_activity_logs", select: "id,created_at,admin_user_id,admin_role_codes,action,target_entity_type,target_entity_id", order: { col: "created_at" } },
-        columns: [{ key: "created_at", label: "When", kind: "date" }, { key: "admin_user_id", label: "Admin", kind: "id" }, { key: "action", label: "Action", kind: "badge" }, { key: "target_entity_type", label: "Entity" }, { key: "target_entity_id", label: "Entity id", kind: "id" }], rowKey: "id", emptyText: "No Admin activity yet." }] },
+      { id: "activity", title: "Role & permission change history", note: "Reasons and concise before/after summaries are shown. Raw request metadata, IP addresses and full row snapshots are not exposed here.", source: { kind: "table", table: "admin_security_role_audit_view", select: "id,created_at,admin_user_id,admin_role_codes,action,target_entity_type,target_entity_id,change_reason,before_summary,after_summary", order: { col: "created_at" } },
+        columns: [{ key: "created_at", label: "When", kind: "date" }, { key: "admin_user_id", label: "Admin", kind: "id" }, { key: "admin_role_codes", label: "Admin roles" }, { key: "action", label: "Action", kind: "badge" }, { key: "target_entity_type", label: "Entity" }, { key: "target_entity_id", label: "Entity id", kind: "id" }, { key: "change_reason", label: "Reason" }, { key: "before_summary", label: "Before", kind: "json" }, { key: "after_summary", label: "After", kind: "json" }], rowKey: "id", emptyText: "No role or permission changes have been recorded." }] },
 
   {
     id: "account-appeals", slug: "account-appeals", title: "Account Appeals & Trust",
