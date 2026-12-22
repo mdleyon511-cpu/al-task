@@ -117,3 +117,12 @@ test("role-governance capability cannot be granted to custom roles", () => {
   assert.match(followup, /super_admin_only_role_management_permission/);
   assert.match(followup, /restrict_violation/);
 });
+
+
+test("sensitive action confirmation is sent by the form and enforced by the server action", () => {
+  const form = read("src/components/phase06/AdminActionForm.tsx");
+  const server = read("src/lib/admin/actions.ts");
+  assert.match(form, /name="confirm_action" value="confirmed"/);
+  assert.match(server, /def\?\.confirm && fd\.get\("confirm_action"\) !== "confirmed"/);
+  assert.match(server, /Please confirm this sensitive action before continuing/);
+});
