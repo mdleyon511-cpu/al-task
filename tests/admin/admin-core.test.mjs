@@ -319,8 +319,11 @@ test("admin security section exposes roles, current grants, permission catalogue
   assert.ok(actionById("admin-role-set-permission").fields.some((f) => f.name === "change_reason" && f.required));
   const activity = section.panels.find((p) => p.id === "activity");
   assert.equal(activity?.source.kind, "table");
-  assert.equal(activity?.source.kind === "table" ? activity.source.table : "", "admin_security_role_audit_view");
-  assert.ok(activity?.columns.some((c) => c.key === "change_reason"));
-  assert.ok(activity?.columns.some((c) => c.key === "before_summary"));
-  assert.ok(activity?.columns.some((c) => c.key === "after_summary"));
+  assert.equal(activity?.source.kind === "table" ? activity.source.table : "", "admin_activity_logs");
+  const roleHistory = section.panels.find((p) => p.id === "role-history");
+  assert.equal(roleHistory?.source.kind, "table");
+  assert.equal(roleHistory?.source.kind === "table" ? roleHistory.source.table : "", "admin_security_role_audit_view");
+  assert.ok(roleHistory?.columns.some((c) => c.key === "change_reason"));
+  assert.ok(roleHistory?.columns.some((c) => c.key === "before_summary"));
+  assert.ok(roleHistory?.columns.some((c) => c.key === "after_summary"));
 });
