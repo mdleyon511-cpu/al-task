@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/admin/server";
 import { loadPanel, readFilters, type Sp } from "@/lib/admin/loader";
 import type { Section } from "@/lib/admin/core/sections";
 import { parseAdminSessionReview } from "@/lib/admin/core/session-review";
+import { EmailInfrastructurePanel } from "@/components/phase15/EmailInfrastructurePanel";
+import { getSmtpPublicStatus } from "@/lib/email/smtp";
 
 type Db = Parameters<typeof loadPanel>[0];
 
@@ -29,6 +31,15 @@ export async function SectionView({ slug, searchParams }: { slug: string; search
         <h1 className="text-2xl font-bold tracking-tight">{sec.title}</h1>
         <p className="mt-1 text-sm text-slate-700">{sec.summary}</p>
         <WebsiteSettingsPanel initialSettings={initialSettings} canManage={permissions.has("settings.manage")} loadError={!!error} />
+      </AdminShell>
+    );
+  }
+  if (sec.id === "email-infrastructure") {
+    return (
+      <AdminShell permissions={permissions} current={sec.slug} email={email}>
+        <h1 className="text-2xl font-bold tracking-tight">{sec.title}</h1>
+        <p className="mt-1 text-sm text-slate-700">{sec.summary}</p>
+        <EmailInfrastructurePanel status={getSmtpPublicStatus()} adminEmail={email} />
       </AdminShell>
     );
   }
