@@ -45,7 +45,7 @@ export function parseSmtpEnvironment(env: Record<string, string | undefined>): P
     configured,
     host: host && HOST_RE.test(host) ? host : null,
     port,
-    fromEmail: fromEmail && EMAIL_RE.test(fromEmail) && !CONTROL_RE.test(fromEmail) ? fromEmail : null,
+    fromEmail: fromEmail && fromEmail.length <= 254 && EMAIL_RE.test(fromEmail) && !CONTROL_RE.test(fromEmail) ? fromEmail : null,
     fromName: fromName && fromName.length <= 80 && !CONTROL_RE.test(fromName) ? fromName : null,
     missing,
     invalid,

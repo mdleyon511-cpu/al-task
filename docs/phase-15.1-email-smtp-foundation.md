@@ -29,7 +29,7 @@ A test sends one short branded message to the current verified Admin email addre
 
 A successful response means the SMTP server accepted the message. It does not guarantee inbox placement.
 
-## Supabase Auth mail is separate
+## Supabase Auth SMTP is separate
 
 Signup confirmation, resend confirmation, password reset and other Supabase Auth messages use the project's Auth SMTP configuration. The AL Task application environment variables above do not update that project-level configuration.
 
