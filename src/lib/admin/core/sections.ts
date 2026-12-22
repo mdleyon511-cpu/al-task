@@ -119,7 +119,6 @@ export const SECTIONS: readonly Section[] = [
     panels: [{ id: "settings", title: "Configuration records", source: { kind: "table", table: "site_settings", select: "key,description,is_public,updated_at", order: { col: "key", asc: true } },
       columns: [{ key: "key", label: "Setting" }, { key: "description", label: "Purpose" }, { key: "is_public", label: "Public", kind: "bool" }, { key: "updated_at", label: "Updated", kind: "date" }],
       rowKey: "key", emptyText: "Website settings are being initialised." }] },
-  { id: "email-infrastructure", slug: "email-infrastructure", title: "Email Infrastructure", summary: "Review the server-side SMTP transport, verify the connection, and send a controlled test message.", viewAny: ["email.smtp_manage"], panels: [] },
   { id: "security", slug: "admin-security", title: "Admin Security & Activity Logs", summary: "Admin membership, role permissions and the append-only record of privileged changes.", viewAny: ["admin_security.view"],
     scopeNote: "Role assignment and permission changes require a recorded reason. Only a current Super Admin can change permission maps, create/delete custom roles, or review Admin sessions. Session review is read-only; tokens are never displayed. Super Admin permissions are immutable, self-assignment is blocked, and the last Super Admin cannot be removed.",
     panels: [
@@ -165,6 +164,7 @@ export const SECTIONS: readonly Section[] = [
       rowKey: "appeal_id", emptyText: "There are no appeals matching these filters."
     }]
   },
+  { id: "email-infrastructure", slug: "email-infrastructure", title: "Email Infrastructure", summary: "Review the server-side SMTP transport, verify the connection, and send a controlled test message.", viewAny: ["email.smtp_manage"], panels: [] },
 ];
 
 export const sectionBySlug = (slug: string): Section | undefined => SECTIONS.find((s) => s.slug === slug);
