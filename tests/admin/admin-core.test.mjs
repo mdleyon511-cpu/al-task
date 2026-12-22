@@ -317,4 +317,10 @@ test("admin security section exposes roles, current grants, permission catalogue
     assert.equal(action.permission, id === "admin-role-assign" || id === "admin-role-revoke" ? "admin_security.manage" : "admin_security.roles_manage");
   }
   assert.ok(actionById("admin-role-set-permission").fields.some((f) => f.name === "change_reason" && f.required));
+  const activity = section.panels.find((p) => p.id === "activity");
+  assert.equal(activity?.source.kind, "table");
+  assert.equal(activity?.source.kind === "table" ? activity.source.table : "", "admin_security_role_audit_view");
+  assert.ok(activity?.columns.some((c) => c.key === "change_reason"));
+  assert.ok(activity?.columns.some((c) => c.key === "before_summary"));
+  assert.ok(activity?.columns.some((c) => c.key === "after_summary"));
 });
