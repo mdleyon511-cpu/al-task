@@ -6,8 +6,11 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const migration = read("supabase/migrations/20261223085000_phase17_1_database_performance_optimization.sql");
-const rollback = read("supabase/rollback/20261223085000_phase17_1_database_performance_optimization_rollback.sql");
+
+const migration = read("supabase/migrations/20261223090948_phase17_1_database_performance_optimization.sql");
+const rollback = read("supabase/rollback/20261223090948_phase17_1_database_performance_optimization_rollback.sql");
+const compositeMigration = read("supabase/migrations/20261223091046_phase17_1_composite_foreign_key_indexes.sql");
+const compositeRollback = read("supabase/rollback/20261223091046_phase17_1_composite_foreign_key_indexes_rollback.sql");
 const precheck = read("supabase/prechecks/phase17_1_database_performance_optimization_precheck.sql");
 const dbTest = read("supabase/tests/database/44_phase17_1_database_performance.test.sql");
 const docs = read("docs/phase-17.1-database-performance-optimization.md");
@@ -46,30 +49,52 @@ const indexes = [
   ["platform_rule_versions_updated_by_idx", "platform_rule_versions", "updated_by"],
 ];
 
-test("Phase 17.1 migration adds every audited FK-leading index exactly once", () => {
+test("Phase 17.1 adds all 27 audited FK-leading indexes", () => {
   assert.equal((migration.match(/create index if not exists/gi) ?? []).length, indexes.length);
   for (const [name, table, column] of indexes) {
-    const pattern = new RegExp("create index if not exists " + name + "\\s+on public\\." + table + "\\s*\\(" + column + "\\)", "i");
-    assert.match(migration, pattern, name);
-    assert.match(rollback, new RegExp("drop index if exists public\\." + name, "i"), name);
-    assert.match(dbTest, new RegExp(name), name);
+    assert.ok(migration.includes("create index if not exists " + name), name);
+    assert.ok(migration.includes("on public." + table + " (" + column + ")"), name);
+    assert.ok(rollback.includes("drop index if exists public." + name), name);
+    assert.ok(dbTest.includes(name), name);
   }
 });
 
-test("migration is additive and tightly bounded; rollback only removes its own indexes", () => {
-  const sql = migration.replace(/--.*$/gm, "");
-  assert.match(sql, /lock_timeout\s*=\s*'5s'/i);
-  assert.match(sql, /statement_timeout\s*=\s*'60s'/i);
-  assert.doesNotMatch(sql, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b|\balter\s+table\b/i);
-  assert.doesNotMatch(rollback, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i);
-  assert.equal((rollback.match(/drop index if exists public\./gi) ?? []).length, indexes.length);
+test("composite-FK follow-up covers all three full-key findings without a redundant reservation index", () => {
+  const composite = [
+    ["guides_published_version_fk_idx", "on public.guides (published_version_id, id)"],
+    ["platform_rules_published_version_fk_idx", "on public.platform_rules (published_version_id, id)"],
+    ["rule_acknowledgements_version_rule_fk_idx", "on public.rule_acknowledgements (rule_version_id, rule_id)"],
+  ];
+  assert.equal((compositeMigration.match(/create index if not exists/gi) ?? []).length, 3);
+  for (const [name, definition] of composite) {
+    assert.ok(compositeMigration.includes("create index if not exists " + name), name);
+    assert.ok(compositeMigration.includes(definition), name);
+    assert.ok(compositeRollback.includes("drop index if exists public." + name), name);
+    assert.ok(dbTest.includes(name), name);
+  }
+  assert.match(dbTest, /task-submission composite FK is already uniquely narrowed by reservation_id/);
+  assert.doesNotMatch(compositeMigration, /task_submissions/i);
 });
 
-test("read-only precheck measures index state, query aggregates, table statistics and connections", () => {
+test("both migrations are additive and bounded; each rollback removes only its own indexes", () => {
+  for (const sql of [migration, compositeMigration]) {
+    assert.match(sql, /lock_timeout\s*=\s*'5s'/i);
+    assert.match(sql, /statement_timeout\s*=\s*'60s'/i);
+    assert.doesNotMatch(sql, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b|\balter\s+table\b/i);
+  }
+  for (const sql of [rollback, compositeRollback]) {
+    assert.doesNotMatch(sql, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\b/i);
+  }
+  assert.equal((rollback.match(/drop index if exists public\./gi) ?? []).length, indexes.length);
+  assert.equal((compositeRollback.match(/drop index if exists public\./gi) ?? []).length, 3);
+});
+
+test("read-only precheck measures indexes, query aggregates, table stats and connections", () => {
   assert.match(precheck, /pg_stat_statements/i);
   assert.match(precheck, /pg_stat_user_tables/i);
   assert.match(precheck, /pg_stat_activity/i);
   assert.match(precheck, /pg_indexes/i);
+  assert.match(precheck, /guides_published_version_fk_idx/);
   assert.doesNotMatch(precheck, /\b(insert|update|delete|drop|alter|truncate|create)\b\s/i);
 });
 
@@ -81,10 +106,12 @@ test("existing application list endpoints remain bounded and task search retains
   assert.match(docs, /clamps the page size to at most 50/);
 });
 
-test("retention safeguards and known audit limitations are documented; no data purge was added", () => {
+test("retention safeguards and outstanding audit findings are documented; no data purge was added", () => {
   assert.match(docs, /No time-based purge was introduced/);
   assert.match(docs, /must not be removed without an approved retention schedule/);
   assert.match(docs, /105 indexes as unused/);
+  assert.match(docs, /135 unused indexes/);
   assert.match(docs, /multiple permissive SELECT policies on 27 tables/);
+  assert.match(docs, /one remaining unindexed-FK warning/);
   assert.match(docs, /meaningful before\/after latency comparison still requires representative application traffic/);
 });
