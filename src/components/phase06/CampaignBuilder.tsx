@@ -70,16 +70,18 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
         <section aria-labelledby={`${uid}-s`}>
           <h2 id={`${uid}-s`} className="text-base font-bold text-slate-900">2. Choose a service on {card.name}</h2>
           <FieldError id={`${uid}-se`} text={fe.service} />
-          <div role="group" aria-labelledby={`${uid}-s`} aria-describedby={fe.service ? `${uid}-se` : undefined} tabIndex={-1} data-focus-invalid={fe.service ? "true" : undefined} className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div role="group" aria-labelledby={`${uid}-s`} aria-describedby={fe.service ? `${uid}-se` : undefined} tabIndex={-1} data-focus-invalid={fe.service ? "true" : undefined}>
+            <ul className="grid gap-2 sm:grid-cols-2">
             {card.services.map((s) => (
               <li key={s.id}>
-                <button type="button" aria-pressed={s.id === serviceId} aria-invalid={!!fe.service} onClick={() => setServiceId(s.id)}
+                <button type="button" aria-pressed={s.id === serviceId} onClick={() => setServiceId(s.id)}
                   className={`w-full rounded-xl border p-3 text-left text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${s.id === serviceId ? "border-indigo-600 bg-indigo-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
                   <span className="font-semibold text-slate-900">{s.service_name}</span>
                   <span className="mt-0.5 block text-xs text-slate-600">per 1,000: {formatUsd(quoteFor(s, 1000).ok ? (quoteFor(s, 1000) as { value: { breakdown: { total: bigint } } }).value.breakdown.total : 0n)}</span>
                 </button>
               </li>
             ))}
+            </ul>
           </div>
         </section>
       ) : null}
