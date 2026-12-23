@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
 import type { ActionState } from "@/lib/common/core/flow";
 
 export const inputCls = "mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600";
@@ -25,8 +24,8 @@ export function Message({ state }: { state: ActionState<unknown> | { status: str
 
   useEffect(() => {
     if (state.status !== "error") return;
-    const form = messageRef.current?.closest("form");
-    const firstInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
+    const scope = messageRef.current?.closest("form") ?? messageRef.current?.closest("[data-form-scope]");
+    const firstInvalid = scope?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
     if (!firstInvalid) return;
     firstInvalid.focus();
     firstInvalid.scrollIntoView({ block: "center", behavior: "auto" });
