@@ -111,7 +111,7 @@ export function AdminPanelView({ section, panel, data, sp, permissions, extraLin
       <div className="mt-3">
         {data.error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{data.error}</p>
           : data.rows.length === 0 ? <Empty>{panel.emptyText}</Empty> : (
-          <ResponsiveRecords
+          <ResponsiveRecords<Record<string, unknown>>
             caption={panel.title}
             rows={data.rows}
             rowKey={(row, index) => String(cell(row, panel.rowKey) ?? index) + "-" + index}
