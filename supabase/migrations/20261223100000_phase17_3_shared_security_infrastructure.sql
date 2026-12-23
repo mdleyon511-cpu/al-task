@@ -71,7 +71,7 @@ begin
     v_retry := greatest(
       1,
       pg_catalog.ceil(
-        pg_catalog.extract(
+        extract(
           epoch from (
             v_active[1]
             + pg_catalog.make_interval(secs => p_window_ms::double precision / 1000.0)
