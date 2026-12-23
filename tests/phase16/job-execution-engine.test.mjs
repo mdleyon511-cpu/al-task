@@ -107,7 +107,7 @@ test("the HTTP worker endpoint is protected by CRON_SECRET and does not accept c
 });
 
 test("database regression suite covers core execution transitions", () => {
-  assert.match(dbTest, /select plan\(54\)/);
+  assert.match(dbTest, /select plan\(55\)/);
   for (const token of [
     "phase16-test-worker-success",
     "phase16-test-worker-retry1",

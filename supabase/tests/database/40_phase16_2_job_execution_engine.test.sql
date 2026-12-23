@@ -1,5 +1,5 @@
 begin;
-select plan(54);
+select plan(55);
 
 select ok(to_regclass('private.background_job_attempts') is not null,
   'private execution-attempt history exists');
