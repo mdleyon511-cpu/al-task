@@ -70,7 +70,7 @@ test("run records have bounded retries, explicit lease metadata and no raw error
 
 test("rollback refuses to destroy any existing job history", () => {
   assert.match(rollback, /phase16_1_rollback_blocked_job_runs_exist/);
-  assert.match(rollback, /if exists \(select 1 from private\.background_job_runs\)/i);
+  assert.match(rollback, /and exists\s+\(select 1 from private\.background_job_runs\)/i);
   assert.match(rollback, /drop table if exists private\.background_job_runs/i);
 });
 

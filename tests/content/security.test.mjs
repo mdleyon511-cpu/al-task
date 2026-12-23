@@ -35,15 +35,17 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261223041438_phase15_3_email_outbox_and_events.sql"), "Phase 15.3 outbox migration is present");
   assert.equal(files[files.length - 1], "20261223060037_phase16_1_background_job_foundation.sql", "latest migration is the Phase 16.1 job foundation");
   const phase16 = noComments(read("supabase/migrations/20261223060037_phase16_1_background_job_foundation.sql"));
-  assert.match(phase16, /create table private\\.background_job_definitions/i);
-  assert.match(phase16, /create table private\\.background_job_runs/i);
-  assert.match(phase16, /alter table private\\.background_job_definitions enable row level security/i);
-  assert.match(phase16, /alter table private\\.background_job_runs enable row level security/i);
-  assert.match(phase16, /revoke all on table private\\.background_job_runs from public, anon, authenticated, service_role/i);
-  assert.match(phase16, /create or replace function public\\.service_enqueue_background_job/i);
-  assert.match(phase16, /language sql\\s+security invoker/i);
-  assert.match(phase16, /grant execute on function public\\.service_enqueue_background_job\\(text, text, jsonb, timestamptz\\) to service_role/i);
-  assert.doesNotMatch(phase16, /\\bdrop\\s+table\\b|\\btruncate\\b|\\bdelete\\s+from\\s+public\\./i, "Phase 16.1 must not destructively modify existing public data");
+  for (const statement of [
+    "create table private.background_job_definitions",
+    "create table private.background_job_runs",
+    "alter table private.background_job_definitions enable row level security",
+    "alter table private.background_job_runs enable row level security",
+    "revoke all on table private.background_job_runs from public, anon, authenticated, service_role",
+    "create or replace function public.service_enqueue_background_job",
+  ]) assert.ok(phase16.toLowerCase().includes(statement), statement);
+  assert.ok(/language sql\s+security invoker/i.test(phase16), "the public enqueue wrapper is SECURITY INVOKER");
+  assert.ok(/grant execute on function public\.service_enqueue_background_job\(text, text, jsonb, timestamptz\) to service_role/i.test(phase16), "only the service role receives enqueue execute");
+  assert.doesNotMatch(phase16, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\s+public\./i, "Phase 16.1 must not destructively modify existing public data");
   assert.ok(files.includes("20261223041438_phase15_3_email_outbox_and_events.sql"), "Phase 15.3 outbox migration remains present");
   assert.ok(files.includes("20261221162209_phase14_4_reserved_roles_manage_permission.sql"), "Phase 14.4 permission hardening remains present");
   assert.ok(files.includes("20261221130743_phase14_1_website_settings.sql"), "Phase 14.1 website settings migration remains present");
