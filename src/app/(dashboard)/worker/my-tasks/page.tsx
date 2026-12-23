@@ -37,7 +37,7 @@ export default async function MyTasksPage() {
             { key: "reward", label: "Reward", render: (row) => row.status === "paid" ? money(row.reward_amount) : "—" },
             { key: "note", label: "Note", render: (row) => row.status === "rejected" ? String(row.rejection_reason ?? "Rejected") : "—" },
           ]}
-        />)}}
+        />)}
     </div>
   );
 }
