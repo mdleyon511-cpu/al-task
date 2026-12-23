@@ -60,7 +60,7 @@ function CompletionTrend({ analytics }: { analytics: WorkerAnalytics }) {
       {analytics.trend.every((row) => row.approved + row.rejected === 0) ? (
         <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No task reviews were recorded in this date range.</p>
       ) : (
-        <div className="mt-5 overflow-x-auto pb-2">
+        <div role="region" aria-label="Worker analytics chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full overflow-x-auto overscroll-x-contain pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <div className="flex min-w-max items-end gap-2">
             {analytics.trend.map((row) => {
               const total = row.approved + row.rejected;
@@ -85,7 +85,7 @@ function CompletionTrend({ analytics }: { analytics: WorkerAnalytics }) {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto">
+      <div role="region" aria-label="Worker analytics table. Scroll horizontally to view all columns." tabIndex={0} className="mt-4 max-w-full overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
         <table className="min-w-full text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-slate-500">
             <tr>
@@ -129,7 +129,7 @@ function EarningsTrend({ analytics }: { analytics: WorkerAnalytics }) {
       {maxUnits === 0n ? (
         <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No task rewards were credited in this date range.</p>
       ) : (
-        <div className="mt-5 overflow-x-auto pb-2">
+        <div role="region" aria-label="Worker analytics chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full overflow-x-auto overscroll-x-contain pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <div className="flex min-w-max items-end gap-2">
             {analytics.trend.map((row) => {
               const height = Number((row.earnedUnits * 10_000n) / maxUnits) / 100;
