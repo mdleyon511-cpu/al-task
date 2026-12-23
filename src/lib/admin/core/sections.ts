@@ -1,4 +1,4 @@
-// The 23 approved Admin sections. Pure module: what each section shows (real database sources only), which permission opens it,
+// The 25 approved Admin sections. Pure module: what each section shows (real database sources only), which permission opens it,
 // and which actions exist. Nothing here grants access: the server loads the signed-in user's permissions from the database
 // (admin_user_roles -> admin_role_permissions) on EVERY request and compares them with these codes; the database re-checks on every RPC / RLS policy.
 
