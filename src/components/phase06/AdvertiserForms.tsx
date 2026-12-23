@@ -23,6 +23,7 @@ export function CancelCampaignForm({ campaignId }: { campaignId: string }) {
           <input id={`${uid}-c`} type="checkbox" name="confirm" required aria-invalid={!!fieldErrors(state).confirm} aria-describedby={fieldErrors(state).confirm ? `${uid}-ce` : undefined} className="mt-1 h-4 w-4" />
           <label htmlFor={`${uid}-c`} className="text-sm text-slate-800">Cancelling is final. Work in progress is released and the amount you paid is <strong>not refunded</strong>.</label>
         </div>
+        <FieldError id={`${uid}-ce`} text={fieldErrors(state).confirm} />
         <SubmitButton tone="danger" pending="Cancelling…">Cancel campaign</SubmitButton>
       </form>
     </details>
