@@ -104,10 +104,10 @@ test("the worker only claims keys present in the reviewed server-side registry",
   assert.match(handlers, /"notifications\.delivery": notificationDelivery/);
   assert.match(handlers, /"announcements\.publish": announcementPublish/);
   assert.match(handlers, /"email\.outbox": emailOutbox/);
-  assert.match(handlers, /"reservations\\.expire": reservationExpiry/);
-  assert.match(handlers, /"temporary_files\\.cleanup": temporaryFilesCleanup/);
-  assert.match(handlers, /"reports\\.triage": reportTriage/);
-  assert.match(handlers, /"analytics\\.refresh": analyticsRefresh/);
+  assert.match(handlers, /"reservations\.expire": reservationExpiry/);
+  assert.match(handlers, /"temporary_files\.cleanup": temporaryFilesCleanup/);
+  assert.match(handlers, /"reports\.triage": reportTriage/);
+  assert.match(handlers, /"analytics\.refresh": analyticsRefresh/);
   assert.match(handlers, /Object\.freeze\(\{/);
   assert.match(handlers, /signal: AbortSignal/);
 });

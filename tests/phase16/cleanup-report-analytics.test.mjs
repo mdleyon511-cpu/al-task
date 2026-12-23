@@ -33,7 +33,7 @@ test("expired reservations are released in bounded SKIP LOCKED batches", () => {
   assert.match(migration, /r\.expires_at <= statement_timestamp\(\)/);
   assert.match(migration, /limit p_batch\s+for update skip locked/i);
   assert.match(handlers, /service_expire_task_reservations/);
-  assert.match(handlers, /enqueueNextRun\("reservations\.expire", 60_000\)/);
+  assert.match(handlers, /enqueueNextRun\("reservations\.expire", 60_000, context\.runId\)/);
 });
 
 test("report triage is age-only and never automates account or moderation decisions", () => {
@@ -73,7 +73,7 @@ test("analytics refresh updates planner statistics without introducing stale ana
 test("recurring jobs enqueue the next run through the idempotent job RPC", () => {
   assert.match(handlers, /service_enqueue_background_job/);
   assert.match(handlers, /phase16\.4:/);
-  assert.match(handlers, /Math\.floor\(nextAt\.getTime\(\) \/ intervalMs\)/);
+  assert.match(handlers, /parentRunId/);
   assert.match(migration, /phase16\.4-bootstrap:reservations/);
   assert.match(migration, /phase16\.4-bootstrap:temporary-files/);
   assert.match(migration, /phase16\.4-bootstrap:reports/);

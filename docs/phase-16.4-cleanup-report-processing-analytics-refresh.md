@@ -11,7 +11,7 @@ Phase 16.4 extends the Phase 16.2 worker and Phase 16.3 delivery registry with f
 
 ## Recurrence and execution
 
-The migration inserts one bootstrap run per job. After a successful bounded pass, each handler schedules its next run using the existing service-only `service_enqueue_background_job` RPC and a deterministic time-slot idempotency key. The existing `/api/cron/background-jobs` route remains protected by `CRON_SECRET` and processes batches of 10.
+The migration inserts one bootstrap run per job. After a successful bounded pass, each handler schedules its next run using the existing service-only `service_enqueue_background_job` RPC and an idempotency key derived from the parent run ID (so retries create at most one successor). The existing `/api/cron/background-jobs` route remains protected by `CRON_SECRET` and processes batches of 10.
 
 No external Vercel/host schedule is configured by this phase. Jobs remain pending until the protected route is invoked by a trusted scheduler or operator. A recurring queue is not itself a scheduler.
 

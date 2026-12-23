@@ -51,13 +51,13 @@ function payloadUuid(value: unknown): string | null {
 async function enqueueNextRun(
   jobKey: BackgroundJobKey,
   intervalMs: number,
+  parentRunId: string,
 ): Promise<void> {
   const service = createServiceClient();
   const nextAt = new Date(Date.now() + intervalMs);
-  const slot = Math.floor(nextAt.getTime() / intervalMs);
   const { error } = await service.rpc("service_enqueue_background_job", {
     p_job_key: jobKey,
-    p_idempotency_key: "phase16.4:" + jobKey + ":" + String(slot),
+    p_idempotency_key: "phase16.4:" + jobKey + ":" + parentRunId,
     p_payload: {},
     p_available_at: nextAt.toISOString(),
   });
@@ -108,7 +108,7 @@ const reservationExpiry: BackgroundJobHandler = async (context) => {
   const service = createServiceClient();
   const { error } = await service.rpc("service_expire_task_reservations", { p_batch: 100 });
   if (error) jobFailure("reservation_expiry_failed", true);
-  await enqueueNextRun("reservations.expire", 60_000);
+  await enqueueNextRun("reservations.expire", 60_000, context.runId);
 };
 
 const reportTriage: BackgroundJobHandler = async (context) => {
@@ -116,7 +116,7 @@ const reportTriage: BackgroundJobHandler = async (context) => {
   const service = createServiceClient();
   const { error } = await service.rpc("service_triage_open_reports", { p_batch: 50 });
   if (error) jobFailure("report_triage_failed", true);
-  await enqueueNextRun("reports.triage", 5 * 60_000);
+  await enqueueNextRun("reports.triage", 5 * 60_000, context.runId);
 };
 
 const analyticsRefresh: BackgroundJobHandler = async (context) => {
@@ -124,7 +124,7 @@ const analyticsRefresh: BackgroundJobHandler = async (context) => {
   const service = createServiceClient();
   const { error } = await service.rpc("service_refresh_analytics_statistics");
   if (error) jobFailure("analytics_refresh_failed", true);
-  await enqueueNextRun("analytics.refresh", 24 * 60 * 60_000);
+  await enqueueNextRun("analytics.refresh", 24 * 60 * 60_000, context.runId);
 };
 
 const temporaryFilesCleanup: BackgroundJobHandler = async (context) => {
@@ -159,7 +159,7 @@ const temporaryFilesCleanup: BackgroundJobHandler = async (context) => {
   }
 
   const nextDelay = rows.length >= 10 ? 60_000 : (retryScheduled ? 5 * 60_000 : 60 * 60_000);
-  await enqueueNextRun("temporary_files.cleanup", nextDelay);
+  await enqueueNextRun("temporary_files.cleanup", nextDelay, context.runId);
 };
 
 /** Only server-reviewed, bounded handlers may be claimed by the worker. */

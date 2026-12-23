@@ -105,7 +105,7 @@ test("the old email cron remains compatible and the unified worker keeps CRON_SE
   assert.match(workerRoute, /processBackgroundJobBatch\(10\)/);
 });
 
-test("only Phase 16.3 definitions are enabled; other Phase 16.4 jobs remain disabled", () => {
+test("the Phase 16.3 migration enables only its three delivery definitions", () => {
   assert.match(migration, /where job_key in \('notifications\.delivery', 'announcements\.publish', 'email\.outbox'\)/);
   assert.doesNotMatch(migration, /where job_key in \([^)]*reservations\.expire/);
   for (const key of ["reservations.expire", "temporary_files.cleanup", "reports.triage", "analytics.refresh"]) {
