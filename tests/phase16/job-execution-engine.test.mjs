@@ -120,7 +120,7 @@ test("database regression suite covers core execution transitions", () => {
     "phase16-test-worker-retry1",
     "phase16-test-worker-dead",
     "phase16-test-worker-expired1",
-    "worker_lease_expired",
+    "lease_expired",
     "background_jobs.retry",
   ]) assert.ok(dbTest.includes(token), token);
 });
