@@ -46,7 +46,7 @@ The unique pair `(job_key, idempotency_key)` makes duplicate enqueue attempts co
 
 ## Existing systems intentionally preserved
 
-The existing `private.email_outbox` remains authoritative and is the source of truth for each transactional email record. The existing announcement delivery records remain authoritative and are the source of truth for announcement recipients. The job registry will orchestrate bounded handlers in later parts; it must not duplicate email or announcement delivery rows.
+The existing private email outbox remains authoritative. The existing `private.email_outbox` table is the source of truth for each transactional email record. The existing announcement delivery records remain authoritative and are the source of truth for announcement recipients. The job registry will orchestrate bounded handlers in later parts; it must not duplicate email or announcement delivery rows.
 
 Task reservation expiry must retain the established campaign-then-reservation locking order. Cleanup must never target avatars, task proofs, deposit proofs, network evidence, appeal evidence or support attachments. Reports remain human-reviewed: the report job may prepare and notify reviewers, but must not automatically restrict or ban an account. Analytics refresh may only update derived data if a later audit proves it is needed.
 
