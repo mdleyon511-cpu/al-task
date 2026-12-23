@@ -18,7 +18,7 @@ export function AdminShell({ permissions, current, email, children }: { permissi
       {items.map((s) => {
         const href = s.id === "dashboard" ? "/admin" : `/admin/${s.slug}`;
         const active = (s.id === "dashboard" && current === null) || s.slug === current;
-        return <li key={s.id}><Link href={href} aria-current={active ? "page" : undefined} className={`block rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${active ? "bg-indigo-50 font-semibold text-indigo-900" : "text-slate-800 hover:bg-slate-100"}`}><LocalizedAdminLabel slug={s.slug} fallback={s.title} /></Link></li>;
+        return <li key={s.id}><Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${active ? "bg-indigo-50 font-semibold text-indigo-900" : "text-slate-800 hover:bg-slate-100"}`}><LocalizedAdminLabel slug={s.slug} fallback={s.title} /></Link></li>;
       })}
     </ul>
   );
