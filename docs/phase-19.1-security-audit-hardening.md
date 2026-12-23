@@ -147,9 +147,20 @@ The existing workflow now:
 6. runs TypeScript;
 7. builds the production application.
 
-The dependency audit is an enforced CI gate. Its result is pending the workflow run for this branch; this report does not claim a clean npm audit until that run completes.
+The final Phase 19.1 GitHub Actions run **#51392248188** completed successfully:
+- `npm ci` — passed.
+- `npm audit --audit-level=high` — passed after the lockfile security overrides below.
+- Unit/regression suite — **900 total, 826 passed, 0 failed, 74 skipped**.
+- Integration-helper suite — **211 total, 172 passed, 0 failed, 39 skipped**.
+- ESLint — **0 errors, 28 warnings** (existing warning baseline).
+- TypeScript — passed.
+- Production build — passed.
 
-No dependency was added by Phase 19.1.
+The merged `main` push validation **#51392684950** also completed successfully.
+
+The audit initially identified a critical `cross-spawn` advisory and moderate `minimatch` advisories. The committed package overrides and lockfile now resolve `cross-spawn@7.1.2` and the TypeScript ESLint parser's nested `minimatch@11.0.21`. The root `minimatch@3.1.5` copy remains unchanged. A regression test asserts the patched package and lockfile versions.
+
+No new runtime dependency was added by Phase 19.1; only safe transitive dependency overrides were added.
 
 ## 7. Residual risks and owner actions
 
@@ -167,4 +178,4 @@ No dependency was added by Phase 19.1.
 
 ## Phase 19.1 exit boundary
 
-The code and configuration hardening, live read-only database review, storage/access inspection, and automated security regression coverage are included in this part. The phase is implementation-complete only after CI passes. Remaining Advisor warnings and owner-controlled hosted settings stay visible and must not be represented as resolved.
+The code and configuration hardening, live read-only database review, storage/access inspection, and automated security regression coverage are included in this part. The implementation, regression coverage, dependency audit, full CI validation and main-branch post-push validation are complete. Remaining Advisor warnings and owner-controlled hosted settings stay visible and must not be represented as resolved.
