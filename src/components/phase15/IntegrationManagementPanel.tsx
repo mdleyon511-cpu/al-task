@@ -3,13 +3,16 @@
 import { useState } from "react";
 import type { IntegrationHealthResult, IntegrationHealthItem } from "@/lib/integrations/health";
 
-type Props = { smtpConfigured: boolean; storageServiceConfigured: boolean };
+type Props = { smtpConfigured: boolean; storageServiceConfigured: boolean; githubTokenConfigured: boolean; youtubeApiKeyConfigured: boolean };
 type ApiResponse = IntegrationHealthResult | { message?: string };
 const INITIAL: IntegrationHealthItem[] = [
   { id: "supabase-auth", name: "Supabase Auth", status: "not_configured", summary: "Run a live check to verify the current Admin session.", durationMs: null },
   { id: "supabase-database", name: "Supabase Database", status: "not_configured", summary: "Run a session-scoped database check.", durationMs: null },
   { id: "supabase-storage", name: "Supabase Storage", status: "not_configured", summary: "Run a private-bucket access check.", durationMs: null },
   { id: "smtp", name: "Application SMTP", status: "not_configured", summary: "Run a TLS/authentication check without sending a message.", durationMs: null },
+  { id: "bluesky", name: "Bluesky AT Protocol AppView", status: "not_configured", summary: "Run a read-only check against the official public AppView.", durationMs: null },
+  { id: "github-api", name: "GitHub REST API", status: "not_configured", summary: "Run a read-only rate-limit endpoint check.", durationMs: null },
+  { id: "youtube-api", name: "YouTube Data API v3", status: "not_configured", summary: "Requires the server-side YOUTUBE_API_KEY.", durationMs: null },
   { id: "coingecko", name: "CoinGecko TRX/USD API", status: "not_configured", summary: "Run a read-only check against the approved public price endpoint.", durationMs: null },
 ];
 
@@ -23,7 +26,7 @@ function Status({ item }: { item: IntegrationHealthItem }) {
   return <span className={"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold " + styles}>{label}</span>;
 }
 
-export function IntegrationManagementPanel({ smtpConfigured, storageServiceConfigured }: Props) {
+export function IntegrationManagementPanel({ smtpConfigured, storageServiceConfigured, githubTokenConfigured, youtubeApiKeyConfigured }: Props) {
   const [checks, setChecks] = useState<IntegrationHealthItem[]>(INITIAL);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,7 +75,9 @@ export function IntegrationManagementPanel({ smtpConfigured, storageServiceConfi
         <div className="relative mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">SMTP configuration</p><p className="mt-1 text-sm font-semibold">{smtpConfigured ? "Environment ready" : "Setup required"}</p></div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">Private Storage service key</p><p className="mt-1 text-sm font-semibold">{storageServiceConfigured ? "Configured" : "Setup required"}</p></div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">Approved public API</p><p className="mt-1 text-sm font-semibold">CoinGecko · TRX/USD only</p></div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">GitHub REST token</p><p className="mt-1 text-sm font-semibold">{githubTokenConfigured ? "Configured" : "Optional · Anonymous quota"}</p></div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">YouTube Data API key</p><p className="mt-1 text-sm font-semibold">{youtubeApiKeyConfigured ? "Configured" : "Required for automatic checks"}</p></div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="text-xs text-slate-400">Bluesky AppView</p><p className="mt-1 text-sm font-semibold">Official public API · No key</p></div>
         </div>
       </section>
 
@@ -92,16 +97,21 @@ export function IntegrationManagementPanel({ smtpConfigured, storageServiceConfi
         {error ? <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{error}</p> : null}
       </section>
 
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">Network verification policy</p>
+        <h3 className="mt-1 text-base font-semibold text-slate-950">Official APIs only for automatic checks</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-700">Bluesky uses its public AT Protocol AppView, GitHub uses the official REST API, and YouTube uses Data API v3. Telegram has no approved automatic API adapter in this release; it remains in manual review rather than relying on a public-page parser. The worker’s own network password, OTP, cookie or session token is never collected.</p>
+      </section>
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Approved API boundary</p>
           <h3 className="mt-1 text-base font-semibold text-slate-950">Only known, fixed endpoints</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">The existing TRX quote uses CoinGecko’s public HTTPS price endpoint. The adapter fixes the host and path, accepts GET only, rejects redirects, applies a six-second per-attempt timeout and allows at most one retry for temporary failures. No Social Network login or session data is involved.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Existing verified integrations are restricted to fixed HTTPS endpoints: Bluesky AppView, GitHub REST, YouTube Data API v3 and CoinGecko TRX/USD. Public APIs use GET only, reject redirects, apply bounded timeouts and at most one retry for transient network/server errors. Rate-limit responses are not retried immediately. GitHub tokens and the YouTube key stay server-side; worker passwords, OTPs, cookies and session tokens are never requested.</p>
         </article>
         <article className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Credential rotation</p>
           <h3 className="mt-1 text-base font-semibold text-slate-950">Rotate without exposing secrets</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Update credentials in the hosting provider’s encrypted environment settings, deploy, run the health checks, then revoke the previous credential when the provider supports overlap. Never put API keys in Admin forms, database settings, Git commits or support tickets.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Update SMTP_PASSWORD, SUPABASE_SERVICE_ROLE_KEY, GITHUB_TOKEN or YOUTUBE_API_KEY in the hosting provider’s encrypted server-side environment settings, then redeploy and run health checks. Rotate/revoke the previous credential after the new one is verified. Never put API keys in Admin forms, database settings, Git commits or support tickets.</p>
           <p className="mt-3 text-xs leading-5 text-slate-500">The detailed rotation and recovery runbook is in the Phase 15.4 repository documentation.</p>
         </article>
       </section>
