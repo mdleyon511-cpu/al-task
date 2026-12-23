@@ -193,20 +193,20 @@ export function WebsiteSettingsPanel({
             </label>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field name="public_announcement_title" label="Announcement title" error={errors.public_announcement_title}>
-                <input id="website-public_announcement_title" name="public_announcement_title" maxLength={100} defaultValue={initialSettings.announcement.title} className={inputCls} />
+                <input id="website-public_announcement_title" name="public_announcement_title" maxLength={100} defaultValue={initialSettings.announcement.title} aria-invalid={!!errors.public_announcement_title} aria-describedby={errors.public_announcement_title ? "website-public_announcement_title-error" : undefined} className={inputCls} />
               </Field>
               <Field name="public_announcement_link_label" label="Optional link label" error={errors.public_announcement_link_label}>
-                <input id="website-public_announcement_link_label" name="public_announcement_link_label" maxLength={40} defaultValue={initialSettings.announcement.linkLabel} placeholder="Learn more" className={inputCls} />
+                <input id="website-public_announcement_link_label" name="public_announcement_link_label" maxLength={40} defaultValue={initialSettings.announcement.linkLabel} placeholder="Learn more" aria-invalid={!!errors.public_announcement_link_label} aria-describedby={errors.public_announcement_link_label ? "website-public_announcement_link_label-error" : undefined} className={inputCls} />
               </Field>
             </div>
             <div className="mt-4">
               <Field name="public_announcement_message" label="Announcement message" error={errors.public_announcement_message}>
-                <textarea id="website-public_announcement_message" name="public_announcement_message" rows={2} maxLength={280} defaultValue={initialSettings.announcement.message} className={inputCls} />
+                <textarea id="website-public_announcement_message" name="public_announcement_message" rows={2} maxLength={280} defaultValue={initialSettings.announcement.message} aria-invalid={!!errors.public_announcement_message} aria-describedby={errors.public_announcement_message ? "website-public_announcement_message-error" : undefined} className={inputCls} />
               </Field>
             </div>
             <div className="mt-4">
               <Field name="public_announcement_link_url" label="Optional link URL" error={errors.public_announcement_link_url}>
-                <input id="website-public_announcement_link_url" name="public_announcement_link_url" maxLength={500} defaultValue={initialSettings.announcement.linkUrl} placeholder="/account/help or https://…" className={inputCls} />
+                <input id="website-public_announcement_link_url" name="public_announcement_link_url" maxLength={500} defaultValue={initialSettings.announcement.linkUrl} placeholder="/account/help or https://…" aria-invalid={!!errors.public_announcement_link_url} aria-describedby={errors.public_announcement_link_url ? "website-public_announcement_link_url-error" : undefined} className={inputCls} />
               </Field>
             </div>
             {announcementEnabled ? (
