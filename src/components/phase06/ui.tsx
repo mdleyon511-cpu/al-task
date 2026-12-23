@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { ReactNode } from "react";
 import type { ActionState } from "@/lib/common/core/flow";
@@ -18,15 +19,26 @@ export function SubmitButton({ children, pending: pendingLabel = "Working…", t
 }
 
 export function Message({ state }: { state: ActionState<unknown> | { status: string; message?: string } }) {
-  if (state.status === "idle" || !("message" in state) || !state.message) return null;
+  const messageRef = useRef<HTMLParagraphElement>(null);
   const good = state.status === "success" || state.status === "verified";
   const warn = state.status === "retry" || state.status === "manual_review";
+
+  useEffect(() => {
+    if (state.status !== "error") return;
+    const form = messageRef.current?.closest("form");
+    const firstInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
+    if (!firstInvalid) return;
+    firstInvalid.focus();
+    firstInvalid.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [state]);
+
+  if (state.status === "idle" || !("message" in state) || !state.message) return null;
   const cls = good ? "border-emerald-300 bg-emerald-50 text-emerald-900" : warn ? "border-amber-300 bg-amber-50 text-amber-900" : "border-red-300 bg-red-50 text-red-900";
-  return <p role={good ? "status" : "alert"} className={`rounded-lg border p-3 text-sm ${cls}`}>{state.message}</p>;
+  return <p ref={messageRef} role={good ? "status" : "alert"} aria-atomic="true" className={`rounded-lg border p-3 text-sm ${cls}`}>{state.message}</p>;
 }
 
 export function FieldError({ id, text }: { id: string; text?: string }) {
-  return text ? <p id={id} className="mt-1 text-xs text-red-700">{text}</p> : null;
+  return text ? <p id={id} aria-live="polite" aria-atomic="true" className="mt-1 text-sm text-red-700">{text}</p> : null;
 }
 export const fieldErrors = (s: { status: string; fieldErrors?: Record<string, string> }): Record<string, string> => (s.status === "error" && s.fieldErrors ? s.fieldErrors : {});
 
