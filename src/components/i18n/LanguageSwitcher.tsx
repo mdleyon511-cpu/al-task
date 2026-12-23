@@ -4,17 +4,17 @@ import { useActionState, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IDLE } from "@/lib/common/core/flow";
 import type { ActionState } from "@/lib/common/core/flow";
-import { useLocale } from "./LocaleProvider";
+import { useLocale, useSaveLanguageAction } from "./LocaleProvider";
 import { translate } from "@/lib/i18n/core";
-import { updatePreferredLanguageAction } from "@/app/(protected)/account/settings/actions";
 
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const locale = useLocale();
   const inputId = useId();
   const router = useRouter();
+  const saveLanguageAction = useSaveLanguageAction();
   const [selected, setSelected] = useState(locale);
   const [state, action, pending] = useActionState<ActionState<undefined>, FormData>(
-    updatePreferredLanguageAction,
+    saveLanguageAction,
     IDLE,
   );
 
