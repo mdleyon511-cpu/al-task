@@ -25,7 +25,7 @@ export interface ServiceClient {
   insertAttempt(row: { request_id: string; screenshot_path: string; result: "matched" | "not_matched"; failure_reason?: string }): PromiseLike<QueryResult>;
 }
 export interface EvidenceStorage { upload(path: string, bytes: Uint8Array, mime: string): Promise<boolean>; remove(path: string): Promise<void> }
-export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } };
+export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
 export type FlowUser = { id: string; emailConfirmed: boolean } | null;
 
 export type VerifyDeps = {
@@ -59,13 +59,13 @@ export function mapVerifyError(e: { message?: string; code?: string } | null | u
 
 const err = (message: string) => ({ status: "error" as const, message, stamp: Date.now() });
 
-function gate(d: VerifyDeps, key: string, lim: { max: number; windowMs: number }) {
+async function gate(d: VerifyDeps, key: string, lim: { max: number; windowMs: number }): Promise<ReturnType<typeof err> | null> {
   if (!d.user) return err(SIGN_IN);
   if (!d.user.emailConfirmed) return err("Please confirm your e-mail address first.");
-  const r = d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
+  const r = await d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
   if (!r.ok) return err(`Too many attempts. Please wait ${r.retryAfterSec} seconds and try again.`);
   if (d.ip) {
-    const r2 = d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
+    const r2 = await d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
     if (!r2.ok) return err(`Too many attempts. Please wait ${r2.retryAfterSec} seconds and try again.`);
   }
   return null;
@@ -86,7 +86,7 @@ async function loadAccount(d: VerifyDeps, accountId: string): Promise<{ acc: Acc
 
 /** Issues (or renews) the bio code. The plain code is returned to this one response only. */
 export async function startVerificationFlow(d: VerifyDeps, raw: { accountId?: unknown }): Promise<StartState> {
-  const blocked = gate(d, "verify-start", START_LIMIT);
+  const blocked = await gate(d, "verify-start", START_LIMIT);
   if (blocked) return blocked;
   const accountId = typeof raw.accountId === "string" ? raw.accountId : "";
   if (!UUID.test(accountId)) return err("This account was not found.");
@@ -109,7 +109,7 @@ export async function startVerificationFlow(d: VerifyDeps, raw: { accountId?: un
 export type SubmitInput = { accountId: unknown; file: { bytes: Uint8Array } | null };
 
 export async function submitScreenshotFlow(d: VerifyDeps, raw: SubmitInput): Promise<SubmitState> {
-  const blocked = gate(d, "verify-shot", SUBMIT_LIMIT);
+  const blocked = await gate(d, "verify-shot", SUBMIT_LIMIT);
   if (blocked) return blocked;
   const accountId = typeof raw.accountId === "string" ? raw.accountId : "";
   if (!UUID.test(accountId)) return err("This account was not found.");
