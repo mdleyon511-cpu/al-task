@@ -70,7 +70,7 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
         <section aria-labelledby={`${uid}-s`}>
           <h2 id={`${uid}-s`} className="text-base font-bold text-slate-900">2. Choose a service on {card.name}</h2>
           <FieldError id={`${uid}-se`} text={fe.service} />
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div role="group" aria-labelledby={`${uid}-s`} aria-describedby={fe.service ? `${uid}-se` : undefined} tabIndex={-1} data-focus-invalid={fe.service ? "true" : undefined} className="mt-3 grid gap-2 sm:grid-cols-2">
             {card.services.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={s.id === serviceId} aria-invalid={!!fe.service} onClick={() => setServiceId(s.id)}
@@ -80,7 +80,7 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
                 </button>
               </li>
             ))}
-          </ul>
+          </div>
         </section>
       ) : null}
 
