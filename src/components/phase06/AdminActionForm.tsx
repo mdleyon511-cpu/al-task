@@ -15,7 +15,7 @@ export function AdminActionForm({ action: a, rowId, requestId }: { action: Actio
   const fe = fieldErrors(state);
   return (
     <details className="rounded-lg border border-slate-200 bg-white">
-      <summary className={`cursor-pointer select-none rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${a.tone === "danger" ? "text-red-800" : "text-indigo-800"}`}>{a.label}</summary>
+      <summary className={`flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${a.tone === "danger" ? "text-red-800" : "text-indigo-800"}`}>{a.label}</summary>
       <form action={run} className="space-y-2 border-t border-slate-100 p-3">
         <input type="hidden" name="actionId" value={a.id} />
         <input type="hidden" name="rowId" value={rowId} />
