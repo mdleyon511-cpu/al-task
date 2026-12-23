@@ -102,7 +102,7 @@ test("hosted setup guide explicitly separates Auth templates and Auth SMTP from 
   assert.match(guide, /Auth SMTP/i);
   assert.match(guide, /SMTP_HOST/);
   assert.match(guide, /NEXT_PUBLIC_SITE_URL/);
-  assert.match(guide, /redirect allow-list/i);
+  assert.match(guide, /Redirect URLs allow-list/i);
   assert.match(guide, /click tracking/i);
   assert.match(guide, /not.*automatically/i);
 });
