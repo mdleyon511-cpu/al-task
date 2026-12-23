@@ -12,7 +12,8 @@ const precheck = read("supabase/prechecks/phase16_5_system_monitoring_backup_rec
 const dbTest = read("supabase/tests/database/43_phase16_5_monitoring_backup_recovery.test.sql");
 const sections = read("src/lib/admin/core/sections.ts");
 const page = read("src/app/admin/background-jobs/page.tsx");
-const actions = read("src/app/admin/background-jobs/actions.ts");
+const retryRoute = read("src/app/api/admin/background-jobs/retry/route.ts");
+const retryControl = read("src/app/admin/background-jobs/RetryControl.tsx");
 const backup = read("scripts/backup/create-supabase-logical-backup.ps1");
 const gitignore = read(".gitignore");
 const docs = read("docs/phase-16.5-system-monitoring-backup-recovery.md");
@@ -94,7 +95,7 @@ test("backup output is ignored and the runbook states platform export limitation
 });
 test("pgTAP and read-only precheck cover the monitor and recovery boundary", () => {
   assert.match(dbTest, /select plan\(21\)/);
-  assert.match(dbTest, /anon cannot call the public monitor wrapper/);
+  assert.match(dbTest, /anon cannot call public monitor wrapper/);
   assert.match(dbTest, /no other Admin role receives monitor permission/);
   assert.match(precheck, /job_runs_present/);
   assert.match(precheck, /background_jobs\.retry/);

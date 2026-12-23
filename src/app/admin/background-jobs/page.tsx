@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin/server";
 import { AdminShell } from "@/components/phase06/AdminView";
 import { cardCls } from "@/components/phase06/ui";
-import { retryBackgroundJob, retryTemporaryFileCleanup } from "./actions";
+import RetryControl from "./RetryControl";
 
 export const metadata = {
   title: "Background Jobs & Recovery — AL Task Admin",
@@ -83,25 +83,6 @@ function Metric({ label, value, note }: { label: string; value: string; note?: s
     {note ? <p className="mt-1 text-xs text-slate-500">{note}</p> : null}
   </div>;
 }
-function RetryForm({ id, cleanup = false }: { id: string; cleanup?: boolean }) {
-  return (
-    <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <summary className="cursor-pointer text-sm font-semibold text-indigo-800">Retry with an audit reason</summary>
-      <form action={cleanup ? retryTemporaryFileCleanup : retryBackgroundJob} className="mt-3 space-y-2">
-        <input type="hidden" name={cleanup ? "cleanupId" : "runId"} value={id} />
-        <label className="block text-xs font-medium text-slate-700">
-          Why is this safe to retry? (8–500 characters)
-          <textarea name="reason" required minLength={8} maxLength={500} rows={2}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600" />
-        </label>
-        <button type="submit" className="rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-          Queue one retry
-        </button>
-      </form>
-    </details>
-  );
-}
-
 async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { supabase, permissions, email } = await requireAdmin("background-jobs", "/admin/background-jobs");
   const params = await searchParams;
@@ -211,7 +192,7 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
                       <p className="mt-1 text-xs text-slate-500">
                         Attempts {count(failure.attempt_count)} / {count(failure.max_attempts)} · Manual retries {count(failure.manual_retry_count)} / 3
                       </p>
-                      {canRetry && failure.job_enabled && failure.manual_retry_count < 3 ? <RetryForm id={failure.id} /> : null}
+                      {canRetry && failure.job_enabled && failure.manual_retry_count < 3 ? <RetryControl itemId={failure.id} kind="job" /> : null}
                     </li>
                   ))}
                 </ul>
@@ -234,7 +215,7 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
                     <li key={item.id} className="py-3">
                       <p className="text-sm font-medium text-slate-900">Cleanup item · {item.last_error_code ?? "unknown error"}</p>
                       <p className="mt-1 text-xs text-slate-500">Manual retries {count(item.manual_retry_count)} / 3 · {dateLabel(item.completed_at)}</p>
-                      {canRetry && item.cleanup_job_enabled && item.manual_retry_count < 3 ? <RetryForm id={item.id} cleanup /> : null}
+                      {canRetry && item.cleanup_job_enabled && item.manual_retry_count < 3 ? <RetryControl itemId={item.id} kind="cleanup" /> : null}
                     </li>
                   ))}
                 </ul>

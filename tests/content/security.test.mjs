@@ -37,7 +37,8 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261223061729_phase16_2_claim_output_ambiguity_fix.sql"), "Phase 16.2 claim-return correction migration is present");
   assert.ok(files.includes("20261223070424_phase16_3_notification_announcement_email_automation.sql"), "Phase 16.3 notification, announcement and email automation migration is present");
   assert.ok(files.includes("20261223075156_phase16_4_cleanup_report_processing_analytics_refresh.sql"), "Phase 16.4 cleanup, report processing and analytics migration is present");
-  assert.equal(files[files.length - 1], "20261223075156_phase16_4_cleanup_report_processing_analytics_refresh.sql", "latest migration is the Phase 16.4 automation migration");
+  assert.ok(files.includes("20261223082600_phase16_5_system_monitoring_backup_recovery.sql"), "Phase 16.5 monitoring and recovery migration is present");
+  assert.equal(files[files.length - 1], "20261223082600_phase16_5_system_monitoring_backup_recovery.sql", "latest migration is the Phase 16.5 monitoring and recovery migration");
   const phase16_2 = noComments(read("supabase/migrations/20261223061640_phase16_2_job_execution_retry_dead_letter.sql"));
   assert.match(phase16_2, /create table private\.background_job_attempts/i);
   assert.match(phase16_2, /for update of r skip locked/i);
