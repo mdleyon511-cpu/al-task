@@ -26,18 +26,18 @@ export function AdminActionForm({ action: a, rowId, requestId }: { action: Actio
           return (
             <div key={f.name}>
               {f.kind === "bool" ? (
-                <label className="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" name={f.name} value="true" defaultChecked={f.defaultChecked} className="h-4 w-4" />{f.label}</label>
+                <label htmlFor={id} className="flex items-center gap-2 text-sm text-slate-800"><input id={id} type="checkbox" name={f.name} value="true" defaultChecked={f.defaultChecked} aria-invalid={!!fe[f.name]} aria-describedby={fe[f.name] ? `${id}-e` : undefined} className="h-4 w-4" />{f.label}</label>
               ) : (
                 <>
                   <label htmlFor={id} className="text-xs font-medium text-slate-800">{f.label}{f.required ? " *" : ""}</label>
                   {f.kind === "select" ? (
-                    <select id={id} name={f.name} required={f.required} className={inputCls} defaultValue={f.defaultValue ?? ""}>
+                    <select id={id} name={f.name} required={f.required} aria-invalid={!!fe[f.name]} aria-describedby={fe[f.name] ? `${id}-e` : undefined} className={inputCls} defaultValue={f.defaultValue ?? ""}>
                       <option value="" disabled>Choose…</option>
                       {f.choices?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : f.kind === "textarea" || f.kind === "json" ? (
-                    <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} className={inputCls} />
+                    <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} aria-invalid={!!fe[f.name]} aria-describedby={fe[f.name] ? `${id}-e` : undefined} className={inputCls} />
                   ) : (
                     <input id={id} name={f.name} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} className={inputCls} />
                   )}
