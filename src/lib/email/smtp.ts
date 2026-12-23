@@ -1,10 +1,27 @@
 import "server-only";
 import nodemailer from "nodemailer";
-import { parseSmtpEnvironment, type SmtpPublicStatus } from "./core/config";
+import { parseSmtpEnvironment, type SmtpPublicStatus, type SmtpServerConfig } from "./core/config";
 export type { SmtpPublicStatus } from "./core/config";
 
 export function getSmtpPublicStatus(): SmtpPublicStatus {
   return parseSmtpEnvironment(process.env).status;
+}
+
+function createSmtpTransport(config: SmtpServerConfig) {
+  return nodemailer.createTransport({
+    host: config.host, port: config.port,
+    secure: config.port === 465, requireTLS: config.port === 587,
+    auth: { user: config.user, pass: config.password },
+    connectionTimeout: 8_000, greetingTimeout: 5_000, socketTimeout: 10_000, dnsTimeout: 5_000,
+    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true }, logger: false, debug: false,
+  });
+}
+
+export async function verifySmtpConnection(): Promise<void> {
+  const parsed = parseSmtpEnvironment(process.env);
+  if (!parsed.config) throw new Error("SMTP_NOT_CONFIGURED");
+  const transporter = createSmtpTransport(parsed.config);
+  try { await transporter.verify(); } finally { transporter.close(); }
 }
 
 /** Send one infrastructure check to the signed-in, verified Admin chosen by the server route. */
@@ -12,20 +29,7 @@ export async function sendSmtpTestEmail(recipient: string): Promise<void> {
   const parsed = parseSmtpEnvironment(process.env);
   if (!parsed.config) throw new Error("SMTP_NOT_CONFIGURED");
   const config = parsed.config;
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.port === 465,
-    requireTLS: config.port === 587,
-    auth: { user: config.user, pass: config.password },
-    connectionTimeout: 8_000,
-    greetingTimeout: 5_000,
-    socketTimeout: 10_000,
-    dnsTimeout: 5_000,
-    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
-    logger: false,
-    debug: false,
-  });
+  const transporter = createSmtpTransport(config);
   try {
     await transporter.verify();
     await transporter.sendMail({
@@ -68,20 +72,7 @@ function createTransactionalTransport() {
   const parsed = parseSmtpEnvironment(process.env);
   if (!parsed.config) throw new Error("SMTP_NOT_CONFIGURED");
   const config = parsed.config;
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.port === 465,
-    requireTLS: config.port === 587,
-    auth: { user: config.user, pass: config.password },
-    connectionTimeout: 8_000,
-    greetingTimeout: 5_000,
-    socketTimeout: 10_000,
-    dnsTimeout: 5_000,
-    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
-    logger: false,
-    debug: false,
-  });
+  const transporter = createSmtpTransport(config);
   return { transporter, config };
 }
 

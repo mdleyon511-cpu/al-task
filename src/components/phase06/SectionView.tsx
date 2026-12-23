@@ -9,6 +9,8 @@ import type { Section } from "@/lib/admin/core/sections";
 import { parseAdminSessionReview } from "@/lib/admin/core/session-review";
 import { EmailInfrastructurePanel } from "@/components/phase15/EmailInfrastructurePanel";
 import { getSmtpPublicStatus } from "@/lib/email/smtp";
+import { IntegrationManagementPanel } from "@/components/phase15/IntegrationManagementPanel";
+import { serviceConfigured } from "@/lib/supabase/service";
 
 type Db = Parameters<typeof loadPanel>[0];
 
@@ -31,6 +33,15 @@ export async function SectionView({ slug, searchParams }: { slug: string; search
         <h1 className="text-2xl font-bold tracking-tight">{sec.title}</h1>
         <p className="mt-1 text-sm text-slate-700">{sec.summary}</p>
         <WebsiteSettingsPanel initialSettings={initialSettings} canManage={permissions.has("settings.manage")} loadError={!!error} />
+      </AdminShell>
+    );
+  }
+  if (sec.id === "integrations") {
+    return (
+      <AdminShell permissions={permissions} current={sec.slug} email={email}>
+        <h1 className="text-2xl font-bold tracking-tight">{sec.title}</h1>
+        <p className="mt-1 text-sm text-slate-700">{sec.summary}</p>
+        <IntegrationManagementPanel smtpConfigured={getSmtpPublicStatus().configured} storageServiceConfigured={serviceConfigured()} />
       </AdminShell>
     );
   }

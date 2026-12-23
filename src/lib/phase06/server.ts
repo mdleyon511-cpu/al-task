@@ -7,6 +7,7 @@ import type { EvidenceStorage, ServiceClient } from "@/lib/verification/core/pip
 import type { AdminClient } from "@/lib/admin/core/actions";
 import type { QuoteWriter, RateSource } from "@/lib/wallet/core/flows";
 import { toPermissionSet } from "@/lib/admin/core/access";
+import { fetchTrxUsdPrice } from "@/lib/integrations/core/trx-price";
 
 type SB = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
@@ -70,14 +71,12 @@ export function quoteWriter(): QuoteWriter {
 export const rateSource: RateSource = {
   async usdPerUnit(asset) {
     if (asset !== "TRX") return null;
-    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 6000);
-    try {
-      const r = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=usd", { signal: ac.signal, cache: "no-store", redirect: "error" });
-      if (!r.ok) return null;
-      const j = (await r.json()) as { tron?: { usd?: unknown } };
-      const v = j.tron?.usd;
-      return typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1000 ? { rate: v.toFixed(8), source: "coingecko.com simple/price" } : null;
-    } catch { return null; } finally { clearTimeout(t); }
+    return fetchTrxUsdPrice({
+      onFailure: (failure) => console.warn("[altask:integration]", {
+        provider: "coingecko", operation: "trx-usd-price", outcome: "failed",
+        failureCode: failure.failureCode, attempts: failure.attempt,
+      }),
+    });
   },
 };
 
