@@ -111,7 +111,7 @@ test("transactional email resolves recipients from verified Auth records and nev
   assert.match(delivery, /service\.auth\.admin\.getUserById\(item\.user_id\)/);
   assert.match(delivery, /user\.email_confirmed_at/);
   assert.match(delivery, /sendTransactionalEmail\(\{\.\.\.rendered,\s*to:\s*user\.email\s*\}\)/);
-  assert.match(delivery, /Math\.min\(Math\.max\(Math\.trunc\(batch\)\|\|3,1\),3\)/);
+  assert.match(delivery, /Math\.min\(\s*Math\.max\(\s*Math\.trunc\(batch\)\s*\|\|\s*3,\s*1\s*\),\s*3\s*\)/);
   assert.match(delivery, /isSafeRecipientEmail\(user\.email\)/);
   assert.doesNotMatch(delivery, /console\.(log|error|warn)/);
 
