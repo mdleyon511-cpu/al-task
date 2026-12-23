@@ -185,7 +185,9 @@ test("database migration isolates all shared security state behind service-only 
 
 test("pgTAP suite contains the permission and execution-mode assertions", () => {
   const sql = read("supabase/tests/database/45_phase17_3_shared_security_infrastructure.test.sql");
-  assert.match(sql, /select plan\(26\)/);
+  assert.match(sql, /select plan\(28\)/);
   assert.match(sql, /anon cannot execute shared rate-limit RPC/);
   assert.match(sql, /CAPTCHA replay prevention is based on unique atomic insert/);
+  assert.match(sql, /hyphenated route templates are accepted/);
+  assert.match(sql, /query strings are excluded/);
 });
