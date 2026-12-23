@@ -12,9 +12,9 @@ const mk = (perms, over = {}) => { const calls = []; const client = {
   insert: async (table, row) => (calls.push({ t: "insert", table, row }), { error: null }) };
   return { calls, d: { user: { id: U, emailConfirmed: true }, limiter: okLim, ip: null, client, permissions: new Set(perms), ...over } }; };
 
-test("24 sections in the approved order, unique ids and slugs", () => {
-  assert.deepEqual(SECTIONS.map((s) => s.title), ["Admin Dashboard", "User Management", "Account Verification", "Advertiser Management", "Network Management", "Service Management", "Campaign Management", "Task Review", "Task Reports", "Pro Campaigns", "Add Funds", "Withdrawals", "Wallet Management", "Reward & Commission", "Support Tickets", "Announcements", "Guides", "AL Task Rules", "Analytics & Revenue", "Notification Management", "Website Settings", "Admin Security & Activity Logs", "Account Appeals & Trust", "Email Infrastructure"]);
-  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, 24); assert.equal(new Set(SECTIONS.map((s) => s.slug)).size, 24);
+test("25 sections in the approved order, unique ids and slugs", () => {
+  assert.deepEqual(SECTIONS.map((s) => s.title), ["Admin Dashboard", "User Management", "Account Verification", "Advertiser Management", "Network Management", "Service Management", "Campaign Management", "Task Review", "Task Reports", "Pro Campaigns", "Add Funds", "Withdrawals", "Wallet Management", "Reward & Commission", "Support Tickets", "Announcements", "Guides", "AL Task Rules", "Analytics & Revenue", "Notification Management", "Website Settings", "Admin Security & Activity Logs", "Account Appeals & Trust", "Email Infrastructure", "Integration Health"]);
+  assert.equal(new Set(SECTIONS.map((s) => s.id)).size, 25); assert.equal(new Set(SECTIONS.map((s) => s.slug)).size, 25);
   for (const s of SECTIONS) assert.ok(s.viewAny.length > 0 && s.summary.length > 10, s.id);
   assert.ok(sectionBySlug("account-verification"));
 });
