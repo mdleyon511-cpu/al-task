@@ -176,6 +176,8 @@ test("database migration isolates all shared security state behind service-only 
     assert.match(migration, new RegExp("revoke all on table private\\." + table + " from public, anon, authenticated, service_role"));
   }
   assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /extract\(epoch from/);
+  assert.doesNotMatch(migration, /pg_catalog\.extract\(/);
   assert.match(migration, /on conflict \(nonce_hash\) do nothing/);
   assert.match(migration, /grant execute on function public\.service_hit_rate_limit.*to service_role/i);
   assert.match(migration, /grant execute on function public\.service_consume_captcha_nonce.*to service_role/i);
