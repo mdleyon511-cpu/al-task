@@ -93,7 +93,7 @@ test("service worker wrappers are SECURITY INVOKER and service-role-only", () =>
   assert.match(migration, /revoke all on table private\.background_job_attempts from public, anon, authenticated, service_role/i);
 });
 
-test("the worker never claims keys without a server-side handler; Phase 16.3 registers only reviewed adapters", () => {
+test("the worker only claims keys present in the reviewed server-side registry", () => {
   assert.match(worker, /Object\.keys\(handlers\)/);
   assert.match(worker, /if \(jobKeys\.length === 0\) return summary/);
   assert.match(worker, /p_job_keys: jobKeys/);

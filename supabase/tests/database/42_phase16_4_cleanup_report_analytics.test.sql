@@ -1,0 +1,32 @@
+begin;
+select plan(25);
+
+select ok(to_regclass('private.background_job_definitions') is not null, 'private job registry remains present');
+select ok(to_regclass('private.temporary_file_cleanup_queue') is not null, 'temporary cleanup queue exists in the private schema');
+select ok((select relrowsecurity from pg_class where oid='private.temporary_file_cleanup_queue'::regclass), 'temporary cleanup queue has RLS enabled');
+select ok(not has_table_privilege('anon','private.temporary_file_cleanup_queue','SELECT'), 'anon cannot read temporary cleanup queue');
+select ok(not has_table_privilege('authenticated','private.temporary_file_cleanup_queue','SELECT'), 'authenticated cannot read temporary cleanup queue');
+select ok(not has_table_privilege('service_role','private.temporary_file_cleanup_queue','SELECT'), 'worker must use narrow cleanup RPCs');
+select ok(exists(select 1 from storage.buckets where id='temporary-files' and public=false), 'temporary files bucket is private');
+select ok(not exists(select 1 from storage.buckets where id in ('profile-avatars','account-appeals','support-attachments') and public), 'durable evidence and avatar buckets remain private');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='account_reports' and column_name='triage_priority'), 'account reports have queue priority metadata');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='task_issue_reports' and column_name='triaged_at'), 'task issue reports have triage timestamp metadata');
+select ok(to_regprocedure('private.expire_task_reservations(integer)') is not null, 'bounded reservation expiry implementation exists');
+select ok(position('for update skip locked' in lower(pg_get_functiondef('private.expire_task_reservations(integer)'::regprocedure))) > 0, 'reservation expiry uses SKIP LOCKED');
+select ok(position('limit p_batch' in lower(pg_get_functiondef('private.expire_task_reservations(integer)'::regprocedure))) > 0, 'reservation expiry is bounded by batch size');
+select ok(to_regprocedure('public.service_expire_task_reservations(integer)') is not null, 'service reservation expiry wrapper exists');
+select ok(to_regprocedure('private.triage_open_reports(integer)') is not null, 'bounded report triage implementation exists');
+select ok(position('triage_priority' in pg_get_functiondef('private.triage_open_reports(integer)'::regprocedure)) > 0, 'report triage annotates queue priority');
+select ok(position('account_status' in pg_get_functiondef('private.triage_open_reports(integer)'::regprocedure)) = 0, 'report triage does not change account status');
+select ok(to_regprocedure('public.service_triage_open_reports(integer)') is not null, 'service report triage wrapper exists');
+select ok(to_regprocedure('public.service_schedule_temporary_file_cleanup(text,timestamptz)') is not null, 'temporary file registration wrapper exists');
+select ok(to_regprocedure('public.service_claim_temporary_file_cleanup(integer,integer)') is not null, 'temporary file claim wrapper exists');
+select ok(to_regprocedure('public.service_finish_temporary_file_cleanup(uuid,uuid,boolean,text)') is not null, 'temporary file finish wrapper exists');
+select ok(to_regprocedure('public.service_refresh_analytics_statistics()') is not null, 'analytics statistics refresh wrapper exists');
+select ok(position('analyze public.wallet_transactions' in lower(pg_get_functiondef('private.refresh_analytics_planner_statistics()'::regprocedure))) > 0, 'analytics refresh updates query planner statistics on ledger source');
+select ok(has_function_privilege('service_role','public.service_claim_temporary_file_cleanup(integer,integer)','EXECUTE'), 'service role can claim temporary cleanup rows');
+select ok(not has_function_privilege('authenticated','public.service_claim_temporary_file_cleanup(integer,integer)','EXECUTE'), 'authenticated cannot claim temporary cleanup rows');
+select is((select count(*)::integer from private.background_job_definitions where enabled and job_key in ('reservations.expire','temporary_files.cleanup','reports.triage','analytics.refresh')), 4, 'all four Phase 16.4 handler types are enabled');
+
+select * from finish();
+rollback;

@@ -26,6 +26,13 @@ export type BackgroundJobContext = {
 
 export type BackgroundJobHandler = (context: BackgroundJobContext) => Promise<void>;
 
+type TemporaryFileClaim = {
+  cleanup_id: string;
+  bucket_id: "temporary-files";
+  object_path: string;
+  lease_token: string;
+};
+
 function jobFailure(code: string, retryable = true): never {
   const error = new Error("Background job failed") as Error & { code: string; retryable: boolean };
   error.name = "BackgroundJobFailure";
@@ -39,6 +46,22 @@ function payloadUuid(value: unknown): string | null {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
     ? value
     : null;
+}
+
+async function enqueueNextRun(
+  jobKey: BackgroundJobKey,
+  intervalMs: number,
+): Promise<void> {
+  const service = createServiceClient();
+  const nextAt = new Date(Date.now() + intervalMs);
+  const slot = Math.floor(nextAt.getTime() / intervalMs);
+  const { error } = await service.rpc("service_enqueue_background_job", {
+    p_job_key: jobKey,
+    p_idempotency_key: "phase16.4:" + jobKey + ":" + String(slot),
+    p_payload: {},
+    p_available_at: nextAt.toISOString(),
+  });
+  if (error) jobFailure("job_reschedule_failed", true);
 }
 
 const notificationDelivery: BackgroundJobHandler = async (context) => {
@@ -80,9 +103,72 @@ const emailOutbox: BackgroundJobHandler = async (context) => {
   }
 };
 
-/** Only the three reviewed Phase 16.3 delivery handlers are executable. */
+const reservationExpiry: BackgroundJobHandler = async (context) => {
+  if (context.signal.aborted) jobFailure("job_aborted", true);
+  const service = createServiceClient();
+  const { error } = await service.rpc("service_expire_task_reservations", { p_batch: 100 });
+  if (error) jobFailure("reservation_expiry_failed", true);
+  await enqueueNextRun("reservations.expire", 60_000);
+};
+
+const reportTriage: BackgroundJobHandler = async (context) => {
+  if (context.signal.aborted) jobFailure("job_aborted", true);
+  const service = createServiceClient();
+  const { error } = await service.rpc("service_triage_open_reports", { p_batch: 50 });
+  if (error) jobFailure("report_triage_failed", true);
+  await enqueueNextRun("reports.triage", 5 * 60_000);
+};
+
+const analyticsRefresh: BackgroundJobHandler = async (context) => {
+  if (context.signal.aborted) jobFailure("job_aborted", true);
+  const service = createServiceClient();
+  const { error } = await service.rpc("service_refresh_analytics_statistics");
+  if (error) jobFailure("analytics_refresh_failed", true);
+  await enqueueNextRun("analytics.refresh", 24 * 60 * 60_000);
+};
+
+const temporaryFilesCleanup: BackgroundJobHandler = async (context) => {
+  if (context.signal.aborted) jobFailure("job_aborted", true);
+  const service = createServiceClient();
+  const { data, error } = await service.rpc("service_claim_temporary_file_cleanup", {
+    p_batch: 10,
+    p_lease_seconds: 90,
+  });
+  if (error) jobFailure("temporary_cleanup_claim_failed", true);
+
+  const rows = Array.isArray(data) ? data as TemporaryFileClaim[] : [];
+  let retryScheduled = false;
+
+  for (const row of rows) {
+    if (context.signal.aborted) jobFailure("job_aborted", true);
+    const removed = await service.storage.from("temporary-files").remove([row.object_path]);
+    const detail = String(removed.error?.message ?? "");
+    const alreadyMissing = removed.error !== null && /(not found|nosuchkey|404)/i.test(detail);
+    const succeeded = removed.error === null || alreadyMissing;
+
+    const finished = await service.rpc("service_finish_temporary_file_cleanup", {
+      p_cleanup_id: row.cleanup_id,
+      p_lease_token: row.lease_token,
+      p_succeeded: succeeded,
+      p_error_code: succeeded ? null : "storage_remove_failed",
+    });
+    if (finished.error || finished.data === "lease_lost") {
+      jobFailure("temporary_cleanup_finish_failed", true);
+    }
+    if (finished.data === "retry_scheduled") retryScheduled = true;
+  }
+
+  const nextDelay = rows.length >= 10 ? 60_000 : (retryScheduled ? 5 * 60_000 : 60 * 60_000);
+  await enqueueNextRun("temporary_files.cleanup", nextDelay);
+};
+
+/** Only server-reviewed, bounded handlers may be claimed by the worker. */
 export const BACKGROUND_JOB_HANDLERS: Partial<Record<BackgroundJobKey, BackgroundJobHandler>> = Object.freeze({
   "notifications.delivery": notificationDelivery,
   "announcements.publish": announcementPublish,
   "email.outbox": emailOutbox,
+  "reservations.expire": reservationExpiry,
+  "temporary_files.cleanup": temporaryFilesCleanup,
+  "reports.triage": reportTriage,
+  "analytics.refresh": analyticsRefresh,
 });
