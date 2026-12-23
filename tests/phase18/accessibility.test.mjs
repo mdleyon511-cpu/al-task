@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "
 test("shared action feedback announces validation and moves focus to the first invalid field", () => {
   const ui = read("src/components/phase06/ui.tsx");
   assert.match(ui, /aria-live="polite" aria-atomic="true"/);
-  assert.match(ui, /role=\{good \? "status" : "alert"\}/);
+  assert.match(ui, /role=\{good \|\| warn \? "status" : "alert"\}/);
   assert.match(ui, /querySelector<HTMLElement>/);
   assert.match(ui, /firstInvalid\.focus\(\)/);
   assert.match(ui, /scrollIntoView/);

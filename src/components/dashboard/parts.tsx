@@ -181,10 +181,10 @@ export function AccountNotice({ profile }: { profile: Section<ProfileSummary | n
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true">
-      <span className="sr-only" role="status">Loading…</span>
-      <div className="h-8 w-60 animate-pulse rounded bg-slate-200" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-slate-200" />)}</div>
-    </div>
+    <section aria-label="Loading page" aria-busy="true" className="space-y-4">
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">Loading page…</span>
+      <div className="h-8 w-60 motion-safe:animate-pulse rounded bg-slate-200" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-32 motion-safe:animate-pulse rounded-2xl bg-slate-200" />)}</div>
+    </section>
   );
 }
