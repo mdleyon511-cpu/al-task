@@ -4,9 +4,12 @@ import { useActionState } from "react";
 import { IDLE, type ActionState } from "@/lib/common/core/flow";
 import { DEFAULT_PANEL_OPTIONS, LANGUAGE_OPTIONS, TIME_ZONE_OPTIONS, type UserSettings } from "@/lib/settings/core";
 import { saveUserSettingsAction } from "@/app/(protected)/account/settings/actions";
+import { translate } from "@/lib/i18n/core";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { Message, SubmitButton, cardCls, inputCls } from "@/components/phase06/ui";
 
 export function UserSettingsForm({ initial }: { initial: UserSettings }) {
+  const locale = useLocale();
   const [state, action] = useActionState<ActionState<undefined>, FormData>(saveUserSettingsAction, IDLE);
   const errors = (state.status === "error" ? state.fieldErrors : undefined) ?? {};
   const field = (id: string, label: string, name: string, value: string, choices: readonly { value: string; label: string }[], hint: string) => (
@@ -25,19 +28,19 @@ export function UserSettingsForm({ initial }: { initial: UserSettings }) {
     <form action={action} className="space-y-5">
       <div className={`${cardCls} space-y-5`}>
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Language & regional format</h2>
-          <p className="mt-1 text-sm text-slate-600">Choose your preferred language and the time zone used for notification dates.</p>
+          <h2 className="text-base font-semibold text-slate-900">{translate(locale, "languageAndRegionalFormat")}</h2>
+          <p className="mt-1 text-sm text-slate-600">{translate(locale, "languageAndRegionalDescription")}</p>
         </div>
-        {field("settings-language", "Preferred language", "preferredLanguage", initial.preferredLanguage, LANGUAGE_OPTIONS,
-          "Saved to your account. English and বাংলা are the currently supported language preferences.")}
-        {field("settings-time-zone", "Time zone", "timeZone", initial.timeZone, TIME_ZONE_OPTIONS,
-          "Notification timestamps will use this time zone.")}
+        {field("settings-language", translate(locale, "preferredLanguage"), "preferredLanguage", initial.preferredLanguage, LANGUAGE_OPTIONS,
+          translate(locale, "languagePreferenceHint"))}
+        {field("settings-time-zone", translate(locale, "timeZone"), "timeZone", initial.timeZone, TIME_ZONE_OPTIONS,
+          translate(locale, "timeZoneHint"))}
       </div>
 
       <div className={`${cardCls} space-y-4`}>
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Workspace</h2>
-          <p className="mt-1 text-sm text-slate-600">Choose which panel is highlighted as your preferred starting workspace on your account page.</p>
+          <h2 className="text-base font-semibold text-slate-900">{translate(locale, "workspace")}</h2>
+          <p className="mt-1 text-sm text-slate-600">{translate(locale, "workspaceDescription")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {DEFAULT_PANEL_OPTIONS.map((choice) => (
@@ -45,8 +48,8 @@ export function UserSettingsForm({ initial }: { initial: UserSettings }) {
               <input type="radio" name="defaultPanel" value={choice.value} defaultChecked={initial.defaultPanel === choice.value}
                 className="mt-1 h-4 w-4 accent-indigo-600" />
               <span>
-                <span className="block text-sm font-semibold text-slate-900">{choice.label}</span>
-                <span className="mt-1 block text-xs text-slate-600">{choice.value === "worker" ? "Find tasks and manage your work." : "Create campaigns and manage advertising."}</span>
+                <span className="block text-sm font-semibold text-slate-900">{translate(locale, choice.value)}</span>
+                <span className="mt-1 block text-xs text-slate-600">{translate(locale, choice.value === "worker" ? "workerDescription" : "advertiserDescription")}</span>
               </span>
             </label>
           ))}
@@ -56,21 +59,21 @@ export function UserSettingsForm({ initial }: { initial: UserSettings }) {
 
       <div className={`${cardCls} space-y-3`}>
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Accessibility</h2>
-          <p className="mt-1 text-sm text-slate-600">Reduce interface motion across AL Task, including animations and transitions.</p>
+          <h2 className="text-base font-semibold text-slate-900">{translate(locale, "accessibility")}</h2>
+          <p className="mt-1 text-sm text-slate-600">{translate(locale, "reduceMotionDescription")}</p>
         </div>
         <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
           <input type="checkbox" name="reducedMotion" value="on" defaultChecked={initial.reducedMotion}
             className="mt-1 h-4 w-4 rounded accent-indigo-600" />
           <span>
-            <span className="block text-sm font-semibold text-slate-900">Reduce motion</span>
-            <span className="mt-1 block text-xs text-slate-600">Recommended for people who prefer fewer animations. Your choice is saved to your account.</span>
+            <span className="block text-sm font-semibold text-slate-900">{translate(locale, "reduceMotion")}</span>
+            <span className="mt-1 block text-xs text-slate-600">{translate(locale, "reduceMotionHint")}</span>
           </span>
         </label>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="sm:w-56"><SubmitButton pending="Saving settings…">Save settings</SubmitButton></div>
+        <div className="sm:w-56"><SubmitButton pending={translate(locale, "savingSettings")}>{translate(locale, "saveSettings")}</SubmitButton></div>
         <Message state={state} />
       </div>
     </form>
