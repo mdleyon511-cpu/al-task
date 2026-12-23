@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IDLE } from "@/lib/common/core/flow";
 import type { ActionState } from "@/lib/common/core/flow";
@@ -10,6 +10,7 @@ import { updatePreferredLanguageAction } from "@/app/(protected)/account/setting
 
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const locale = useLocale();
+  const inputId = useId();
   const router = useRouter();
   const [selected, setSelected] = useState(locale);
   const [state, action, pending] = useActionState<ActionState<undefined>, FormData>(
@@ -24,9 +25,9 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
 
   return (
     <form action={action} className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <label htmlFor="global-language" className="sr-only">{translate(locale, "language")}</label>
+      <label htmlFor={inputId} className="sr-only">{translate(locale, "language")}</label>
       <select
-        id="global-language"
+        id={inputId}
         name="preferredLanguage"
         value={selected}
         onChange={(event) => setSelected(event.target.value as "en" | "bn")}
