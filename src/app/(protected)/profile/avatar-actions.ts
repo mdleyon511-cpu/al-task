@@ -21,7 +21,7 @@ export async function uploadProfileAvatarAction(_previous: S, formData: FormData
   let uploadedPath: string | null = null;
   try {
     const { supabase, base } = await sessionDeps();
-    const blocked = gate(base, "profile-avatar-upload", { max: 6, windowMs: 60_000 });
+    const blocked = await gate(base, "profile-avatar-upload", { max: 6, windowMs: 60_000 });
     if (blocked) return blocked;
     const user = base.user;
     if (!user) return fail("Your session has expired. Please sign in again.");
@@ -86,7 +86,7 @@ export async function uploadProfileAvatarAction(_previous: S, formData: FormData
 export async function removeProfileAvatarAction(_previous: S, _formData: FormData): Promise<S> {
   try {
     const { supabase, base } = await sessionDeps();
-    const blocked = gate(base, "profile-avatar-remove", { max: 6, windowMs: 60_000 });
+    const blocked = await gate(base, "profile-avatar-remove", { max: 6, windowMs: 60_000 });
     if (blocked) return blocked;
     const user = base.user;
     if (!user) return fail("Your session has expired. Please sign in again.");
