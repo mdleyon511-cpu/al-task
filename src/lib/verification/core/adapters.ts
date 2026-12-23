@@ -72,7 +72,7 @@ async function getText(
         continue;
       }
       if (RETRYABLE_HTTP.has(r.status)) report({ provider, failureCode: "http_retry_exhausted", attempt });
-      else if (r.status >= 500 || r.status === 429) report({ provider, failureCode: "http_rejected", attempt });
+      else if (r.status >= 500 || r.status === 429 || r.status === 403) report({ provider, failureCode: "http_rejected", attempt });
       const body = (await r.text()).slice(0, MAX_BODY);
       return { status: r.status, body };
     } catch {

@@ -98,3 +98,19 @@ test("verification adapter retry exhaustion emits only a fixed provider code and
   assert.equal(calls, 2);
   assert.deepEqual(failures, [{ provider: "bluesky", failureCode: "http_retry_exhausted", attempt: 2 }]);
 });
+
+test("rate-limit and forbidden API responses are not retried and produce fixed safe diagnostics", async () => {
+  for (const status of [403, 429]) {
+    let calls = 0;
+    const failures = [];
+    const ctx = {
+      ...ctxOf(status, "{}"),
+      onFailure: (failure) => failures.push(failure),
+      fetch: async () => { calls += 1; return { status, text: async () => "private provider message" }; },
+    };
+    const result = await githubAdapter({ identifier: "octo-cat", hasCode: has }, ctx);
+    assert.equal(result.outcome, "unavailable");
+    assert.equal(calls, 1);
+    assert.deepEqual(failures, [{ provider: "github", failureCode: "http_rejected", attempt: 1 }]);
+  }
+});
