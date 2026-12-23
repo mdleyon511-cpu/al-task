@@ -38,9 +38,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 /** Request-bound settings stay inside Suspense so static routes can prerender normally. */
 async function RootBody({ children }: { children: ReactNode }) {
-  const settings = await loadPublicWebsiteSettings();
+  const [settings, cookieStore] = await Promise.all([
+    loadPublicWebsiteSettings(),
+    cookies(),
+  ]);
   const displayPreferences = await loadDocumentPreferences(settings.website);
-  const cookieStore = await cookies();
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (

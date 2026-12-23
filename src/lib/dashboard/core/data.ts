@@ -162,6 +162,16 @@ export function loadRecentActivity(db: DbClient, userId: string): Promise<Sectio
   });
 }
 
+// -------------------------------------------------------- dashboard shell
+/** Starts the independent shell reads together without changing their auth/RLS scope. */
+export async function loadDashboardChromeData(
+  readUnreadCount: () => Promise<number>,
+  readProfile: () => Promise<Section<ProfileSummary | null>>,
+): Promise<{ unread: number; profile: Section<ProfileSummary | null> }> {
+  const [unread, profile] = await Promise.all([readUnreadCount(), readProfile()]);
+  return { unread, profile };
+}
+
 // ------------------------------------------------------------ bundles
 export type WorkerDashboardData = {
   profile: Section<ProfileSummary | null>;
