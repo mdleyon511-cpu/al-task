@@ -47,7 +47,7 @@ export function AddFundsForm({ methods }: { methods: MethodDto[] }) {
           </div>
           <div>
             <label htmlFor={`${uid}-a`} className="text-sm font-medium text-slate-800">Amount in USD ($5 – $500)</label>
-            <input id={`${uid}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
+            <input id={`${uid}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={!!fe.amount} aria-describedby={fe.amount ? `${uid}-ae` : undefined} className={inputCls} />
           </div>
         </div>
       </section>
@@ -84,7 +84,7 @@ export function AddFundsForm({ methods }: { methods: MethodDto[] }) {
           <FieldError id={`${uid}-qe`} text={fe.quote} />
           <div>
             <label htmlFor={`${uid}-h`} className="text-sm font-medium text-slate-800">Transaction hash</label>
-            <input id={`${uid}-h`} name="txHash" required autoComplete="off" spellCheck={false} className={`${inputCls} font-mono`} aria-describedby={fe.txHash ? `${uid}-he` : undefined} />
+            <input id={`${uid}-h`} name="txHash" required autoComplete="off" spellCheck={false} aria-invalid={!!fe.txHash} className={`${inputCls} font-mono`} aria-describedby={fe.txHash ? `${uid}-he` : undefined} />
             <FieldError id={`${uid}-he`} text={fe.txHash} />
           </div>
           <p className="text-xs text-slate-600">Your balance is credited only after an Admin verifies the payment on the blockchain.</p>
@@ -118,13 +118,13 @@ export function WithdrawForm({ methods, requestId, availableText }: { methods: M
       </div>
       <div>
         <label htmlFor={`${uid}-a`} className="text-sm font-medium text-slate-800">Amount in USD</label>
-        <input id={`${uid}-a`} name="amount" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} aria-describedby={fe.amount ? `${uid}-ae` : undefined} />
+        <input id={`${uid}-a`} name="amount" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} aria-invalid={!!fe.amount} aria-describedby={fe.amount ? `${uid}-ae` : undefined} />
         <FieldError id={`${uid}-ae`} text={fe.amount} />
         {prev ? (prev.ok ? <p className="mt-1 text-xs text-slate-700" aria-live="polite">Network fee {formatUsd(prev.value.fee)} · you receive <strong>{formatUsd(prev.value.net)}</strong></p> : <p className="mt-1 text-xs text-red-700" aria-live="polite">{prev.error}</p>) : null}
       </div>
       <div>
         <label htmlFor={`${uid}-w`} className="text-sm font-medium text-slate-800">Your wallet address</label>
-        <input id={`${uid}-w`} name="address" required autoComplete="off" spellCheck={false} className={`${inputCls} font-mono`} aria-describedby={fe.address ? `${uid}-we` : undefined} />
+        <input id={`${uid}-w`} name="address" required autoComplete="off" spellCheck={false} className={`${inputCls} font-mono`} aria-invalid={!!fe.address} aria-describedby={fe.address ? `${uid}-we` : undefined} />
         <FieldError id={`${uid}-we`} text={fe.address} />
         <p className="mt-1 text-xs text-slate-600">Double-check it. Payments to a wrong address cannot be reversed.</p>
       </div>
