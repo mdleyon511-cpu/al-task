@@ -14,7 +14,6 @@ test("Phase 16.3 notification, announcement and email handlers remain registered
   assert.match(handlers, /"notifications\.delivery": notificationDelivery/);
   assert.match(handlers, /"announcements\.publish": announcementPublish/);
   assert.match(handlers, /"email\.outbox": emailOutbox/);
-  assert.doesNotMatch(handlers, /"reservations\.expire":|"temporary_files\.cleanup":|"reports\.triage":|"analytics\.refresh":/);
   assert.match(handlers, /Object\.freeze\(\{/);
 });
 

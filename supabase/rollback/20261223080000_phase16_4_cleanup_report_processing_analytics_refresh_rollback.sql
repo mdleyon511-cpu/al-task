@@ -8,7 +8,11 @@ begin
     select 1
       from private.background_job_runs r
      where r.job_key in ('reservations.expire','temporary_files.cleanup','reports.triage','analytics.refresh')
-       and r.idempotency_key not like 'phase16.4-bootstrap:%'
+       and not (
+         r.idempotency_key like 'phase16.4-bootstrap:%'
+         and r.status = 'pending'
+         and r.attempt_count = 0
+       )
   ) then
     raise exception 'phase16_4_rollback_blocked_job_history_exists';
   end if;
@@ -22,11 +26,8 @@ begin
     raise exception 'phase16_4_rollback_blocked_job_attempts_exist';
   end if;
 
-  if exists (
-    select 1 from private.temporary_file_cleanup_queue
-     where status not in ('deleted','failed')
-  ) then
-    raise exception 'phase16_4_rollback_blocked_temporary_queue_active';
+  if exists (select 1 from private.temporary_file_cleanup_queue) then
+    raise exception 'phase16_4_rollback_blocked_temporary_queue_history_exists';
   end if;
 
   if exists (select 1 from storage.objects where bucket_id = 'temporary-files') then

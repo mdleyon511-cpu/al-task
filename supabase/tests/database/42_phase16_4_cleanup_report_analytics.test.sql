@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 select ok(to_regclass('private.background_job_definitions') is not null, 'private job registry remains present');
 select ok(to_regclass('private.temporary_file_cleanup_queue') is not null, 'temporary cleanup queue exists in the private schema');

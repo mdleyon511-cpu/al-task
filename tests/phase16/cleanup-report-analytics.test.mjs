@@ -93,7 +93,7 @@ test("the cleanup queue stores only opaque error codes and is isolated by RLS an
 test("rollback refuses to remove report metadata, queued work or stored temporary objects", () => {
   const rollback = read("supabase/rollback/20261223080000_phase16_4_cleanup_report_processing_analytics_refresh_rollback.sql");
   assert.match(rollback, /phase16_4_rollback_blocked_job_history_exists/);
-  assert.match(rollback, /phase16_4_rollback_blocked_temporary_queue_active/);
+  assert.match(rollback, /phase16_4_rollback_blocked_temporary_queue_history_exists/);
   assert.match(rollback, /phase16_4_rollback_blocked_temporary_objects_exist/);
   assert.match(rollback, /phase16_4_rollback_blocked_report_triage_metadata_exists/);
 });
