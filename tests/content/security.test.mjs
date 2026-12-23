@@ -31,7 +31,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261219100159_phase11_profile_avatars.sql"), "Phase 11.3 avatar migration is present");
   assert.ok(files.includes("20261219121916_phase11_privacy_preferences.sql"), "Phase 11.5 privacy preferences migration remains present");
   assert.ok(files.includes("20261219125038_phase12_worker_stats_foundation.sql"), "Phase 12.1 foundation migration is present");
-  assert.equal(files[files.length - 1], "20261222154443_phase15_1_email_smtp_foundation.sql", "latest migration is the Phase 15.1 Email Infrastructure boundary");
+  assert.ok(files.includes("20261223040600_phase15_3_campaign_status_notification_enum.sql"), "Phase 15.3 enum migration is present");\n  assert.ok(files.includes("20261223040700_phase15_3_email_outbox_and_events.sql"), "Phase 15.3 outbox migration is present");\n  assert.equal(files[files.length - 1], "20261223040700_phase15_3_email_outbox_and_events.sql", "latest migration is the Phase 15.3 email delivery boundary");
   assert.ok(files.includes("20261221162209_phase14_4_reserved_roles_manage_permission.sql"), "Phase 14.4 permission hardening remains present");
   assert.ok(files.includes("20261221130743_phase14_1_website_settings.sql"), "Phase 14.1 website settings migration remains present");
   for (const f of ["20261219095138_phase11_user_settings.sql", "20261219100159_phase11_profile_avatars.sql", "20261219121916_phase11_privacy_preferences.sql", "20261219125038_phase12_worker_stats_foundation.sql"]) {
