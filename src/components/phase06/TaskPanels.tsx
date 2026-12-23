@@ -71,11 +71,11 @@ export function ReportTaskForm({ campaignId }: { campaignId: string }) {
             <option value="" disabled>Choose…</option>
             {REPORT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <FieldError id={`${uid}-ce`} text={fe.category} />
+          <FieldError id={`${uid}-ce`} text={fe.category} />\n          <FieldError id={`${uid}-de`} text={fe.details} />
         </div>
         <div>
           <label htmlFor={`${uid}-d`} className="text-sm font-medium text-slate-800">Details (optional)</label>
-          <textarea id={`${uid}-d`} name="details" rows={2} maxLength={1000} className={inputCls} />
+          <textarea id={`${uid}-d`} name="details" rows={2} maxLength={1000} aria-invalid={!!fe.details} aria-describedby={fe.details ? `${uid}-de` : undefined} className={inputCls} />
         </div>
         <SubmitButton tone="neutral" pending="Sending…">Send report</SubmitButton>
       </form>
