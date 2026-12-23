@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const migration = read("supabase/migrations/20261223082600_phase16_5_system_monitoring_backup_recovery.sql");
-const rollback = read("supabase/rollback/20261223082600_phase16_5_system_monitoring_backup_recovery_rollback.sql");
+const migration = read("supabase/migrations/20261223084921_phase16_5_system_monitoring_backup_recovery.sql");
+const rollback = read("supabase/rollback/20261223084921_phase16_5_system_monitoring_backup_recovery_rollback.sql");
 const precheck = read("supabase/prechecks/phase16_5_system_monitoring_backup_recovery_precheck.sql");
 const dbTest = read("supabase/tests/database/43_phase16_5_monitoring_backup_recovery.test.sql");
 const sections = read("src/lib/admin/core/sections.ts");
