@@ -23,3 +23,12 @@ export function classifyEmailFailure(error: unknown): string {
 export function isSafeEmailFailureCode(code: string | null): boolean {
   return code !== null && ALLOWED_FAILURE_CODES.has(code);
 }
+
+export function isRetryableEmailFailureCode(code: string): boolean {
+  return [
+    "smtp_timeout",
+    "smtp_connection_failed",
+    "provider_error",
+    "recipient_lookup_failed",
+  ].includes(code);
+}

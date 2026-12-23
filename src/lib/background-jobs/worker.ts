@@ -61,6 +61,16 @@ function safeFailure(error: unknown, timedOut: boolean): { code: string; retryab
   if (error instanceof BackgroundJobFailure) {
     return { code: error.code, retryable: error.retryable };
   }
+  if (error && typeof error === "object") {
+    const candidate = error as { code?: unknown; retryable?: unknown };
+    if (
+      typeof candidate.code === "string" &&
+      /^[a-z][a-z0-9_]{2,63}$/.test(candidate.code) &&
+      typeof candidate.retryable === "boolean"
+    ) {
+      return { code: candidate.code, retryable: candidate.retryable };
+    }
+  }
   return { code: "job_handler_failed", retryable: true };
 }
 
