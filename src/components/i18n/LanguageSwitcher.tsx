@@ -52,6 +52,8 @@ function LanguageSwitcherForm({
       <select
         id={inputId}
         name="preferredLanguage"
+        aria-invalid={state.status === "error"}
+        aria-describedby={state.status === "error" ? `${inputId}-error` : undefined}
         value={selected}
         onChange={(event) => setSelected(event.target.value as Locale)}
         className="min-h-11 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
