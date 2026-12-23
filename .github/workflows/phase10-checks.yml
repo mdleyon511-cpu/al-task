@@ -26,6 +26,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Refresh lockfile for Phase 19.1 security overrides
+        if: github.event_name == 'pull_request' && github.head_ref == 'phase-19-1-security-audit-hardening'
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Export refreshed lockfile for review
+        if: github.event_name == 'pull_request' && github.head_ref == 'phase-19-1-security-audit-hardening'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase19-1-refreshed-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Install locked dependencies
         run: npm ci
       - name: Dependency vulnerability audit
