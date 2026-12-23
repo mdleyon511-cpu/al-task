@@ -10,11 +10,10 @@ const failure = read("src/lib/email/core/failure.ts");
 const migration = read("supabase/migrations/20261223070424_phase16_3_notification_announcement_email_automation.sql");
 const rollback = read("supabase/rollback/20261223070424_phase16_3_notification_announcement_email_automation_rollback.sql");
 
-test("Phase 16.3 registers only the three reviewed handlers", () => {
+test("Phase 16.3 notification, announcement and email handlers remain registered", () => {
   assert.match(handlers, /"notifications\.delivery": notificationDelivery/);
   assert.match(handlers, /"announcements\.publish": announcementPublish/);
   assert.match(handlers, /"email\.outbox": emailOutbox/);
-  assert.doesNotMatch(handlers, /"reservations\.expire":|"temporary_files\.cleanup":|"reports\.triage":|"analytics\.refresh":/);
   assert.match(handlers, /Object\.freeze\(\{/);
 });
 
@@ -106,7 +105,7 @@ test("the old email cron remains compatible and the unified worker keeps CRON_SE
   assert.match(workerRoute, /processBackgroundJobBatch\(10\)/);
 });
 
-test("only Phase 16.3 definitions are enabled; other Phase 16.4 jobs remain disabled", () => {
+test("the Phase 16.3 migration enables only its three delivery definitions", () => {
   assert.match(migration, /where job_key in \('notifications\.delivery', 'announcements\.publish', 'email\.outbox'\)/);
   assert.doesNotMatch(migration, /where job_key in \([^)]*reservations\.expire/);
   for (const key of ["reservations.expire", "temporary_files.cleanup", "reports.triage", "analytics.refresh"]) {

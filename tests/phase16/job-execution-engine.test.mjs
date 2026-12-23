@@ -93,7 +93,7 @@ test("service worker wrappers are SECURITY INVOKER and service-role-only", () =>
   assert.match(migration, /revoke all on table private\.background_job_attempts from public, anon, authenticated, service_role/i);
 });
 
-test("the worker never claims keys without a server-side handler; Phase 16.3 registers only reviewed adapters", () => {
+test("the worker only claims keys present in the reviewed server-side registry", () => {
   assert.match(worker, /Object\.keys\(handlers\)/);
   assert.match(worker, /if \(jobKeys\.length === 0\) return summary/);
   assert.match(worker, /p_job_keys: jobKeys/);
@@ -104,7 +104,10 @@ test("the worker never claims keys without a server-side handler; Phase 16.3 reg
   assert.match(handlers, /"notifications\.delivery": notificationDelivery/);
   assert.match(handlers, /"announcements\.publish": announcementPublish/);
   assert.match(handlers, /"email\.outbox": emailOutbox/);
-  assert.doesNotMatch(handlers, /"reservations\.expire":|"temporary_files\.cleanup":|"reports\.triage":|"analytics\.refresh":/);
+  assert.match(handlers, /"reservations\.expire": reservationExpiry/);
+  assert.match(handlers, /"temporary_files\.cleanup": temporaryFilesCleanup/);
+  assert.match(handlers, /"reports\.triage": reportTriage/);
+  assert.match(handlers, /"analytics\.refresh": analyticsRefresh/);
   assert.match(handlers, /Object\.freeze\(\{/);
   assert.match(handlers, /signal: AbortSignal/);
 });
