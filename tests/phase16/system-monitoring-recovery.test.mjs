@@ -49,15 +49,15 @@ test("read and recovery public wrappers are SECURITY INVOKER and deny anonymous 
   }
 });
 test("manual cleanup retry is audited, permission-checked, reason-bearing and bounded", () => {
-  assert.match(migration, /private\.require_admin_permission\('background_jobs\.retry'\)/);
-  assert.match(migration, /v_row\.status <> 'dead_letter'/);
-  assert.match(migration, /v_row\.manual_retry_count >= 3/);
-  assert.match(migration, /char_length\(v_reason\) not between 8 and 500/);
-  assert.match(migration, /private\.log_admin_activity\(/);
-  assert.match(migration, /temporary_file_cleanup_manual_retry/);
-  assert.match(migration, /temporary_file_cleanup_manual_retry_bounds/);
-  assert.match(migration, /q\\.status = 'failed'/);
-  assert.doesNotMatch(migration, /q\\.status = 'dead_letter'/);
+  assert.ok(migration.includes("private.require_admin_permission('background_jobs.retry')"));
+  assert.ok(migration.includes("v_row.status <> 'failed'"));
+  assert.ok(migration.includes("v_row.manual_retry_count >= 3"));
+  assert.ok(migration.includes("char_length(v_reason) not between 8 and 500"));
+  assert.ok(migration.includes("private.log_admin_activity("));
+  assert.ok(migration.includes("temporary_file_cleanup_manual_retry"));
+  assert.ok(migration.includes("temporary_file_cleanup_manual_retry_bounds"));
+  assert.ok(migration.includes("q.status = 'failed'"));
+  assert.ok(!migration.includes("q.status = 'dead_letter'"));
 });
 test("rollback refuses to erase retry history or its audit trail", () => {
   assert.match(rollback, /manual_retry_count > 0/);
@@ -85,7 +85,7 @@ test("retry route validates same-origin, verified Admin session, permissions and
   assert.match(retryRoute, /limiter\.hit/);
   assert.match(retryControl, /x-al-task-action/);
   assert.match(retryControl, /disabled=\{isPending\}/);
-});;
+});
 test("backup export produces separate role, schema and data dumps and a SHA-256 manifest", () => {
   assert.match(backup, /"--role-only"/);
   assert.match(backup, /"--data-only", "--use-copy"/);
@@ -102,7 +102,7 @@ test("backup output is ignored and the runbook states platform export limitation
   assert.match(docs, /has \*\*not\*\* been performed/i);
 });
 test("pgTAP and read-only precheck cover the monitor and recovery boundary", () => {
-  assert.match(dbTest, /select plan\(21\)/);
+  assert.ok(dbTest.includes("select plan(22);"));
   assert.match(dbTest, /anon cannot call public monitor wrapper/);
   assert.match(dbTest, /no other Admin role receives monitor permission/);
   assert.match(precheck, /job_runs_present/);
