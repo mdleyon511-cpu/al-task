@@ -27,7 +27,8 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const first = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? focusables(panel.current)[0];
+    const items = focusables(panel.current);
+    const first = items.find((item) => item.hasAttribute("data-autofocus")) ?? items[0];
     (first ?? panel.current)?.focus();
     return () => {
       document.body.style.overflow = prevOverflow;
