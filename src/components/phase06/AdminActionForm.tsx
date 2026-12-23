@@ -49,7 +49,7 @@ export function AdminActionForm({ action: a, rowId, requestId }: { action: Actio
           );
         })}
         {a.confirm ? (
-          <label className="flex items-start gap-2 text-xs text-slate-800"><input type="checkbox" name="confirm_action" value="confirmed" required className="mt-0.5 h-4 w-4" /><span>{a.confirm} I confirm.</span></label>
+          <label htmlFor={`${uid}-confirm`} className="flex items-start gap-2 text-xs text-slate-800"><input id={`${uid}-confirm`} type="checkbox" name="confirm_action" value="confirmed" required aria-invalid={!!fe.confirm_action} aria-describedby={fe.confirm_action ? `${uid}-confirm-e` : undefined} className="mt-0.5 h-4 w-4" /><span>{a.confirm} I confirm.</span></label><FieldError id={`${uid}-confirm-e`} text={fe.confirm_action} />
         ) : null}
         <SubmitButton tone={a.tone === "danger" ? "danger" : "primary"} pending="Working…">{a.label}</SubmitButton>
       </form>
