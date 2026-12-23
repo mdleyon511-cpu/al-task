@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Empty, cardCls } from "@/components/phase06/ui";
 import { modeCtx, money, dt } from "@/lib/phase06/pages";
 import { formatRate, statusLabel, toWorkerStats } from "@/lib/tasks/core/model";
+import { ResponsiveRecords } from "@/components/responsive/ResponsiveRecords";
 
 export const metadata = { title: "My tasks — AL Task" };
 
@@ -26,17 +27,17 @@ export default async function MyTasksPage() {
       {act.length ? <section className={cardCls}><h2 className="text-sm font-semibold">In progress</h2><ul className="mt-2 space-y-1 text-sm">{act.map((a) => <li key={String(a.id)}><Link className="text-indigo-700 underline" href={`/worker/tasks/${String(a.campaign_id)}`}>Continue task</Link> — reserved until {dt(a.expires_at)}</li>)}</ul></section> : null}
       {subs.error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Your submissions could not be loaded.</p>
         : rows.length === 0 ? <Empty>You have not submitted any task yet.</Empty> : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-          <table className="min-w-full text-left text-sm"><caption className="sr-only">Your submitted tasks</caption>
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th scope="col" className="px-3 py-2">Submitted</th><th scope="col" className="px-3 py-2">Status</th><th scope="col" className="px-3 py-2">Reward</th><th scope="col" className="px-3 py-2">Note</th></tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={String(r.id)} className="border-t border-slate-100">
-                <td className="px-3 py-2">{dt(r.submitted_at)}</td>
-                <td className="px-3 py-2 font-medium">{statusLabel(r.status === "paid" ? "approved" : String(r.status))}</td>
-                <td className="px-3 py-2">{r.status === "paid" ? money(r.reward_amount) : "—"}</td>
-                <td className="px-3 py-2 text-slate-700">{r.status === "rejected" ? String(r.rejection_reason ?? "Rejected") : ""}</td>
-              </tr>))}</tbody></table>
-        </div>)}
+        <ResponsiveRecords
+          caption="Your submitted tasks"
+          rows={rows}
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "submitted", label: "Submitted", render: (row) => dt(row.submitted_at) },
+            { key: "status", label: "Status", render: (row) => <span className="font-medium">{statusLabel(row.status === "paid" ? "approved" : String(row.status))}</span> },
+            { key: "reward", label: "Reward", render: (row) => row.status === "paid" ? money(row.reward_amount) : "—" },
+            { key: "note", label: "Note", render: (row) => row.status === "rejected" ? String(row.rejection_reason ?? "Rejected") : "—" },
+          ]}
+        />)}
     </div>
   );
 }

@@ -44,8 +44,8 @@ export function DashboardShell({ mode, held, email, unread = 0, accountStatus = 
         <MobileNav brand={<Brand href={home} />}>
           <PanelContent mode={mode} held={held} email={email} />
         </MobileNav>
-        <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mb-4 flex justify-end"><NotificationBell unread={unread} /></div>
+        <main id="main" className="mx-auto w-full min-w-0 max-w-5xl px-3 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <div className="mb-4 flex min-w-0 justify-end"><NotificationBell unread={unread} /></div>
           {accountStatus !== "active" ? (
             <section role="status" aria-label="Account status" className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
