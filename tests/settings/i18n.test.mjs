@@ -27,6 +27,7 @@ test("unsupported stored language values safely fall back to the website default
 
 test("shared language controls and dashboard navigation are translated", () => {
   assert.equal(translate("bn", "language"), "ভাষা");
+  assert.equal(translate("bn", "menu"), "মেনু");
   assert.equal(translate("bn", "saveLanguage"), "সংরক্ষণ");
   assert.equal(navigationLabel("bn", "worker", "find-tasks", "Find Tasks"), "কাজ খুঁজুন");
   assert.equal(navigationLabel("bn", "advertiser", "campaigns", "Campaigns"), "ক্যাম্পেইন");
@@ -85,4 +86,8 @@ test("public, Worker, Advertiser and Admin shells expose the shared language con
   assert.match(dashboard, /LanguageSwitcher/);
   assert.match(admin, /LanguageSwitcher/);
   assert.match(sidebar, /navigationLabel/);
+  const switcher = read("src/components/i18n/LanguageSwitcher.tsx");
+  assert.match(switcher, /useId/);
+  assert.match(switcher, /htmlFor=\{inputId\}/);
+  assert.match(mobile, /translate\(locale, "menu"\)/);
 });
