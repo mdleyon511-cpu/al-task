@@ -1,8 +1,8 @@
 // Network-specific verification adapters. Pure module: `fetch` is injected, parsers are pure functions.
-// Only OFFICIAL APIs or PUBLIC pages that need no login are used. No credentials, cookies or tokens of the WORKER are ever
-// requested or sent. The only secrets involved are optional SERVER-side API keys (GITHUB_TOKEN, YOUTUBE_API_KEY) that the
-// owner may configure; without them the adapter either works anonymously (GitHub, Bluesky, Telegram) or reports "unavailable"
-// (YouTube) and the account goes to manual review.
+// Only officially documented public APIs are registered for automatic checks. No credentials, cookies or tokens of the WORKER
+// are ever requested or sent. The only platform secrets are server-side: optional GITHUB_TOKEN and required YOUTUBE_API_KEY.
+// GitHub and Bluesky can use their public endpoints; YouTube without its key and Telegram without an authorised API use manual review.
+// The legacy Telegram public-page parser is deliberately not present in ADAPTERS.
 //
 // Each adapter answers the same question: "does the PUBLIC profile of <identifier> currently contain <code> in its bio, and does it
 // have a profile photo, public visibility and public activity?" -- these are the trusted facts the database requires

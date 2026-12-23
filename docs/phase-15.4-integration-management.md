@@ -27,7 +27,7 @@ The existing network verification adapters for Bluesky, GitHub and YouTube now s
 
 The TRX/USD adapter is bound to https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=usd. It uses GET only, rejects redirects, does not cache responses and does not accept caller-provided destinations or authorization headers.
 
-Each TRX/USD price attempt has a 3.5-second timeout. Each official profile verification API request has a four-second timeout. The initial request may be followed by one retry (two attempts maximum), and only for network/timeout failures or temporary HTTP statuses (408, 425, 429, 500, 502, 503, 504). Invalid responses and other 4xx responses are not retried. Non-positive, non-finite and implausible values are rejected before a quote is created.
+Each TRX/USD price attempt has a 3.5-second timeout. Each official profile verification API request has a four-second timeout. The initial request may be followed by one retry (two attempts maximum), and only for network/timeout failures or temporary HTTP statuses (408, 425, 500, 502, 503, 504). Invalid responses and other 4xx responses are not retried. Non-positive, non-finite and implausible values are rejected before a quote is created.
 
 Failures produce structured server logs containing only a fixed provider ID, operation ID, bounded failure code and attempt count. Raw provider messages, URLs with query strings, request headers, response bodies, recipients and secrets are not logged or returned to the browser.
 

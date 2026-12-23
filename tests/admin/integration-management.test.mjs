@@ -24,9 +24,9 @@ test("integration page is server-gated and does not render credentials into the 
   assert.match(page, /requireAdmin\(slug/);
   assert.match(page, /sec\.id === "integrations"/);
   assert.match(panel, /\/api\/admin\/integrations\/health/);
-  assert.doesNotMatch(panel, /SUPABASE_SERVICE_ROLE_KEY|SMTP_PASSWORD|SMTP_USER/);
+  assert.doesNotMatch(panel, /SUPABASE_SERVICE_ROLE_KEY|SMTP_PASSWORD|SMTP_USER|GITHUB_TOKEN|YOUTUBE_API_KEY/);
   assert.match(panel, /Only known, fixed endpoints/);
-  assert.match(panel, /No Social Network login or session data/);
+  assert.match(panel, /network password, OTP, cookie or session token is never collected/i);
 });
 
 test("health endpoint requires same origin, verified user and database-loaded permission before checks", () => {
@@ -53,6 +53,9 @@ test("live health checks cover Auth, session-scoped database, private Storage, S
   assert.match(health, /googleapis\\.com\\/youtube\\/v3\\/channels/);
   assert.match(health, /public\\.api\\.bsky\\.app\\/xrpc\\/app\\.bsky\\.actor\\.getProfile/);
   assert.match(health, /getIntegrationConfiguration/);
+  assert.match(health, /YouTube Data API v3/);
+  assert.match(health, /GitHub REST API/);
+  assert.match(health, /Bluesky AT Protocol AppView/);
   assert.match(health, /Promise\.all\(checks\)/);
   assert.doesNotMatch(health, /console\.(log|error)\([^)]*error\.message/);
 });
