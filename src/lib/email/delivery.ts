@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { isSafeRecipientEmail } from "@/lib/email/core/address";
 import { siteUrl } from "@/lib/auth/site";
 import { getSmtpPublicStatus, sendTransactionalEmail } from "@/lib/email/smtp";
 import { renderNotificationEmail } from "@/lib/email/core/notification-template";
@@ -39,7 +40,7 @@ export async function processEmailOutbox(batch=3):Promise<EmailDeliverySummary>{
       const user=response.user;
       if(!user||!user.email||!user.email_confirmed_at){
         status="skipped";
-      }else if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(user.email)||user.email.length>254){
+      }else if(!isSafeRecipientEmail(user.email)||user.email.length>254){
         status="skipped";
         errorCode="recipient_invalid";
       }else{
