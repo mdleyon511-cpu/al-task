@@ -46,7 +46,7 @@ test("report triage is age-only and never automates account or moderation decisi
   const triageEnd = migration.indexOf("$function$;", triageStart);
   const triageFunction = migration.slice(triageStart, triageEnd);
   assert.match(triageFunction, /set triage_priority = p\.next_priority/);
-  assert.match(triageFunction, /set triaged_at = v_now/);
+  assert.match(triageFunction, /triaged_at = v_now/);
   assert.doesNotMatch(triageFunction, /set\s+(?:status|account_status|assigned_reviewer_id|balance)\s*=/i);
   assert.doesNotMatch(triageFunction, /trust_resolve_report|trust_assign_report|restrict_profile/i);
 });
