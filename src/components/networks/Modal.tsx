@@ -28,7 +28,7 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const first = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? focusables(panel.current)[0];
-    first?.focus();
+    (first ?? panel.current)?.focus();
     return () => {
       document.body.style.overflow = prevOverflow;
       const o = opener.current;
@@ -41,6 +41,11 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
     if (e.key === "Escape") { e.stopPropagation(); close.current(); return; }
     if (e.key !== "Tab" || !panel.current) return;
     const items = focusables(panel.current);
+    if (items.length === 0) {
+      e.preventDefault();
+      panel.current?.focus();
+      return;
+    }
     const target = cycleFocus(items.indexOf(document.activeElement as HTMLElement), items.length, e.shiftKey);
     if (target !== null) { e.preventDefault(); items[target]?.focus(); }
   }
