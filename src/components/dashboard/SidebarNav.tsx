@@ -8,7 +8,7 @@ import { navigationLabel, translate } from "@/lib/i18n/core";
 import { useLocale } from "@/components/i18n/LocaleProvider";
 import { Icon } from "./Icons";
 
-const base = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600";
+const base = "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600";
 
 export function SidebarNav({ mode }: { mode: Mode }) {
   const pathname = usePathname();
