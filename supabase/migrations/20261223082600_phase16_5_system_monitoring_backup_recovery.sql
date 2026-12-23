@@ -122,7 +122,7 @@ begin
     'processing', count(*) filter (where q.status = 'processing')::integer,
     'active_leases', count(*) filter (where q.status = 'processing' and q.lease_expires_at > v_now)::integer,
     'expired_leases', count(*) filter (where q.status = 'processing' and q.lease_expires_at <= v_now)::integer,
-    'dead_letter', count(*) filter (where q.status = 'dead_letter')::integer,
+    'failed', count(*) filter (where q.status = 'failed')::integer,
     'oldest_due_at', min(q.available_at) filter (where q.status = 'pending' and q.available_at <= v_now)
   )
   into v_cleanup
@@ -140,7 +140,7 @@ begin
            ) as cleanup_doc
     from private.temporary_file_cleanup_queue q
     left join private.background_job_definitions d on d.job_key = 'temporary_files.cleanup'
-    where q.status = 'dead_letter'
+    where q.status = 'failed'
     order by q.completed_at desc nulls last
     limit 20
   ) c;
@@ -148,7 +148,7 @@ begin
   return jsonb_build_object(
     'generated_at', v_now, 'jobs', v_jobs, 'queue', v_queue,
     'attempts_24h', v_attempts, 'recent_failures', v_recent_failures,
-    'cleanup', v_cleanup, 'cleanup_dead_letters', v_cleanup_dead_letters
+    'cleanup', v_cleanup, 'cleanup_failures', v_cleanup_dead_letters
   );
 end;
 $function$;
@@ -191,7 +191,7 @@ begin
   if not found then
     raise exception 'temporary_cleanup_not_found' using errcode = 'no_data_found';
   end if;
-  if v_row.status <> 'dead_letter' then
+  if v_row.status <> 'failed' then
     raise exception 'temporary_cleanup_not_retryable' using errcode = 'restrict_violation';
   end if;
   if v_row.manual_retry_count >= 3 then

@@ -32,7 +32,7 @@ type FailureRow = {
 };
 type CleanupHealth = {
   pending: number; pending_due: number; processing: number;
-  active_leases: number; expired_leases: number; dead_letter: number;
+  active_leases: number; expired_leases: number; failed: number;
   oldest_due_at: string | null;
 };
 type CleanupFailure = {
@@ -43,7 +43,7 @@ type CleanupFailure = {
 type HealthSnapshot = {
   generated_at: string; jobs: JobHealth[]; queue: QueueHealth;
   attempts_24h: AttemptHealth; recent_failures: FailureRow[];
-  cleanup: CleanupHealth; cleanup_dead_letters: CleanupFailure[];
+  cleanup: CleanupHealth; cleanup_failures: CleanupFailure[];
 };
 type SearchParams = { retry?: string };
 
@@ -56,7 +56,7 @@ function readSnapshot(value: unknown): HealthSnapshot | null {
   const record = objectOrNull(value);
   if (!record || !Array.isArray(record.jobs) || !objectOrNull(record.queue)
       || !objectOrNull(record.attempts_24h) || !Array.isArray(record.recent_failures)
-      || !objectOrNull(record.cleanup) || !Array.isArray(record.cleanup_dead_letters)) return null;
+      || !objectOrNull(record.cleanup) || !Array.isArray(record.cleanup_failures)) return null;
   return record as unknown as HealthSnapshot;
 }
 function dateLabel(value: string | null | undefined): string {
@@ -206,12 +206,12 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
                 <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Pending</p><p className="mt-1 text-2xl font-semibold">{count(snapshot.cleanup.pending)}</p></div>
                 <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Processing</p><p className="mt-1 text-2xl font-semibold">{count(snapshot.cleanup.processing)}</p></div>
                 <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Expired leases</p><p className="mt-1 text-2xl font-semibold">{count(snapshot.cleanup.expired_leases)}</p></div>
-                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Dead letters</p><p className="mt-1 text-2xl font-semibold">{count(snapshot.cleanup.dead_letter)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Failed items</p><p className="mt-1 text-2xl font-semibold">{count(snapshot.cleanup.failed)}</p></div>
               </div>
               <p className="mt-3 text-xs text-slate-500">Oldest due item: {dateLabel(snapshot.cleanup.oldest_due_at)}</p>
-              {snapshot.cleanup_dead_letters.length ? (
+              {snapshot.cleanup_failures.length ? (
                 <ul className="mt-3 divide-y divide-slate-100">
-                  {snapshot.cleanup_dead_letters.map((item) => (
+                  {snapshot.cleanup_failures.map((item) => (
                     <li key={item.id} className="py-3">
                       <p className="text-sm font-medium text-slate-900">Cleanup item · {item.last_error_code ?? "unknown error"}</p>
                       <p className="mt-1 text-xs text-slate-500">Manual retries {count(item.manual_retry_count)} / 3 · {dateLabel(item.completed_at)}</p>
@@ -219,7 +219,7 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-3 text-sm text-slate-500">No cleanup dead letters found.</p>}
+              ) : <p className="mt-3 text-sm text-slate-500">No failed cleanup items found.</p>}
             </section>
           </div>
 

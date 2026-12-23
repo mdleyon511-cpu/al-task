@@ -1,11 +1,12 @@
 begin;
-select plan(21);
+select plan(22);
 select ok(exists(select 1 from public.admin_permissions where code='background_jobs.view'),'monitor permission is present');
 select ok(exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where r.code='super_admin' and p.code='background_jobs.view'),'existing Super Admin receives monitor permission');
 select ok(not exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where r.code<>'super_admin' and p.code='background_jobs.view'),'no other Admin role receives monitor permission');
 select ok(exists(select 1 from information_schema.columns where table_schema='private' and table_name='temporary_file_cleanup_queue' and column_name='manual_retry_count' and data_type='smallint' and is_nullable='NO'),'temporary cleanup manual retry counter exists and is non-null');
 select ok(exists(select 1 from pg_constraint where conrelid='private.temporary_file_cleanup_queue'::regclass and conname='temporary_file_cleanup_manual_retry_bounds'),'cleanup manual retry count is bounded');
 select ok((select c.relrowsecurity from pg_class c where c.oid='private.temporary_file_cleanup_queue'::regclass),'cleanup queue remains protected by RLS');
+select ok(exists(select 1 from pg_constraint where conrelid='private.temporary_file_cleanup_queue'::regclass and conname='temporary_file_cleanup_status' and pg_get_constraintdef(oid) like '%failed%'),'cleanup terminal failure is represented by the live failed status');
 select ok(to_regprocedure('private.admin_background_jobs_health()') is not null,'private monitoring implementation exists');
 select ok(to_regprocedure('private.admin_retry_temporary_file_cleanup(uuid,text)') is not null,'private cleanup recovery implementation exists');
 select ok(to_regprocedure('public.admin_background_jobs_health()') is not null,'public monitoring wrapper exists');

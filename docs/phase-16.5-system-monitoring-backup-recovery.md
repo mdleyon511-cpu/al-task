@@ -8,7 +8,7 @@
 - The monitoring RPC returns per-job pending/running/failed/dead-letter counts, queue lag, active/expired leases, 24-hour attempt outcomes and recent safe error codes.
 - The response excludes job payload JSON, lease tokens, worker IDs, file object paths and user data.
 - Existing background-job retries remain guarded by the existing `background_jobs.retry` permission, require an 8–500 character reason and are limited to three manual retries.
-- Temporary-file cleanup dead letters can also be retried through a separate permission-checked and audited RPC, with the same three-retry ceiling.
+- Failed temporary-file cleanup items can also be retried through a separate permission-checked and audited RPC, with the same three-retry ceiling.
 - The worker endpoint remains protected by `CRON_SECRET`. The dashboard does not run jobs and does not expose the secret.
 
 ## Live scheduling caveat
@@ -62,7 +62,7 @@ Never test restore against the live production project. A database restore is no
 1. Open `/admin/background-jobs` with the authorised Super Admin account.
 2. Check the failing job key, status, opaque error code, attempt count, enabled state and queue age.
 3. Confirm the underlying cause is fixed before retrying.
-4. Use **Retry with an audit reason** only for a failed/dead-letter item that is still enabled. The database re-checks permission, current state and retry ceiling, then records the reason in the Admin activity log.
+4. Use **Retry with an audit reason** only for a failed item that is still enabled. The database re-checks permission, current state and retry ceiling, then records the reason in the Admin activity log.
 5. For expired worker leases, allow the existing bounded lease-recovery path to run on the next worker invocation. Do not manually edit lease tokens or job rows.
 6. Re-open the monitoring view after the trusted worker has processed the queue and confirm the outcome.
 

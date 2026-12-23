@@ -56,6 +56,8 @@ test("manual cleanup retry is audited, permission-checked, reason-bearing and bo
   assert.match(migration, /private\.log_admin_activity\(/);
   assert.match(migration, /temporary_file_cleanup_manual_retry/);
   assert.match(migration, /temporary_file_cleanup_manual_retry_bounds/);
+  assert.match(migration, /q\\.status = 'failed'/);
+  assert.doesNotMatch(migration, /q\\.status = 'dead_letter'/);
 });
 test("rollback refuses to erase retry history or its audit trail", () => {
   assert.match(rollback, /manual_retry_count > 0/);
