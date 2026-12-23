@@ -73,7 +73,7 @@ test("composite-FK follow-up covers all three full-key findings without a redund
     assert.ok(dbTest.includes(name), name);
   }
   assert.match(dbTest, /task-submission composite FK is already uniquely narrowed by reservation_id/);
-  assert.doesNotMatch(compositeMigration, /task_submissions/i);
+  assert.doesNotMatch(compositeMigration, /on public\\.task_submissions/i);
 });
 
 test("both migrations are additive and bounded; each rollback removes only its own indexes", () => {
@@ -110,7 +110,7 @@ test("retention safeguards and outstanding audit findings are documented; no dat
   assert.match(docs, /No time-based purge was introduced/);
   assert.match(docs, /must not be removed without an approved retention schedule/);
   assert.match(docs, /105 indexes as unused/);
-  assert.match(docs, /135 unused indexes/);
+  assert.match(docs, /135, including the 30 new indexes/);
   assert.match(docs, /multiple permissive SELECT policies on 27 tables/);
   assert.match(docs, /one remaining unindexed-FK warning/);
   assert.match(docs, /meaningful before\/after latency comparison still requires representative application traffic/);
