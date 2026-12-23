@@ -80,7 +80,7 @@ create index account_reports_open_triage_idx
   where status in ('open', 'in_review');
 create index task_issue_reports_open_triage_idx
   on public.task_issue_reports (created_at, id)
-  where review_status::text = 'open';
+  where review_status = 'open';
 
 comment on column public.account_reports.triage_priority is
   'Age-only queue hint (new/aging/overdue); never a moderation decision or account restriction.';
