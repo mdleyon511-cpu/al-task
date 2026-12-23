@@ -25,7 +25,7 @@ const EN = {
   languageSaveFailed: "Could not save the language preference.",
   signOut: "Sign out",
   notifications: "Notifications",
-  notificationsUnread: "Notifications — {count} unread",
+  notificationsUnread: "Notifications, {count} unread",
   skipToContent: "Skip to content",
   openMenu: "Open menu",
   closeMenu: "Close menu",
