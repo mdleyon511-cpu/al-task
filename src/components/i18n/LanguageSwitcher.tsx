@@ -5,20 +5,43 @@ import { useRouter } from "next/navigation";
 import { IDLE } from "@/lib/common/core/flow";
 import type { ActionState } from "@/lib/common/core/flow";
 import { useLocale, useSaveLanguageAction } from "./LocaleProvider";
+import type { Locale } from "@/lib/i18n/core";
 import { translate } from "@/lib/i18n/core";
+import type { SaveLanguageAction } from "./LocaleProvider";
 
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const locale = useLocale();
+  const saveLanguageAction = useSaveLanguageAction();
+
+  // Remount the small form when the server-confirmed locale changes. This resets
+  // the selected option without an effect-driven state update or hydration flash.
+  return (
+    <LanguageSwitcherForm
+      key={locale}
+      locale={locale}
+      saveLanguageAction={saveLanguageAction}
+      className={className}
+    />
+  );
+}
+
+function LanguageSwitcherForm({
+  locale,
+  saveLanguageAction,
+  className,
+}: {
+  locale: Locale;
+  saveLanguageAction: SaveLanguageAction;
+  className: string;
+}) {
   const inputId = useId();
   const router = useRouter();
-  const saveLanguageAction = useSaveLanguageAction();
   const [selected, setSelected] = useState(locale);
   const [state, action, pending] = useActionState<ActionState<undefined>, FormData>(
     saveLanguageAction,
     IDLE,
   );
 
-  useEffect(() => setSelected(locale), [locale]);
   useEffect(() => {
     if (state.status === "success") router.refresh();
   }, [state, router]);
@@ -30,7 +53,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
         id={inputId}
         name="preferredLanguage"
         value={selected}
-        onChange={(event) => setSelected(event.target.value as "en" | "bn")}
+        onChange={(event) => setSelected(event.target.value as Locale)}
         className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
       >
         <option value="en">English</option>
