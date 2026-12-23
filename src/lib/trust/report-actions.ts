@@ -40,7 +40,7 @@ export async function adminAccountReportAction(
   const kind = str(formData.get("kind"));
   if (!reportId) return fail("This report could not be found.");
   const permissions = await loadAdminPermissions(supabase, base.user.id);
-  const limited = gate(base, "account-report-admin", { max: 60, windowMs: 10 * 60 * 1000 });
+  const limited = await gate(base, "account-report-admin", { max: 60, windowMs: 10 * 60 * 1000 });
   if (limited) return limited;
 
   try {
