@@ -109,10 +109,22 @@ export async function processBackgroundJobBatch(batch = 10): Promise<BackgroundJ
     const controller = new AbortController();
     let timedOut = false;
     let leaseLost = false;
+    let rejectExecution: ((reason: BackgroundJobFailure) => void) | null = null;
+    const abortPromise = new Promise<never>((_, reject) => {
+      rejectExecution = reject;
+    });
     const timeoutTimer = setTimeout(() => {
       timedOut = true;
       controller.abort();
+      rejectExecution?.(new BackgroundJobFailure("job_timeout", true));
     }, Math.max(1, job.timeout_seconds) * 1000);
+
+    const loseLease = () => {
+      if (leaseLost) return;
+      leaseLost = true;
+      controller.abort();
+      rejectExecution?.(new BackgroundJobFailure("worker_lease_lost", false));
+    };
 
     const heartbeatTimer = setInterval(() => {
       void service.rpc("service_heartbeat_background_job", {
@@ -120,14 +132,8 @@ export async function processBackgroundJobBatch(batch = 10): Promise<BackgroundJ
         p_lease_token: job.lease_token,
         p_extend_seconds: LEASE_SECONDS,
       }).then(({ data, error }) => {
-        if (error || data !== true) {
-          leaseLost = true;
-          controller.abort();
-        }
-      }).catch(() => {
-        leaseLost = true;
-        controller.abort();
-      });
+        if (error || data !== true) loseLease();
+      }).catch(loseLease);
     }, HEARTBEAT_MS);
 
     let outcome: "succeeded" | "failed" = "succeeded";
@@ -146,7 +152,9 @@ export async function processBackgroundJobBatch(batch = 10): Promise<BackgroundJ
         timeoutSeconds: job.timeout_seconds,
         signal: controller.signal,
       };
-      await handler(context);
+      // Promise.race guarantees the batch regains control even if a handler
+      // is slow to observe AbortSignal. Fencing still prevents stale completion.
+      await Promise.race([handler(context), abortPromise]);
       if (timedOut) throw new BackgroundJobFailure("job_timeout", true);
       if (leaseLost) throw new BackgroundJobFailure("worker_lease_lost", false);
     } catch (error) {

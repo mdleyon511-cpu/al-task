@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const migration = read("supabase/migrations/20261223061500_phase16_2_job_execution_retry_dead_letter.sql");
+const migration = read("supabase/migrations/20261223061640_phase16_2_job_execution_retry_dead_letter.sql");
+const claimFixMigration = read("supabase/migrations/20261223061729_phase16_2_claim_output_ambiguity_fix.sql");
 const worker = read("src/lib/background-jobs/worker.ts");
 const handlers = read("src/lib/background-jobs/handlers.ts");
 const route = read("src/app/api/cron/background-jobs/route.ts");
@@ -36,6 +37,11 @@ test("every claim creates a unique structured attempt record without raw error c
   assert.match(migration, /error_code text check/);
   assert.doesNotMatch(migration, /stack_trace|provider_response|raw_error|error_message text/i);
   assert.match(migration, /alter table private\.background_job_attempts enable row level security/i);
+});
+
+test("claim output columns are explicitly qualified in the live follow-up migration", () => {
+  assert.match(claimFixMigration, /insert into private\.background_job_attempts as attempt_row/i);
+  assert.match(claimFixMigration, /returning attempt_row\.run_id, attempt_row\.attempt_number/i);
 });
 
 test("heartbeat and finish require the current unexpired fencing token", () => {
@@ -94,6 +100,7 @@ test("the worker never claims keys without a server-side handler", () => {
   assert.match(worker, /service_claim_background_jobs/);
   assert.match(worker, /service_heartbeat_background_job/);
   assert.match(worker, /service_finish_background_job/);
+  assert.match(worker, /Promise\.race\(\[handler\(context\), abortPromise\]\)/);
   assert.match(handlers, /Object\.freeze\(\{\}\)/);
   assert.match(handlers, /signal: AbortSignal/);
 });

@@ -1,7 +1,7 @@
 # Phase 16.2 — Job Execution, Retry & Dead Letter Engine
 
 **Status:** execution engine implementation  
-**Database migration:** `20261223061500_phase16_2_job_execution_retry_dead_letter.sql`
+**Database migrations:** `20261223061640_phase16_2_job_execution_retry_dead_letter.sql` and `20261223061729_phase16_2_claim_output_ambiguity_fix.sql`
 
 ## What changed
 
@@ -50,3 +50,12 @@ The worker only claims keys present in the server-side handler registry. That re
 ## Phase boundary
 
 Phase 16.2 supplies the execution machinery, not application handlers. Phase 16.3 connects existing notification, announcement and email systems to it. Cleanup, report triage and analytics work are reserved for Phase 16.4. Operations dashboard, monitoring, backup verification and recovery guides remain Phase 16.5.
+
+
+### Live SQL correction
+
+PostgreSQL treats `attempt_number` as ambiguous inside the claim function because it is also a `RETURNS TABLE` output name. The follow-up migration uses the explicit insert target alias `attempt_row` in the `RETURNING` clause. Both migrations are present in the live Supabase ledger, and the full transactional smoke test passed after the correction.
+
+### Timeout control
+
+The server worker races every handler against its timeout/lease-loss signal. This ensures the batch regains control promptly even if a future handler is slow to observe its AbortSignal. Lease fencing still prevents a late worker from completing a run after its lease has expired or been replaced.
