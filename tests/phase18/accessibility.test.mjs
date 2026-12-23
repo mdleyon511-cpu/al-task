@@ -62,7 +62,7 @@ test("accessible modal has a name, modal semantics, a focus fallback and a keybo
 test("mobile dashboard navigation filters hidden controls and preserves focus and scroll behavior", () => {
   const mobile = read("src/components/dashboard/MobileNav.tsx");
   assert.match(mobile, /role="dialog" aria-modal="true"/);
-  assert.match(mobile, /aria-describedby="mobile-menu-description"/);
+  assert.match(mobile, /aria-label=\{translate\(locale, "menu"\)\}/);
   assert.match(mobile, /item\.getClientRects\(\)\.length > 0/);
   assert.match(mobile, /document\.body\.style\.overflow = "hidden"/);
   assert.match(mobile, /cycleFocus\(/);
