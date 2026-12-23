@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/auth/supabase-server";
 import { resolveLocale, type Locale } from "@/lib/i18n/core";
 import {
@@ -28,9 +29,10 @@ export const loadPublicWebsiteSettings = cache(async (): Promise<WebsiteSettings
 /** Account preference wins; a browser cookie is the signed-out/fallback choice; the website default is last. */
 export async function loadDocumentPreferences(
   defaults: { defaultLanguage: Locale; timeZone: string },
-  cookieLanguage?: unknown,
 ): Promise<{ language: Locale; timeZone: string }> {
   try {
+    const cookieStore = await cookies();
+    const cookieLanguage = cookieStore.get("al-task-language")?.value;
     const supabase = await createSupabaseServerClient();
     const { data: authData, error: authError } = await supabase.auth.getUser();
     const user = authError ? null : authData.user;
@@ -58,6 +60,6 @@ export async function loadDocumentPreferences(
 
     return { language, timeZone };
   } catch {
-    return { language: resolveLocale(null, cookieLanguage, defaults.defaultLanguage), timeZone: defaults.timeZone };
+    return { language: defaults.defaultLanguage, timeZone: defaults.timeZone };
   }
 }
