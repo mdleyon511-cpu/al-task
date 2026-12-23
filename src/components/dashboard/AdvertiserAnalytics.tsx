@@ -55,7 +55,7 @@ function CampaignTrend({ analytics }: { analytics: AdvertiserAnalytics }) {
       {noTasks ? (
         <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No campaign submissions were recorded for campaigns launched in this period.</p>
       ) : (
-        <div className="mt-5 overflow-x-auto pb-2">
+        <div role="region" aria-label="Campaign activity chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full overflow-x-auto overscroll-x-contain pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <div className="flex min-w-max items-end gap-2">
             {analytics.trend.map((item) => {
               const height = (item.tasksSubmitted / maxTasks) * 100;
@@ -73,7 +73,7 @@ function CampaignTrend({ analytics }: { analytics: AdvertiserAnalytics }) {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto">
+      <div role="region" aria-label="Analytics table. Scroll horizontally to view all columns." tabIndex={0} className="mt-4 max-w-full overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
         <table className="min-w-full text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-slate-500">
             <tr>
@@ -119,7 +119,7 @@ function SpendTrend({ analytics }: { analytics: AdvertiserAnalytics }) {
       {maxSpend === 0n ? (
         <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No campaign charges were recorded for this launch period.</p>
       ) : (
-        <div className="mt-5 overflow-x-auto pb-2">
+        <div role="region" aria-label="Campaign activity chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full overflow-x-auto overscroll-x-contain pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <div className="flex min-w-max items-end gap-2">
             {analytics.trend.map((item) => {
               const height = Number((item.totalSpendUnits * 10_000n) / maxSpend) / 100;
@@ -152,7 +152,7 @@ function NetworkBreakdown({ analytics }: { analytics: AdvertiserAnalytics }) {
       {analytics.networkBreakdown.length === 0 ? (
         <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No network performance data is available for this period.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div role="region" aria-label="Analytics table. Scroll horizontally to view all columns." tabIndex={0} className="mt-4 max-w-full overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <table className="min-w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -205,7 +205,7 @@ function RecentCampaigns({ analytics }: { analytics: AdvertiserAnalytics }) {
       {analytics.recentCampaigns.length === 0 ? (
         <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">You have not launched a campaign in this period.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div role="region" aria-label="Analytics table. Scroll horizontally to view all columns." tabIndex={0} className="mt-4 max-w-full overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <table className="min-w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-500">
               <tr>
