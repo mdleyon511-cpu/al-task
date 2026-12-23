@@ -110,7 +110,7 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
             worker identities, object paths and user data are excluded.
           </p>
         </div>
-        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">Read-only health view</span>
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">Health & guarded recovery</span>
       </div>
 
       {params.retry && retryMessages[params.retry] ? (
@@ -232,7 +232,7 @@ async function BackgroundJobsContent({ searchParams }: { searchParams: Promise<S
             <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">
               Create an encrypted off-site logical export, keep Auth and Storage object exports separately,
               and complete a restore drill in a disposable project before recording a backup as verified.
-              The included script does not upload, publish or commit backup files.
+              The SQL files are written in plaintext locally; encrypt them before off-site transfer. The script does not upload, publish or commit backup files.
             </p>
             <a href="https://github.com/mdleyon511-cpu/al-task/blob/main/docs/phase-16.5-system-monitoring-backup-recovery.md" target="_blank" rel="noreferrer" className="mt-3 inline-flex text-sm font-semibold text-indigo-700 underline underline-offset-2">
               Open the backup and recovery runbook

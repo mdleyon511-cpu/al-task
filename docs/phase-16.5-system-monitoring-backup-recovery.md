@@ -40,7 +40,7 @@ References:
    .\scripts\backup\create-supabase-logical-backup.ps1 -ProjectRef "your-project-ref"
    ```
 
-The script creates `backups/<project-ref>-<timestamp>/roles.sql`, `schema.sql`, `data.sql` and a SHA-256 `manifest.json`. The `backups/` directory is git-ignored. Keep another encrypted copy outside this computer. Do not upload production dumps to a public repository or share them in chat.
+The script creates `backups/<project-ref>-<timestamp>/roles.sql`, `schema.sql`, `data.sql` and a SHA-256 `manifest.json`. The `backups/` directory is git-ignored. **The three SQL files are written in plaintext; this script does not encrypt them.** They contain production data, so restrict access to the local folder and encrypt the files before copying them to off-site storage. Keep the encryption key separately. Do not upload production dumps to a public repository or share them in chat.
 
 The script records `created_not_restore_verified`. File existence and SHA-256 hashes verify the exports have not changed since the manifest was written; they do **not** prove that the database can be restored.
 
