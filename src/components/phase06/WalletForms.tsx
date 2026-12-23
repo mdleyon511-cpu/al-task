@@ -26,7 +26,7 @@ export function AddFundsForm({ methods }: { methods: MethodDto[] }) {
   if (state.status === "success") return <div className={cardCls}><Message state={state} /></div>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-form-scope>
       <section className={cardCls}>
         <h2 className="text-base font-bold text-slate-900">1. Method and amount</h2>
         <div className="mt-3 space-y-3">
