@@ -203,3 +203,21 @@ div[data-reduced-motion="true"] *::after {
 @media (prefers-reduced-motion: reduce) {
   .settings-motion-in { animation: none !important; }
 }
+
+
+/* Consistent keyboard focus, including links and controls outside shared UI components. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
