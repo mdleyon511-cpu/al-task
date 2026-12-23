@@ -157,7 +157,7 @@ test("production limiter no longer keeps process-local global state", () => {
 });
 
 test("Next.js request-error instrumentation records only the safe metadata contract", () => {
-  const instrumentation = read("instrumentation.ts");
+  const instrumentation = read("src/instrumentation.ts");
   const server = read("src/lib/observability/server.ts");
   const migration = read("supabase/migrations/20261223100000_phase17_3_shared_security_infrastructure.sql");
   assert.match(instrumentation, /onRequestError/);
