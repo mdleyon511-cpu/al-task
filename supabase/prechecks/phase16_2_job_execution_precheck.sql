@@ -19,5 +19,5 @@ select
 
 select version, name
   from supabase_migrations.schema_migrations
- where name like '%phase16_2_job_execution%'
+ where name in ('phase16_2_job_execution_retry_dead_letter','phase16_2_claim_output_ambiguity_fix')
  order by version desc;

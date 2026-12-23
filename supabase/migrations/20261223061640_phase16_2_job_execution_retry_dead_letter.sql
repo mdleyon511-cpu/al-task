@@ -32,7 +32,7 @@ create table private.background_job_attempts (
 );
 
 comment on table private.background_job_attempts is
-  'Append-only execution attempt history. Stores worker IDs, lease tokens, bounded durations and opaque error codes only.';
+  'Auditable execution attempt history. Outcome fields are finalized once per lease and store only worker IDs, bounded durations and opaque error codes.';
 comment on column private.background_job_attempts.error_code is
   'A lowercase machine code only. Never store provider messages, stack traces, credentials or personal data.';
 

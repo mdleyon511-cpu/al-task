@@ -5,7 +5,7 @@
 
 ## What changed
 
-Phase 16.2 builds on the Phase 16.1 registry. It adds a private attempt-history table, atomic worker claiming, fenced leases, heartbeat, safe completion, retry scheduling, expired-lease recovery, dead-letter transitions and reason-bearing manual retry.
+Phase 16.2 builds on the Phase 16.1 registry. It adds a private attempt-history table, atomic worker claiming, fenced leases, heartbeat, safe completion, retry scheduling, expired-lease recovery, dead-letter transitions and reason-bearing manual retry. Each attempt has its own durable row; its outcome fields are finalized once for that lease.
 
 ## Worker execution model
 
@@ -54,7 +54,7 @@ Phase 16.2 supplies the execution machinery, not application handlers. Phase 16.
 
 ### Live SQL correction
 
-PostgreSQL treats `attempt_number` as ambiguous inside the claim function because it is also a `RETURNS TABLE` output name. The follow-up migration uses the explicit insert target alias `attempt_row` in the `RETURNING` clause. Both migrations are present in the live Supabase ledger, and the full transactional smoke test passed after the correction.
+PostgreSQL treats `attempt_number` as ambiguous inside the claim function because it is also a `RETURNS TABLE` output name. The follow-up migration uses the explicit insert target alias `attempt_row` in the `RETURNING` clause. Both migrations are present in the live Supabase ledger. The claim-return correction is included in the base rollback because it replaces the claim function introduced by the Phase 16.2 base migration. The full transactional smoke test passed after the correction.
 
 ### Timeout control
 
