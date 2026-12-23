@@ -62,7 +62,7 @@ export async function sendSmtpTestEmail(recipient: string): Promise<void> {
 
 
 export type TransactionalEmail = { to: string; subject: string; text: string; html: string };
-const TRANSACTION_EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const TRANSACTION_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function createTransactionalTransport() {
   const parsed = parseSmtpEnvironment(process.env);
@@ -89,7 +89,7 @@ function createTransactionalTransport() {
 export async function sendTransactionalEmail(mail: TransactionalEmail): Promise<void> {
   const to = typeof mail.to === "string" ? mail.to.trim() : "";
   const subject = typeof mail.subject === "string"
-    ? mail.subject.replace(/[\\r\\n\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 180)
+    ? mail.subject.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)
     : "";
   if (!TRANSACTION_EMAIL_RE.test(to) || to.length > 254) throw new Error("EMAIL_RECIPIENT_INVALID");
   if (!subject || typeof mail.text !== "string" || typeof mail.html !== "string") throw new Error("EMAIL_CONTENT_INVALID");

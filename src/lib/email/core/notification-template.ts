@@ -1,4 +1,4 @@
-import { categoryLabel, safeDestination } from "@/lib/notifications/core/model";
+import { categoryLabel, safeDestination } from "../../notifications/core/model.ts";
 
 export type NotificationEmailInput = {
   notificationType: string;
@@ -13,7 +13,7 @@ export type RenderedNotificationEmail = { subject: string; text: string; html: s
 export function escapeEmailHtml(value: string): string {
   return value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
-const cleanSubject=(value:string)=>value.replace(/[\\r\\n\\u0000-\\u001f\\u007f]/g," ").replace(/\\s+/g," ").trim().slice(0,160);
+const cleanSubject=(value:string)=>value.replace(/[\r\n\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,160);
 
 function emailKind(category:string):{eyebrow:string;accent:string}{
   if(category==="support_updates") return {eyebrow:"Support desk",accent:"Your support ticket has an update."};
@@ -32,17 +32,17 @@ export function renderNotificationEmail(input:NotificationEmailInput):RenderedNo
   const actionUrl=destination?new URL(destination,site.origin).toString():null;
   const preferencesUrl=new URL("/account/notifications/preferences",site.origin).toString();
   const hTitle=escapeEmailHtml(title);
-  const hMessage=escapeEmailHtml(message).replace(/\\n/g,"<br>");
+  const hMessage=escapeEmailHtml(message).replace(/\n/g,"<br>");
   const hEyebrow=escapeEmailHtml(kind.eyebrow);
   const hAccent=escapeEmailHtml(kind.accent);
   const action=actionUrl?'<p style="margin:26px 0 0;"><a href="'+escapeEmailHtml(actionUrl)+'" style="display:inline-block;padding:13px 21px;border-radius:9px;background:#4f46e5;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;">View update</a></p>':"";
-  const textAction=actionUrl?"\\nView update: "+actionUrl+"\\n":"";
+  const textAction=actionUrl?"\nView update: "+actionUrl+"\n":"";
   const subject=("AL Task — "+title).slice(0,180);
   const text=[
     "AL TASK",kind.eyebrow,title,"",message,textAction,
     "Manage notification preferences: "+preferencesUrl,"",
     "This is an automated account message from AL Task."
-  ].join("\\n");
+  ].join("\n");
   const html='<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>'+hTitle+'</title></head>\n'
   +'<body style="margin:0;padding:32px 12px;background:#f3f5fb;font-family:Arial,Helvetica,sans-serif;color:#172033;">\n'
   +'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">\n'

@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { siteUrl } from "@/lib/auth/site";
 import { getSmtpPublicStatus, sendTransactionalEmail } from "@/lib/email/smtp";
 import { renderNotificationEmail } from "@/lib/email/core/notification-template";
+import { classifyEmailFailure, isSafeEmailFailureCode } from "@/lib/email/core/failure";
 
 type OutboxItem={
   outbox_id:string; notification_id:string; user_id:string; category:string;
@@ -10,24 +11,8 @@ type OutboxItem={
 };
 export type EmailDeliverySummary={ok:boolean;reason?:"smtp_not_configured"|"outbox_unavailable";claimed:number;sent:number;failed:number;skipped:number};
 
-const SAFE_FAILURES=new Set([
-  "smtp_auth_failed","smtp_timeout","smtp_connection_failed","smtp_rejected",
-  "provider_error","template_error","recipient_lookup_failed","recipient_invalid"
-]);
-
-export function classifyEmailFailure(error:unknown):string{
-  const e=error&&typeof error==="object"?error as Record<string,unknown>:{};
-  const code=typeof e.code==="string"?e.code:"";
-  if(code==="EAUTH") return "smtp_auth_failed";
-  if(["ETIMEDOUT","ESOCKET","ETIMEOUT"].includes(code)) return "smtp_timeout";
-  if(["ECONNECTION","EDNS","ECONNREFUSED","ECONNRESET","EHOSTUNREACH","ENOTFOUND"].includes(code)) return "smtp_connection_failed";
-  if(["ERECIPIENT_REJECTED","EENVELOPE"].includes(code)) return "smtp_rejected";
-  if(error instanceof Error&&error.message==="INVALID_EMAIL_SITE_ORIGIN") return "template_error";
-  return "provider_error";
-}
-
 async function finish(service:ReturnType<typeof createServiceClient>,id:string,status:"sent"|"failed"|"skipped",code:string|null):Promise<boolean>{
-  const safeCode=code&&SAFE_FAILURES.has(code)?code:null;
+  const safeCode=isSafeEmailFailureCode(code)?code:null;
   const {data,error}=await service.rpc("service_finish_email_outbox",{p_id:id,p_status:status,p_error_code:safeCode});
   return !error&&data===true;
 }
