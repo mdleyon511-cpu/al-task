@@ -1,5 +1,5 @@
 // Verification capability matrix for all 20 networks, in the approved display order.
-// "automatic": an official API or public page can prove the bio code without a login. Everything else is secure manual review:
+// "automatic": an official and authorised API can prove the bio code without a login. Everything else is secure manual review:
 // the worker uploads a screenshot of the bio, OCR gives the reviewer hints, and an Admin decides with the signed evidence URL.
 // Re-check before relying on it: networks change their APIs and terms.
 export type Capability = {
@@ -22,7 +22,7 @@ export const CAPABILITIES: readonly Capability[] = [
   { slug: "linkedin", ...MANUAL("Profile data needs the member's OAuth consent; scraping is not permitted.") },
   { slug: "github", mode: "partial", adapter: "github-rest-users", basis: "Official REST API GET /users/{login}: bio, avatar, public repositories. GitHub has no posts: public repositories are used as the public-activity proxy.", needs: "Optional GITHUB_TOKEN (server only) to avoid the shared anonymous rate limit (60/h per server IP)." },
   { slug: "tiktok", ...MANUAL("No public bio API without the creator's authorisation.") },
-  { slug: "telegram", mode: "partial", adapter: "telegram-public-page", basis: "Public page t.me/<username> (description + photo). Not an official API: if the layout changes the adapter reports unavailable and the account goes to manual review.", needs: null },
+  { slug: "telegram", ...MANUAL("The existing public-page parser is not an official API integration. Keep Telegram on manual review unless an official, authorised API becomes available.") },
   { slug: "reddit", ...MANUAL("Public JSON is rate-limited/blocked for server clients and the API requires OAuth app approval.") },
   { slug: "soundcloud", ...MANUAL("The public API is closed to new apps.") },
   { slug: "discord", ...MANUAL("Profile bios are not publicly readable without the user's OAuth consent.") },

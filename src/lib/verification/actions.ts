@@ -12,7 +12,13 @@ async function deps(): Promise<VerifyDeps> {
   const { supabase, base } = await sessionDeps();
   return {
     user: base.user, client: supabase as unknown as UserClient, service: verifyServiceClient(), storage: storageFor("network-evidence"),
-    limiter: base.limiter, ip: base.ip, ocr: ocrEngine(), adapterCtx: { fetch: fetchForAdapters, env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN, YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY } }, onError: base.onError,
+    limiter: base.limiter, ip: base.ip, ocr: ocrEngine(), adapterCtx: {
+      fetch: fetchForAdapters,
+      env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN, YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY },
+      onFailure: (failure) => console.warn("[altask:verification-api]", {
+        provider: failure.provider, outcome: "failed", failureCode: failure.failureCode, attempts: failure.attempt,
+      }),
+    }, onError: base.onError,
   };
 }
 // Adapters only ever call the fixed public hosts they build themselves; redirects are refused and nothing from the worker is forwarded.

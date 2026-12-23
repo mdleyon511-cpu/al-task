@@ -1,4 +1,4 @@
-// The 23 approved Admin sections. Pure module: what each section shows (real database sources only), which permission opens it,
+// The 25 approved Admin sections. Pure module: what each section shows (real database sources only), which permission opens it,
 // and which actions exist. Nothing here grants access: the server loads the signed-in user's permissions from the database
 // (admin_user_roles -> admin_role_permissions) on EVERY request and compares them with these codes; the database re-checks on every RPC / RLS policy.
 
@@ -165,6 +165,7 @@ export const SECTIONS: readonly Section[] = [
     }]
   },
   { id: "email-infrastructure", slug: "email-infrastructure", title: "Email Infrastructure", summary: "Review the server-side SMTP transport, verify the connection, and send a controlled test message.", viewAny: ["email.smtp_manage"], panels: [] },
+  { id: "integrations", slug: "integrations", title: "Integration Health", summary: "Check live Supabase services, private Storage access, SMTP transport and approved public API connections.", viewAny: ["email.smtp_manage"], panels: [] },
 ];
 
 export const sectionBySlug = (slug: string): Section | undefined => SECTIONS.find((s) => s.slug === slug);
