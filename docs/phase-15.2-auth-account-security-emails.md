@@ -59,7 +59,7 @@ A checked-in local config controls local development. It does **not** automatica
 4. Open **Authentication → Sign In / Providers → Email** and enable email confirmation.
 5. Open **Authentication → Email Templates**. Copy the matching HTML file above into Confirm signup, Reset password and Change email address. Keep the subject lines in the local config as the reference subjects.
 6. Enable the seven account-security notification types and copy the corresponding notification HTML files into their matching templates.
-7. Under **Authentication → SMTP Settings**, configure Supabase Auth's own SMTP sender. The **SMTP_*** variables from Phase 15.1 configure AL Task's app-side mail transport only; they do not configure Supabase Auth SMTP.
+7. Under **Authentication → SMTP Settings**, configure Supabase Auth's own SMTP sender. The Phase 15.1 app-side variables — **SMTP_HOST**, **SMTP_PORT**, **SMTP_USER**, **SMTP_PASSWORD**, **SMTP_FROM_EMAIL** and **SMTP_FROM_NAME** — configure AL Task's app-side mail transport only; they do not configure Supabase Auth SMTP.
 8. Disable provider click/open tracking for these transactional emails so confirmation links are not rewritten. Verify the sender domain and publish the provider's SPF, DKIM and DMARC records.
 
 The hosted Dashboard configuration is not reported as complete until the steps above have been applied and real confirmation, recovery and security-notification emails have been checked.
