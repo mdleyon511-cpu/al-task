@@ -70,14 +70,20 @@ test("the admin section uses the database permission and has a dedicated route",
   assert.match(page, /Not restore-verified/);
   assert.doesNotMatch(page, /object_path/);
 });
-test("manual retry server actions re-check permission and validate identifiers and reason", () => {
-  assert.match(actions, /requireAdmin\("background-jobs"/);
-  assert.match(actions, /permissions\.has\("background_jobs.retry"\)/);
-  assert.match(actions, /UUID\.test/);
-  assert.match(actions, /reason\.length >= 8 && reason\.length <= 500/);
-  assert.match(actions, /admin_retry_background_job/);
-  assert.match(actions, /admin_retry_temporary_file_cleanup/);
-});
+test("retry route validates same-origin, verified Admin session, permissions and bounded inputs", () => {
+  assert.match(retryRoute, /x-al-task-action/);
+  assert.match(retryRoute, /new URL\(origin\)\.origin !== new URL\(request\.url\)\.origin/);
+  assert.match(retryRoute, /user\.email_confirmed_at/);
+  assert.match(retryRoute, /permissions\.has\("background_jobs\.view"\)/);
+  assert.match(retryRoute, /permissions\.has\("background_jobs\.retry"\)/);
+  assert.match(retryRoute, /UUID\.test/);
+  assert.match(retryRoute, /reason\.length < 8 \|\| reason\.length > 500/);
+  assert.match(retryRoute, /admin_retry_background_job/);
+  assert.match(retryRoute, /admin_retry_temporary_file_cleanup/);
+  assert.match(retryRoute, /limiter\.hit/);
+  assert.match(retryControl, /x-al-task-action/);
+  assert.match(retryControl, /disabled=\{isPending\}/);
+});;
 test("backup export produces separate role, schema and data dumps and a SHA-256 manifest", () => {
   assert.match(backup, /"--role-only"/);
   assert.match(backup, /"--data-only", "--use-copy"/);
@@ -91,7 +97,7 @@ test("backup output is ignored and the runbook states platform export limitation
   assert.match(docs, /Free projects do not receive automatic daily database backups/i);
   assert.match(docs, /Auth users and Storage files require their own separately protected export process/i);
   assert.match(docs, /Never test restore against the live production project/i);
-  assert.match(docs, /has \*\*not\*\* performed/i);
+  assert.match(docs, /has \*\*not\*\* been performed/i);
 });
 test("pgTAP and read-only precheck cover the monitor and recovery boundary", () => {
   assert.match(dbTest, /select plan\(21\)/);
