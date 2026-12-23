@@ -61,7 +61,8 @@ test("locale provider keeps document language in sync without forcing the root l
   const provider = read("src/components/i18n/LocaleProvider.tsx");
   const layout = read("src/app/layout.tsx");
   assert.match(provider, /document\.documentElement\.lang = locale/);
-  assert.match(layout, /<LocaleProvider locale=\{displayPreferences\.language\}>/);
+  assert.match(layout, /<LocaleProvider\s+locale=\{displayPreferences\.language\}/);
+  assert.match(layout, /saveLanguageAction=\{updatePreferredLanguageAction\}/);
   assert.match(layout, /<html lang="en"/);
   assert.match(layout, /<div\s+lang=\{displayPreferences\.language\}/);
 });
@@ -74,6 +75,8 @@ test("language preference uses the existing account setting RPC and secure brows
   assert.match(actions, /httpOnly:\s*true/);
   assert.match(actions, /sameSite:\s*"lax"/);
   assert.match(preferences, /resolveLocale\(/);
+  assert.match(preferences, /cookieStore\.get\("al-task-language"\)/);
+  assert.match(preferences, /catch\s*\{\s*return \{ language: resolveLocale\(/);
   assert.match(preferences, /preferred_language/);
 });
 
@@ -82,6 +85,7 @@ test("public, Worker, Advertiser and Admin shells expose the shared language con
   const dashboard = read("src/components/dashboard/DashboardShell.tsx");
   const admin = read("src/components/phase06/AdminView.tsx");
   const sidebar = read("src/components/dashboard/SidebarNav.tsx");
+  const mobile = read("src/components/dashboard/MobileNav.tsx");
   assert.match(footer, /LanguageSwitcher/);
   assert.match(dashboard, /LanguageSwitcher/);
   assert.match(admin, /LanguageSwitcher/);
