@@ -59,3 +59,57 @@ export async function sendSmtpTestEmail(recipient: string): Promise<void> {
     transporter.close();
   }
 }
+
+
+export type TransactionalEmail = { to: string; subject: string; text: string; html: string };
+const TRANSACTION_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function createTransactionalTransport() {
+  const parsed = parseSmtpEnvironment(process.env);
+  if (!parsed.config) throw new Error("SMTP_NOT_CONFIGURED");
+  const config = parsed.config;
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.port === 465,
+    requireTLS: config.port === 587,
+    auth: { user: config.user, pass: config.password },
+    connectionTimeout: 8_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 10_000,
+    dnsTimeout: 5_000,
+    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
+    logger: false,
+    debug: false,
+  });
+  return { transporter, config };
+}
+
+/** Server-only sender. Callers must resolve recipients from verified server-side account records. */
+export async function sendTransactionalEmail(mail: TransactionalEmail): Promise<void> {
+  const to = typeof mail.to === "string" ? mail.to.trim() : "";
+  const subject = typeof mail.subject === "string"
+    ? mail.subject.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)
+    : "";
+  if (!TRANSACTION_EMAIL_RE.test(to) || to.length > 254) throw new Error("EMAIL_RECIPIENT_INVALID");
+  if (!subject || typeof mail.text !== "string" || typeof mail.html !== "string") throw new Error("EMAIL_CONTENT_INVALID");
+
+  const { transporter, config } = createTransactionalTransport();
+  try {
+    const sent = await transporter.sendMail({
+      from: { name: config.fromName, address: config.fromEmail },
+      to,
+      subject,
+      text: mail.text,
+      html: mail.html,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!sent.accepted?.length) {
+      const error = new Error("EMAIL_NOT_ACCEPTED") as Error & { code: string };
+      error.code = "ERECIPIENT_REJECTED";
+      throw error;
+    }
+  } finally {
+    transporter.close();
+  }
+}

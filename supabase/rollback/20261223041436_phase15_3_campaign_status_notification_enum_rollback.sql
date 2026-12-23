@@ -1,0 +1,2 @@
+-- No-op by design. Keep the additive campaign_status enum label on rollback.
+-- Removing a PostgreSQL enum label is unsafe while any stored value or function may reference it.
