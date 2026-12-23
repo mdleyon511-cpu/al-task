@@ -48,7 +48,12 @@ export function MobileNav({ brand, children }: { brand: ReactNode; children: Rea
       }
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (item) => !(item instanceof HTMLInputElement && item.type === "hidden")
+          && !item.hidden
+          && item.getAttribute("aria-hidden") !== "true"
+          && item.getClientRects().length > 0,
+      );
       if (items.length === 0) {
         e.preventDefault();
         dialog.focus();
