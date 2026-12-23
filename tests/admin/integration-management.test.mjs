@@ -49,6 +49,10 @@ test("live health checks cover Auth, session-scoped database, private Storage, S
   assert.match(health, /storage\.from\("profile-avatars"\)\.list\(userId, \{ limit: 1 \}\)/);
   assert.match(health, /verifySmtpConnection/);
   assert.match(health, /fetchTrxUsdPrice/);
+  assert.match(health, /api\\.github\\.com\\/rate_limit/);
+  assert.match(health, /googleapis\\.com\\/youtube\\/v3\\/channels/);
+  assert.match(health, /public\\.api\\.bsky\\.app\\/xrpc\\/app\\.bsky\\.actor\\.getProfile/);
+  assert.match(health, /getIntegrationConfiguration/);
   assert.match(health, /Promise\.all\(checks\)/);
   assert.doesNotMatch(health, /console\.(log|error)\([^)]*error\.message/);
 });

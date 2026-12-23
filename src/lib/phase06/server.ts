@@ -72,6 +72,7 @@ export const rateSource: RateSource = {
   async usdPerUnit(asset) {
     if (asset !== "TRX") return null;
     return fetchTrxUsdPrice({
+      timeoutMs: 3_500,
       onFailure: (failure) => console.warn("[altask:integration]", {
         provider: "coingecko", operation: "trx-usd-price", outcome: "failed",
         failureCode: failure.failureCode, attempts: failure.attempt,

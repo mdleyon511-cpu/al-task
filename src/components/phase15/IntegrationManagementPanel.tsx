@@ -12,7 +12,7 @@ const INITIAL: IntegrationHealthItem[] = [
   { id: "smtp", name: "Application SMTP", status: "not_configured", summary: "Run a TLS/authentication check without sending a message.", durationMs: null },
   { id: "bluesky", name: "Bluesky AT Protocol AppView", status: "not_configured", summary: "Run a read-only check against the official public AppView.", durationMs: null },
   { id: "github-api", name: "GitHub REST API", status: "not_configured", summary: "Run a read-only rate-limit endpoint check.", durationMs: null },
-  { id: "youtube-api", name: "YouTube Data API v3", status: "not_configured", summary: "Requires the server-side YOUTUBE_API_KEY.", durationMs: null },
+  { id: "youtube-api", name: "YouTube Data API v3", status: "not_configured", summary: "Requires the server-side YouTube API key.", durationMs: null },
   { id: "coingecko", name: "CoinGecko TRX/USD API", status: "not_configured", summary: "Run a read-only check against the approved public price endpoint.", durationMs: null },
 ];
 
@@ -111,7 +111,7 @@ export function IntegrationManagementPanel({ smtpConfigured, storageServiceConfi
         <article className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Credential rotation</p>
           <h3 className="mt-1 text-base font-semibold text-slate-950">Rotate without exposing secrets</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Update SMTP_PASSWORD, SUPABASE_SERVICE_ROLE_KEY, GITHUB_TOKEN or YOUTUBE_API_KEY in the hosting provider’s encrypted server-side environment settings, then redeploy and run health checks. Rotate/revoke the previous credential after the new one is verified. Never put API keys in Admin forms, database settings, Git commits or support tickets.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Update email provider credential, Storage service key, GitHub API token or YouTube API key in the hosting provider’s encrypted server-side environment settings, then redeploy and run health checks. Rotate/revoke the previous credential after the new one is verified. Never put API keys in Admin forms, database settings, Git commits or support tickets.</p>
           <p className="mt-3 text-xs leading-5 text-slate-500">The detailed rotation and recovery runbook is in the Phase 15.4 repository documentation.</p>
         </article>
       </section>

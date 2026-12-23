@@ -52,7 +52,7 @@ async function getText(
   headers: Record<string, string> = {},
   provider: AdapterFailure["provider"] = "telegram",
 ): Promise<{ status: number; body: string } | null> {
-  const timeoutMs = Math.min(10_000, Math.max(1_000, Math.trunc(ctx.timeoutMs ?? 8_000)));
+  const timeoutMs = Math.min(4_000, Math.max(1_000, Math.trunc(ctx.timeoutMs ?? 4_000)));
   const wait = ctx.wait ?? pause;
   const report = (failure: AdapterFailure) => {
     try { ctx.onFailure?.(failure); } catch { /* diagnostics must never change a verification result */ }

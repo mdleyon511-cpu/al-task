@@ -29,7 +29,7 @@ export function getIntegrationConfiguration() {
 async function providerJson(url: string, headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6_000);
+    const timer = setTimeout(() => controller.abort(), 3_500);
     try {
       let response: Response;
       try {
@@ -176,6 +176,7 @@ export async function runIntegrationHealth(
         }),
     measure("coingecko", "CoinGecko TRX/USD API", "The approved public price endpoint returned a valid TRX/USD value.", async () => {
       const price = await fetchTrxUsdPrice({
+        timeoutMs: 3_500,
         onFailure: (failure) => console.warn("[altask:integration]", {
           provider: "coingecko",
           operation: "health-check",

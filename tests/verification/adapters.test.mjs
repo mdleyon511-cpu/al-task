@@ -93,7 +93,7 @@ test("verification adapter retry exhaustion emits only a fixed provider code and
     onFailure: (failure) => failures.push(failure),
     fetch: async () => { calls += 1; return { status: 503, text: async () => "private response body" }; },
   };
-  const result = await blueskyAdapter({ identifier: "private-handle", hasCode: has }, ctx);
+  const result = await blueskyAdapter({ identifier: "sam.bsky.social", hasCode: has }, ctx);
   assert.equal(result.outcome, "unavailable");
   assert.equal(calls, 2);
   assert.deepEqual(failures, [{ provider: "bluesky", failureCode: "http_retry_exhausted", attempt: 2 }]);

@@ -25,7 +25,7 @@ export async function fetchTrxUsdPrice(options: {
 } = {}): Promise<{ rate: string; source: string } | null> {
   const fetcher = options.fetcher ?? (fetch as unknown as Fetcher);
   const wait = options.wait ?? sleep;
-  const timeoutMs = Math.min(10_000, Math.max(1_000, Math.trunc(options.timeoutMs ?? 6_000)));
+  const timeoutMs = Math.min(10_000, Math.max(1_000, Math.trunc(options.timeoutMs ?? 3_500)));
   const maxAttempts = Math.min(2, Math.max(1, Math.trunc(options.maxAttempts ?? 2)));
   const report = (failure: TrxPriceFailure) => {
     try { options.onFailure?.(failure); } catch { /* diagnostics must not affect quote creation */ }
