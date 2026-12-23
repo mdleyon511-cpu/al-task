@@ -99,6 +99,9 @@ test("backup output is ignored and the runbook states platform export limitation
   assert.match(docs, /Free projects do not receive automatic daily database backups/i);
   assert.match(docs, /Auth users and Storage files require their own separately protected export process/i);
   assert.match(docs, /Never test restore against the live production project/i);
+  assert.match(docs, /written in plaintext/i);
+  assert.match(page, /plaintext locally/i);
+  assert.match(page, /Health & guarded recovery/);
   assert.match(docs, /has \*\*not\*\* been performed/i);
 });
 test("pgTAP and read-only precheck cover the monitor and recovery boundary", () => {
