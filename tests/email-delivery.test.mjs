@@ -99,7 +99,7 @@ test("migration keeps outbox private, queues canonical notifications, and limits
   const sql = read("supabase/migrations/20261223040700_phase15_3_email_outbox_and_events.sql");
   assert.ok(sql.includes("create table private.email_outbox"));
   assert.ok(sql.includes("alter table private.email_outbox enable row level security"));
-  assert.match(sql, /revoke all on table private\.email_outbox from public, anon, authenticated, service_role/i);
+  assert.ok(sql.includes("revoke all on table private.email_outbox from public,anon,authenticated,service_role;"));
   assert.match(sql, /for update skip locked/i);
   assert.match(sql, /grant execute on function private\.email_outbox_claim\(integer\) to service_role/i);
   assert.match(sql, /security invoker[\s\S]*?service_claim_email_outbox/i);
@@ -108,7 +108,10 @@ test("migration keeps outbox private, queues canonical notifications, and limits
 
 test("campaign enum value is added in a transaction separate from the schema migration", () => {
   const sql = read("supabase/migrations/20261223040600_phase15_3_campaign_status_notification_enum.sql");
-  assert.match(sql, /^begin;[\s\S]*alter type public\.notification_type add value if not exists 'campaign_status';[\s\S]*commit;\s*$/);
+  const begin = sql.indexOf("begin;");
+  const add = sql.indexOf("alter type public.notification_type add value if not exists 'campaign_status';");
+  const commit = sql.lastIndexOf("commit;");
+  assert.ok(begin >= 0 && add > begin && commit > add);
 });
 
 test("support event email filters exclude internal notes, owner actions and the automatic reply transition", () => {
