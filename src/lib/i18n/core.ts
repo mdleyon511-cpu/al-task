@@ -18,6 +18,7 @@ export function resolveLocale(
 
 const EN = {
   language: "Language",
+  menu: "Menu",
   saveLanguage: "Save",
   saving: "Saving…",
   languageSaved: "Language preference saved.",
@@ -60,6 +61,7 @@ const EN = {
 
 const BN: Record<keyof typeof EN, string> = {
   language: "ভাষা",
+  menu: "মেনু",
   saveLanguage: "সংরক্ষণ",
   saving: "সংরক্ষণ হচ্ছে…",
   languageSaved: "ভাষার পছন্দ সংরক্ষণ করা হয়েছে।",
