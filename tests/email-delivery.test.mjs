@@ -96,7 +96,7 @@ test("SMTP failures map to non-sensitive allow-listed codes", () => {
 });
 
 test("migration keeps outbox private, queues canonical notifications, and limits worker RPCs", () => {
-  const sql = read("supabase/migrations/20261223040700_phase15_3_email_outbox_and_events.sql");
+  const sql = read("supabase/migrations/20261223041438_phase15_3_email_outbox_and_events.sql");
   assert.ok(sql.includes("create table private.email_outbox"));
   assert.ok(sql.includes("alter table private.email_outbox enable row level security"));
   assert.ok(sql.includes("revoke all on table private.email_outbox from public,anon,authenticated,service_role;"));
@@ -107,7 +107,7 @@ test("migration keeps outbox private, queues canonical notifications, and limits
 });
 
 test("campaign enum value is added in a transaction separate from the schema migration", () => {
-  const sql = read("supabase/migrations/20261223040600_phase15_3_campaign_status_notification_enum.sql");
+  const sql = read("supabase/migrations/20261223041436_phase15_3_campaign_status_notification_enum.sql");
   const begin = sql.indexOf("begin;");
   const add = sql.indexOf("alter type public.notification_type add value if not exists 'campaign_status';");
   const commit = sql.lastIndexOf("commit;");
@@ -115,7 +115,7 @@ test("campaign enum value is added in a transaction separate from the schema mig
 });
 
 test("support event email filters exclude internal notes, owner actions and the automatic reply transition", () => {
-  const sql = read("supabase/migrations/20261223040700_phase15_3_email_outbox_and_events.sql");
+  const sql = read("supabase/migrations/20261223041438_phase15_3_email_outbox_and_events.sql");
   assert.ok(sql.includes("after insert on public.support_tickets"));
   assert.ok(sql.includes("after insert on public.support_ticket_events"));
   assert.ok(sql.includes("new.visibility<>'public'"));

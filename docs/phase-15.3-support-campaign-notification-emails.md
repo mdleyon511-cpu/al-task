@@ -42,8 +42,8 @@ App SMTP and Supabase Auth SMTP are separate. Signup confirmation and password r
 
 ## Database migrations
 
-1. `20261223040600_phase15_3_campaign_status_notification_enum.sql` adds `campaign_status` in its own transaction. PostgreSQL requires the enum addition to commit before another migration uses it.
-2. `20261223040700_phase15_3_email_outbox_and_events.sql` creates the private outbox, service-only claim/finish functions, and Support ticket/status triggers.
+1. `20261223041436_phase15_3_campaign_status_notification_enum.sql` adds `campaign_status` in its own transaction. PostgreSQL requires the enum addition to commit before another migration uses it.
+2. `20261223041438_phase15_3_email_outbox_and_events.sql` creates the private outbox, service-only claim/finish functions, and Support ticket/status triggers.
 
 The rollback removes only Phase 15.3 outbox objects and restores the Phase 08 notification writer. The additive enum label is intentionally retained; PostgreSQL enum-value removal is not safely reversible in this rollback.
 
