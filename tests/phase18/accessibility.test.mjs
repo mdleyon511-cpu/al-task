@@ -85,3 +85,28 @@ test("status and language controls remain labelled and keyboard reachable", () =
   assert.match(locale, /role="status" aria-live="polite"/);
   assert.match(support, /aria-invalid=\{!!\(local \?\? error\)\}/);
 });
+
+test("Admin website settings fields and confirmation checkboxes announce errors", () => {
+  const settings = read("src/components/phase06/WebsiteSettingsPanel.tsx");
+  assert.ok(settings.includes('aria-invalid={!!errors.platform_name}'));
+  assert.ok(settings.includes('aria-describedby={errors.public_announcement_title ? "website-public_announcement_title-error" : undefined}'));
+  assert.ok(settings.includes('aria-invalid={!!errors.confirm_maintenance}'));
+  assert.ok(settings.includes('FieldError id="website-confirm_maintenance-error"'));
+  assert.ok(settings.includes('aria-invalid={!!errors.confirm_public_announcement}'));
+});
+
+test("campaign service choice reports an accessible group-level validation error", () => {
+  const campaign = read("src/components/phase06/CampaignBuilder.tsx");
+  assert.ok(campaign.includes('role="group"'));
+  assert.ok(campaign.includes('aria-describedby={fe.service ? \`\${uid}-se\` : undefined}'));
+  assert.ok(campaign.includes('data-focus-invalid={fe.service ? "true" : undefined}'));
+  assert.ok(campaign.includes('<ul className="grid gap-2 sm:grid-cols-2">'));
+});
+
+test("wallet deposit amount outside the submit form is within the shared focus recovery scope", () => {
+  const wallet = read("src/components/phase06/WalletForms.tsx");
+  const ui = read("src/components/phase06/ui.tsx");
+  assert.ok(wallet.includes('className="space-y-5" data-form-scope'));
+  assert.ok(wallet.includes('aria-invalid={!!fe.amount}'));
+  assert.ok(ui.includes('closest("[data-form-scope]")'));
+});
