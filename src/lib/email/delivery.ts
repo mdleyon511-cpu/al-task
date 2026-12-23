@@ -100,7 +100,7 @@ export async function processEmailOutbox(batch = 3, outboxId?: string): Promise<
           destination: item.destination,
           siteOrigin: origin,
         });
-        await sendTransactionalEmail({ ...rendered, to: user.email });
+        await sendTransactionalEmail({...rendered, to: user.email});
         status = "sent";
       }
     } catch (failure) {
