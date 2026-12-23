@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { loadDocumentPreferences, loadPublicWebsiteSettings } from "@/lib/settings/public";
+import { updatePreferredLanguageAction } from "@/app/(protected)/account/settings/actions";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { PublicSiteAnnouncement, PublicSiteFooter } from "@/components/site/PublicSiteChrome";
 import "./globals.css";
@@ -43,14 +44,14 @@ async function RootBody({ children }: { children: ReactNode }) {
     loadPublicWebsiteSettings(),
     cookies(),
   ]);
-  const displayPreferences = await loadDocumentPreferences(
-    settings.website,
-    cookieStore.get("al-task-language")?.value,
-  );
+  const displayPreferences = await loadDocumentPreferences(settings.website);
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (
-    <LocaleProvider locale={displayPreferences.language}>
+    <LocaleProvider
+      locale={displayPreferences.language}
+      saveLanguageAction={updatePreferredLanguageAction}
+    >
       <div
         lang={displayPreferences.language}
         className="contents"
