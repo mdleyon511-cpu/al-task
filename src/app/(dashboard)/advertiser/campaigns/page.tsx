@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Empty } from "@/components/phase06/ui";
 import { dt, modeCtx, money } from "@/lib/phase06/pages";
 import { campaignStatusLabel } from "@/lib/campaigns/core/model";
+import { ResponsiveRecords } from "@/components/responsive/ResponsiveRecords";
 
 export const metadata = { title: "Campaigns — AL Task" };
 
@@ -15,23 +16,27 @@ export default async function CampaignsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Campaigns</h1>
-        <Link href="/advertiser/campaigns/new" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">New campaign</Link>
+        <Link href="/advertiser/campaigns/new" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">New campaign</Link>
       </header>
       {error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Your campaigns could not be loaded.</p>
         : rows.length === 0 ? <Empty>You have not launched a campaign yet.</Empty> : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-          <table className="min-w-full text-left text-sm"><caption className="sr-only">Your campaigns</caption>
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr>{["Campaign", "Service", "Status", "Progress", "Paid", "Launched"].map((h) => <th key={h} scope="col" className="px-3 py-2">{h}</th>)}</tr></thead>
-            <tbody>{rows.map((r) => {
-              const svc = Array.isArray(r.services) ? r.services[0] : r.services; const net = svc ? (Array.isArray(svc.networks) ? svc.networks[0] : svc.networks) : null;
-              return (<tr key={r.id} className="border-t border-slate-100">
-                <td className="px-3 py-2"><Link className="font-medium text-indigo-700 underline" href={`/advertiser/campaigns/${r.id}`}>{r.campaign_code}</Link></td>
-                <td className="px-3 py-2">{r.campaign_type === "pro" ? "Pro campaign" : `${net?.name ?? ""} ${svc?.service_name ?? ""}`}</td>
-                <td className="px-3 py-2">{campaignStatusLabel(r.status)}</td>
-                <td className="px-3 py-2">{r.submitted_count} / {r.quantity_total}</td>
-                <td className="px-3 py-2">{money(r.budget_total)}</td>
-                <td className="px-3 py-2">{dt(r.launched_at)}</td></tr>);
-            })}</tbody></table></div>)}
+        <ResponsiveRecords
+          caption="Your campaigns"
+          rows={rows}
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "campaign", label: "Campaign", render: (row) => <Link className="font-semibold text-indigo-700 underline" href={`/advertiser/campaigns/${row.id}`}>{String(row.campaign_code)}</Link> },
+            { key: "service", label: "Service", render: (row) => {
+              const service = Array.isArray(row.services) ? row.services[0] : row.services;
+              const network = service ? (Array.isArray(service.networks) ? service.networks[0] : service.networks) : null;
+              return row.campaign_type === "pro" ? "Pro campaign" : <span>{network?.name ?? ""} {service?.service_name ?? ""}</span>;
+            } },
+            { key: "status", label: "Status", render: (row) => campaignStatusLabel(row.status) },
+            { key: "progress", label: "Progress", render: (row) => `${row.submitted_count} / ${row.quantity_total}` },
+            { key: "paid", label: "Paid", render: (row) => money(row.budget_total) },
+            { key: "launched", label: "Launched", render: (row) => dt(row.launched_at) },
+          ]}
+        />)}}
     </div>
   );
 }
