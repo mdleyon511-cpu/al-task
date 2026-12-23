@@ -41,6 +41,7 @@ test("report triage is age-only and never automates account or moderation decisi
   assert.match(migration, /interval '24 hours'/);
   assert.match(migration, /interval '72 hours'/);
   assert.match(migration, /status in \('open', 'in_review'\)/);
+  assert.match(migration, /create index task_issue_reports_open_triage_idx[\s\S]*where review_status = 'open'/);
   assert.match(handlers, /service_triage_open_reports/);
   const triageStart = migration.indexOf("create or replace function private.triage_open_reports");
   const triageEnd = migration.indexOf("$function$;", triageStart);
