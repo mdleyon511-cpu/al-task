@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(36);
 
 select ok(to_regclass('private.email_outbox') is not null, 'Phase 15 canonical email outbox remains present');
 select ok(to_regclass('public.notifications') is not null, 'Phase 08 canonical notification table remains present');
@@ -21,6 +21,7 @@ select ok(not exists(select 1 from private.background_job_definitions where job_
 select ok(to_regprocedure('private.email_outbox_claim_v2(integer,uuid)') is not null, 'new private email claim function exists');
 select ok(to_regprocedure('private.email_outbox_finish_v2(uuid,uuid,text,text,boolean)') is not null, 'new private email finish function exists');
 select ok((select prosecdef from pg_proc where oid='private.email_outbox_claim_v2(integer,uuid)'::regprocedure), 'private email claim is SECURITY DEFINER');
+select ok(position('email-lease:' in pg_get_functiondef('private.email_outbox_claim_v2(integer,uuid)'::regprocedure)) > 0, 'every email lease has a durable delayed recovery job');
 select ok((select proconfig @> array['search_path=""'] from pg_proc where oid='private.email_outbox_claim_v2(integer,uuid)'::regprocedure), 'private email claim has an empty search_path');
 select ok(not (select prosecdef from pg_proc where oid='public.service_claim_email_outbox_v2(integer,uuid)'::regprocedure), 'public email claim wrapper is SECURITY INVOKER');
 select ok(not (select prosecdef from pg_proc where oid='public.service_finish_email_outbox_v2(uuid,uuid,text,text,boolean)'::regprocedure), 'public email finish wrapper is SECURITY INVOKER');

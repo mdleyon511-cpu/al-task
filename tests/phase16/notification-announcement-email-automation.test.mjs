@@ -48,6 +48,8 @@ test("email claims are fenced and concurrent workers use SKIP LOCKED", () => {
   assert.match(migration, /for update skip locked/i);
   assert.match(migration, /lease_token = gen_random_uuid\(\)/);
   assert.match(migration, /lease_expires_at = clock_timestamp\(\) \+ interval '60 seconds'/);
+  assert.match(migration, /durable delayed recovery run is created atomically/);
+  assert.match(migration, /'email-lease:' \|\| v_claim\.claimed_id::text/);
   assert.match(delivery, /service_claim_email_outbox_v2/);
   assert.match(delivery, /p_lease_token: item\.lease_token/);
   assert.match(delivery, /service_finish_email_outbox_v2/);

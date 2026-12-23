@@ -58,6 +58,7 @@ set search_path = ''
 as $function$
 declare
   v_batch integer := least(greatest(coalesce(p_batch, 3), 1), 3);
+  v_claim record;
 begin
   update private.email_outbox e
      set status = 'skipped',
@@ -99,47 +100,66 @@ begin
       and e.attempt_count < e.max_attempts;
   end if;
 
-  return query
-  with picked as (
-    select e.id
-      from private.email_outbox e
-     where (p_outbox_id is null or e.id = p_outbox_id)
-       and e.attempt_count < e.max_attempts
-       and (
-         (e.status = 'pending' and e.available_at <= clock_timestamp())
-         or
-         (e.status = 'processing' and e.lease_expires_at <= clock_timestamp())
-       )
-     order by e.available_at, e.created_at, e.id
-     for update skip locked
-     limit v_batch
-  ),
-  claimed as (
-    update private.email_outbox e
-       set status = 'processing',
-           attempt_count = e.attempt_count + 1,
-           started_at = clock_timestamp(),
-           finished_at = null,
-           last_error_code = null,
-           lease_token = gen_random_uuid(),
-           lease_expires_at = clock_timestamp() + interval '60 seconds'
-      from picked p
-     where e.id = p.id
-     returning e.id as outbox_id, e.notification_id, e.attempt_count, e.lease_token
-  )
-  select c.outbox_id,
-         c.notification_id,
-         n.user_id,
-         n.category,
-         n.notification_type::text,
-         n.title,
-         n.message,
-         n.destination,
-         c.attempt_count::integer,
-         c.lease_token
-    from claimed c
-    join public.notifications n on n.id = c.notification_id
-   order by c.outbox_id;
+  for v_claim in
+    with picked as (
+      select e.id
+        from private.email_outbox e
+       where (p_outbox_id is null or e.id = p_outbox_id)
+         and e.attempt_count < e.max_attempts
+         and (
+           (e.status = 'pending' and e.available_at <= clock_timestamp())
+           or
+           (e.status = 'processing' and e.lease_expires_at <= clock_timestamp())
+         )
+       order by e.available_at, e.created_at, e.id
+       for update skip locked
+       limit v_batch
+    ),
+    claimed as (
+      update private.email_outbox e
+         set status = 'processing',
+             attempt_count = e.attempt_count + 1,
+             started_at = clock_timestamp(),
+             finished_at = null,
+             last_error_code = null,
+             lease_token = gen_random_uuid(),
+             lease_expires_at = clock_timestamp() + interval '60 seconds'
+        from picked p
+       where e.id = p.id
+       returning e.id as claimed_id, e.notification_id,
+                 e.attempt_count, e.lease_token, e.lease_expires_at
+    )
+    select c.claimed_id, c.notification_id, n.user_id, n.category,
+           n.notification_type::text as notification_type,
+           n.title, n.message, n.destination,
+           c.attempt_count::integer as attempt_count,
+           c.lease_token, c.lease_expires_at
+      from claimed c
+      join public.notifications n on n.id = c.notification_id
+     order by c.claimed_id
+  loop
+    -- A durable delayed recovery run is created atomically with every claim.
+    -- If the SMTP process or serverless request disappears before finishing,
+    -- this run can reclaim the outbox row after the fencing lease expires.
+    perform private.background_job_enqueue(
+      'email.outbox',
+      'email-lease:' || v_claim.claimed_id::text || ':' || v_claim.attempt_count::text,
+      jsonb_build_object('outbox_id', v_claim.claimed_id),
+      v_claim.lease_expires_at
+    );
+
+    outbox_id := v_claim.claimed_id;
+    notification_id := v_claim.notification_id;
+    user_id := v_claim.user_id;
+    category := v_claim.category;
+    notification_type := v_claim.notification_type;
+    title := v_claim.title;
+    message := v_claim.message;
+    destination := v_claim.destination;
+    attempt_count := v_claim.attempt_count;
+    lease_token := v_claim.lease_token;
+    return next;
+  end loop;
 end;
 $function$;
 
