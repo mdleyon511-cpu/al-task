@@ -114,10 +114,10 @@ export function WebsiteSettingsPanel({
             <SectionHeading number="01" title="Platform identity" note="The public name and logo reference used by the AL Task site." />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="platform_name" label="Platform name" error={errors.platform_name}>
-                <input id="website-platform_name" name="platform_name" required minLength={2} maxLength={80} defaultValue={initialSettings.platformName} className={inputCls} />
+                <input id="website-platform_name" name="platform_name" required minLength={2} maxLength={80} defaultValue={initialSettings.platformName} aria-invalid={!!errors.platform_name} aria-describedby={errors.platform_name ? "website-platform_name-error" : undefined} className={inputCls} />
               </Field>
               <Field name="logo_reference" label="Logo reference" error={errors.logo_reference}>
-                <input id="website-logo_reference" name="logo_reference" maxLength={500} defaultValue={initialSettings.logoReference} placeholder="/logos/al-task-logo.png or https://…" className={inputCls} />
+                <input id="website-logo_reference" name="logo_reference" maxLength={500} defaultValue={initialSettings.logoReference} placeholder="/logos/al-task-logo.png or https://…" aria-invalid={!!errors.logo_reference} aria-describedby={errors.logo_reference ? "website-logo_reference-error" : undefined} className={inputCls} />
               </Field>
             </div>
             <p className="mt-3 text-xs text-slate-500">Use a local file path or an HTTPS image URL. Only the reference is stored; the logo file itself is not uploaded here.</p>
@@ -133,15 +133,15 @@ export function WebsiteSettingsPanel({
             <SectionHeading number="02" title="Support information" note="Contact details shown in the public site footer." />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="support_email" label="Support email" error={errors.support_email}>
-                <input id="website-support_email" name="support_email" type="email" maxLength={254} defaultValue={initialSettings.support.email} placeholder="support@example.com" className={inputCls} />
+                <input id="website-support_email" name="support_email" type="email" maxLength={254} defaultValue={initialSettings.support.email} placeholder="support@example.com" aria-invalid={!!errors.support_email} aria-describedby={errors.support_email ? "website-support_email-error" : undefined} className={inputCls} />
               </Field>
               <Field name="support_website" label="Support website or help page" error={errors.support_website}>
-                <input id="website-support_website" name="support_website" maxLength={500} defaultValue={initialSettings.support.website} placeholder="/account/help or https://…" className={inputCls} />
+                <input id="website-support_website" name="support_website" maxLength={500} defaultValue={initialSettings.support.website} placeholder="/account/help or https://…" aria-invalid={!!errors.support_website} aria-describedby={errors.support_website ? "website-support_website-error" : undefined} className={inputCls} />
               </Field>
             </div>
             <div className="mt-4">
               <Field name="support_message" label="Support note" error={errors.support_message}>
-                <textarea id="website-support_message" name="support_message" rows={2} maxLength={180} defaultValue={initialSettings.support.message} className={inputCls} />
+                <textarea id="website-support_message" name="support_message" rows={2} maxLength={180} defaultValue={initialSettings.support.message} aria-invalid={!!errors.support_message} aria-describedby={errors.support_message ? "website-support_message-error" : undefined} className={inputCls} />
               </Field>
             </div>
           </div>
@@ -149,16 +149,16 @@ export function WebsiteSettingsPanel({
           <div className={cardCls}>
             <SectionHeading number="03" title="Website configuration" note="Public metadata and defaults. A user's own saved language preference still takes priority." />
             <Field name="site_description" label="Website description" error={errors.site_description}>
-              <textarea id="website-site_description" name="site_description" rows={3} required minLength={20} maxLength={240} defaultValue={initialSettings.website.description} className={inputCls} />
+              <textarea id="website-site_description" name="site_description" rows={3} required minLength={20} maxLength={240} defaultValue={initialSettings.website.description} aria-invalid={!!errors.site_description} aria-describedby={errors.site_description ? "website-site_description-error" : undefined} className={inputCls} />
             </Field>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field name="default_language" label="Default language" error={errors.default_language}>
-                <select id="website-default_language" name="default_language" defaultValue={initialSettings.website.defaultLanguage} className={inputCls}>
+                <select id="website-default_language" name="default_language" defaultValue={initialSettings.website.defaultLanguage} aria-invalid={!!errors.default_language} aria-describedby={errors.default_language ? "website-default_language-error" : undefined} className={inputCls}>
                   <option value="en">English</option><option value="bn">বাংলা</option>
                 </select>
               </Field>
               <Field name="time_zone" label="Default time zone" error={errors.time_zone}>
-                <select id="website-time_zone" name="time_zone" defaultValue={TIME_ZONES.includes(initialSettings.website.timeZone as typeof TIME_ZONES[number]) ? initialSettings.website.timeZone : "UTC"} className={inputCls}>
+                <select id="website-time_zone" name="time_zone" defaultValue={TIME_ZONES.includes(initialSettings.website.timeZone as typeof TIME_ZONES[number]) ? initialSettings.website.timeZone : "UTC"} aria-invalid={!!errors.time_zone} aria-describedby={errors.time_zone ? "website-time_zone-error" : undefined} className={inputCls}>
                   {TIME_ZONES.map((zone) => <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>)}
                 </select>
               </Field>
@@ -173,12 +173,12 @@ export function WebsiteSettingsPanel({
             </label>
             <div className="mt-4">
               <Field name="maintenance_message" label="Visitor message" error={errors.maintenance_message}>
-                <textarea id="website-maintenance_message" name="maintenance_message" rows={2} maxLength={300} defaultValue={initialSettings.maintenance.message} className={inputCls} />
+                <textarea id="website-maintenance_message" name="maintenance_message" rows={2} maxLength={300} defaultValue={initialSettings.maintenance.message} aria-invalid={!!errors.maintenance_message} aria-describedby={errors.maintenance_message ? "website-maintenance_message-error" : undefined} className={inputCls} />
               </Field>
             </div>
             {maintenanceEnabled ? (
               <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-900">
-                <input type="checkbox" name="confirm_maintenance" value="true" className="mt-0.5 h-4 w-4 rounded border-amber-400" />
+                <input type="checkbox" name="confirm_maintenance" value="true" aria-invalid={!!errors.confirm_maintenance} aria-describedby={errors.confirm_maintenance ? "website-confirm_maintenance-error" : undefined} className="mt-0.5 h-4 w-4 rounded border-amber-400" />
                 <span>I understand that public visitor pages will be unavailable until maintenance mode is switched off.</span>
               </label>
             ) : <input type="hidden" name="confirm_maintenance" value="false" />}
@@ -211,7 +211,7 @@ export function WebsiteSettingsPanel({
             </div>
             {announcementEnabled ? (
               <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-700">
-                <input type="checkbox" name="confirm_public_announcement" value="true" className="mt-0.5 h-4 w-4 rounded border-slate-300" />
+                <input type="checkbox" name="confirm_public_announcement" value="true" aria-invalid={!!errors.confirm_public_announcement} aria-describedby={errors.confirm_public_announcement ? "website-confirm_public_announcement-error" : undefined} className="mt-0.5 h-4 w-4 rounded border-slate-300" />
                 <span>I have reviewed this message and confirm it is ready to be shown publicly.</span>
               </label>
             ) : <input type="hidden" name="confirm_public_announcement" value="false" />}
@@ -221,7 +221,7 @@ export function WebsiteSettingsPanel({
           <div className={cardCls}>
             <SectionHeading number="06" title="Change record" note="A short reason is saved with each settings change in the append-only Admin Activity Log." />
             <Field name="reason" label="Reason for this update" error={errors.reason}>
-              <textarea id="website-reason" name="reason" rows={2} required minLength={10} maxLength={500} placeholder="For example: Update public support details and maintenance notice." className={inputCls} />
+              <textarea id="website-reason" name="reason" rows={2} required minLength={10} maxLength={500} placeholder="For example: Update public support details and maintenance notice." aria-invalid={!!errors.reason} aria-describedby={errors.reason ? "website-reason-error" : undefined} className={inputCls} />
             </Field>
           </div>
         </fieldset>
