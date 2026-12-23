@@ -45,7 +45,7 @@ function CountTrend({ analytics, series }: {
   series: { key: CountKey; label: string }[];
 }) {
   return (
-    <div className="mt-5 space-y-5 overflow-x-auto">
+    <div role="region" aria-label="Admin analytics chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full space-y-5 overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
       <div className="min-w-max space-y-5">
         {series.map((item) => {
           const max = Math.max(1, ...analytics.trend.map((row) => row[item.key]));
@@ -93,7 +93,7 @@ function MoneyTrend({ analytics, series }: {
   series: { key: MoneyKey; label: string }[];
 }) {
   return (
-    <div className="mt-5 space-y-5 overflow-x-auto">
+    <div role="region" aria-label="Admin analytics chart. Scroll horizontally to view all periods." tabIndex={0} className="mt-5 max-w-full space-y-5 overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
       <div className="min-w-max space-y-5">
         {series.map((item) => {
           const max = analytics.trend.reduce((value, row) => row[item.key] > value ? row[item.key] : value, 0n);
@@ -146,7 +146,7 @@ function NetworkPerformance({ analytics }: { analytics: AdminAnalytics }) {
       {analytics.networkBreakdown.length === 0 ? (
         <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No launched campaigns were found in this period.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div role="region" aria-label="Admin analytics table. Scroll horizontally to view all columns." tabIndex={0} className="mt-4 max-w-full overflow-x-auto overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
           <table className="min-w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-slate-500">
               <tr>
