@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 // Central class strings: re-theme the auth screens here. They use neutral
@@ -13,14 +13,25 @@ export const buttonClass =
 export const linkClass = "font-medium text-indigo-700 underline-offset-2 hover:underline focus-visible:underline";
 
 export function Alert({ kind, children }: { kind: "error" | "success" | "info"; children: ReactNode }) {
+  const alertRef = useRef<HTMLDivElement>(null);
   const tone =
     kind === "error"
       ? "border-red-300 bg-red-50 text-red-900"
       : kind === "success"
         ? "border-green-300 bg-green-50 text-green-900"
         : "border-sky-300 bg-sky-50 text-sky-900";
+
+  useEffect(() => {
+    if (kind !== "error") return;
+    const form = alertRef.current?.closest("form");
+    const firstInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
+    if (!firstInvalid) return;
+    firstInvalid.focus();
+    firstInvalid.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [kind, children]);
+
   return (
-    <div role={kind === "error" ? "alert" : "status"} className={`rounded-lg border px-3 py-2 text-sm ${tone}`}>
+    <div ref={alertRef} role={kind === "error" ? "alert" : "status"} aria-atomic="true" className={`rounded-lg border px-3 py-2 text-sm ${tone}`}>
       {children}
     </div>
   );
@@ -31,16 +42,13 @@ export function Field({
 }: { label: string; name: string; error?: string; hint?: string; children: (p: { id: string; describedBy?: string; invalid: boolean }) => ReactNode }) {
   const id = useId();
   const fid = `${id}-${name}`;
-  const describedBy = error ? `${fid}-err` : hint ? `${fid}-hint` : undefined;
+  const describedBy = [hint ? `${fid}-hint` : null, error ? `${fid}-err` : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="space-y-1.5">
       <label htmlFor={fid} className="block text-sm font-medium text-slate-800">{label}</label>
       {children({ id: fid, describedBy, invalid: !!error })}
-      {error ? (
-        <p id={`${fid}-err`} className="text-sm text-red-700">{error}</p>
-      ) : hint ? (
-        <p id={`${fid}-hint`} className="text-xs text-slate-600">{hint}</p>
-      ) : null}
+      {hint ? <p id={`${fid}-hint`} className="text-xs text-slate-600">{hint}</p> : null}
+      {error ? <p id={`${fid}-err`} aria-live="polite" aria-atomic="true" className="text-sm text-red-700">{error}</p> : null}
     </div>
   );
 }

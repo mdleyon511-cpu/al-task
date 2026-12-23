@@ -70,7 +70,8 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
         <section aria-labelledby={`${uid}-s`}>
           <h2 id={`${uid}-s`} className="text-base font-bold text-slate-900">2. Choose a service on {card.name}</h2>
           <FieldError id={`${uid}-se`} text={fe.service} />
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div role="group" aria-labelledby={`${uid}-s`} aria-describedby={fe.service ? `${uid}-se` : undefined} tabIndex={-1} data-focus-invalid={fe.service ? "true" : undefined}>
+            <ul className="grid gap-2 sm:grid-cols-2">
             {card.services.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={s.id === serviceId} onClick={() => setServiceId(s.id)}
@@ -80,7 +81,8 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
                 </button>
               </li>
             ))}
-          </ul>
+            </ul>
+          </div>
         </section>
       ) : null}
 
@@ -90,12 +92,12 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor={`${uid}-u`} className="text-sm font-medium text-slate-800">Link to the {card.name} content</label>
-              <input id={`${uid}-u`} name="targetUrl" type="url" required placeholder={`https://${targetHosts(card.slug)[0] ?? "example.com"}/…`} className={inputCls} aria-describedby={fe.targetUrl ? `${uid}-ue` : undefined} />
+              <input id={`${uid}-u`} name="targetUrl" type="url" required placeholder={`https://${targetHosts(card.slug)[0] ?? "example.com"}/…`} className={inputCls} aria-invalid={!!fe.targetUrl} aria-describedby={fe.targetUrl ? `${uid}-ue` : undefined} />
               <FieldError id={`${uid}-ue`} text={fe.targetUrl} />
             </div>
             <div>
               <label htmlFor={`${uid}-qty`} className="text-sm font-medium text-slate-800">Quantity (1 – {MAX_CAMPAIGN_UNITS.toLocaleString("en-US")})</label>
-              <input id={`${uid}-qty`} name="quantity" inputMode="numeric" required value={qty} onChange={(e) => setQty(e.target.value)} className={inputCls} aria-describedby={fe.quantity ? `${uid}-qe` : undefined} />
+              <input id={`${uid}-qty`} name="quantity" inputMode="numeric" required value={qty} onChange={(e) => setQty(e.target.value)} className={inputCls} aria-invalid={!!fe.quantity} aria-describedby={fe.quantity ? `${uid}-qe` : undefined} />
               <FieldError id={`${uid}-qe`} text={fe.quantity} />
             </div>
           </div>
@@ -119,7 +121,7 @@ export function CampaignBuilder({ networks, services, templates, requestId, bala
           </div>
 
           <div className="mt-4 flex items-start gap-2">
-            <input id={`${uid}-c`} type="checkbox" name="confirm" required className="mt-1 h-4 w-4" />
+            <input id={`${uid}-c`} type="checkbox" name="confirm" required aria-invalid={!!fe.confirm} aria-describedby={fe.confirm ? `${uid}-ce` : undefined} className="mt-1 h-4 w-4" />
             <label htmlFor={`${uid}-c`} className="text-sm text-slate-800">I understand the total is charged from my wallet when I launch, the campaign cannot be edited afterwards, and a cancelled campaign is <strong>not refunded</strong>.</label>
           </div>
           <FieldError id={`${uid}-ce`} text={fe.confirm} />

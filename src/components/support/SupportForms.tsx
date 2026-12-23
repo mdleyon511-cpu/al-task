@@ -17,7 +17,7 @@ function FilePicker({ id, error }: { id: string; error?: string }) {
   return (
     <div>
       <label htmlFor={id} className="text-sm font-medium text-slate-800">Attachments (optional)</label>
-      <input id={id} name="files" type="file" multiple accept="image/png,image/jpeg,image/webp" aria-describedby={`${id}-h ${id}-e`}
+      <input id={id} name="files" type="file" multiple accept="image/png,image/jpeg,image/webp" aria-invalid={!!(local ?? error)} aria-describedby={`${id}-h ${id}-e`}
         onChange={(e) => {
           const f = Array.from(e.currentTarget.files ?? []);
           if (f.length > MAX_FILES) setLocal(`Choose at most ${MAX_FILES} files.`);

@@ -13,7 +13,7 @@ import { FOCUSABLE_SELECTOR, cycleFocus } from "@/lib/dashboard/core/nav";
 function focusables(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !(el instanceof HTMLInputElement && el.type === "hidden") && !el.hidden && el.getClientRects().length > 0,
+    (el) => !(el instanceof HTMLInputElement && el.type === "hidden") && !el.hidden && el.getAttribute("aria-hidden") !== "true" && el.getClientRects().length > 0,
   );
 }
 
@@ -27,8 +27,9 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const first = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? focusables(panel.current)[0];
-    first?.focus();
+    const items = focusables(panel.current);
+    const first = items.find((item) => item.hasAttribute("data-autofocus")) ?? items[0];
+    (first ?? panel.current)?.focus();
     return () => {
       document.body.style.overflow = prevOverflow;
       const o = opener.current;
@@ -41,6 +42,11 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
     if (e.key === "Escape") { e.stopPropagation(); close.current(); return; }
     if (e.key !== "Tab" || !panel.current) return;
     const items = focusables(panel.current);
+    if (items.length === 0) {
+      e.preventDefault();
+      panel.current?.focus();
+      return;
+    }
     const target = cycleFocus(items.indexOf(document.activeElement as HTMLElement), items.length, e.shiftKey);
     if (target !== null) { e.preventDefault(); items[target]?.focus(); }
   }
@@ -48,7 +54,7 @@ export function Modal({ titleId, onClose, fallbackFocusId, children }: { titleId
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" onKeyDown={onKeyDown}
       onMouseDown={(e) => { if (e.target === e.currentTarget) close.current(); }}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId}
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
         {children}
       </div>

@@ -41,13 +41,13 @@ export function SubmitProofForm({ reservationId }: { reservationId: string }) {
       <Message state={state} />
       <div>
         <label htmlFor={`${uid}-proof`} className="text-sm font-medium text-slate-800">Proof screenshot</label>
-        <input id={`${uid}-proof`} name="proof" type="file" accept="image/png,image/jpeg,image/webp" required aria-describedby={fe.file ? `${uid}-f` : undefined} className={inputCls} />
+        <input id={`${uid}-proof`} name="proof" type="file" accept="image/png,image/jpeg,image/webp" required aria-invalid={!!fe.file} aria-describedby={fe.file ? `${uid}-f` : undefined} className={inputCls} />
         <p className="mt-1 text-xs text-slate-600">PNG, JPEG or WebP, up to 5 MB. Do not include passwords or private information.</p>
         <FieldError id={`${uid}-f`} text={fe.file} />
       </div>
       <div>
         <label htmlFor={`${uid}-note`} className="text-sm font-medium text-slate-800">Note (optional)</label>
-        <textarea id={`${uid}-note`} name="note" rows={2} maxLength={500} className={inputCls} />
+        <textarea id={`${uid}-note`} name="note" rows={2} maxLength={500} aria-invalid={!!fe.note} aria-describedby={fe.note ? `${uid}-n` : undefined} className={inputCls} />
         <FieldError id={`${uid}-n`} text={fe.note} />
       </div>
       <SubmitButton pending="Submitting…">Submit proof</SubmitButton>
@@ -61,13 +61,13 @@ export function ReportTaskForm({ campaignId }: { campaignId: string }) {
   const fe = fieldErrors(state);
   return (
     <details className={cardCls}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-800">Report this task</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">Report this task</summary>
       <form action={action} className="mt-3 space-y-3">
         <input type="hidden" name="campaignId" value={campaignId} />
         <Message state={state} />
         <div>
           <label htmlFor={`${uid}-c`} className="text-sm font-medium text-slate-800">What is wrong?</label>
-          <select id={`${uid}-c`} name="category" required defaultValue="" className={inputCls}>
+          <select id={`${uid}-c`} name="category" required defaultValue="" aria-invalid={!!fe.category} aria-describedby={fe.category ? `${uid}-ce` : undefined} className={inputCls}>
             <option value="" disabled>Choose…</option>
             {REPORT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
@@ -75,7 +75,8 @@ export function ReportTaskForm({ campaignId }: { campaignId: string }) {
         </div>
         <div>
           <label htmlFor={`${uid}-d`} className="text-sm font-medium text-slate-800">Details (optional)</label>
-          <textarea id={`${uid}-d`} name="details" rows={2} maxLength={1000} className={inputCls} />
+          <textarea id={`${uid}-d`} name="details" rows={2} maxLength={1000} aria-invalid={!!fe.details} aria-describedby={fe.details ? `${uid}-de` : undefined} className={inputCls} />
+          <FieldError id={`${uid}-de`} text={fe.details} />
         </div>
         <SubmitButton tone="neutral" pending="Sending…">Send report</SubmitButton>
       </form>
