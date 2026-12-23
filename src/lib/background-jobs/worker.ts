@@ -133,7 +133,9 @@ export async function processBackgroundJobBatch(batch = 10): Promise<BackgroundJ
         p_extend_seconds: LEASE_SECONDS,
       }).then(({ data, error }) => {
         if (error || data !== true) loseLease();
-      }).catch(loseLease);
+      }, () => {
+        loseLease();
+      });
     }, HEARTBEAT_MS);
 
     let outcome: "succeeded" | "failed" = "succeeded";
