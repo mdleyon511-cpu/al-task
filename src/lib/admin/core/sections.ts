@@ -166,6 +166,7 @@ export const SECTIONS: readonly Section[] = [
   },
   { id: "email-infrastructure", slug: "email-infrastructure", title: "Email Infrastructure", summary: "Review the server-side SMTP transport, verify the connection, and send a controlled test message.", viewAny: ["email.smtp_manage"], panels: [] },
   { id: "integrations", slug: "integrations", title: "Integration Health", summary: "Check live Supabase services, private Storage access, SMTP transport and approved public API connections.", viewAny: ["email.smtp_manage"], panels: [] },
+  { id: "background-jobs", slug: "background-jobs", title: "Background Jobs & Recovery", summary: "Live queue, lease and retry health. Job payloads, worker identities and private file paths are never shown.", viewAny: ["background_jobs.view"], panels: [] },
 ];
 
 export const sectionBySlug = (slug: string): Section | undefined => SECTIONS.find((s) => s.slug === slug);

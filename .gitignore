@@ -46,3 +46,6 @@ next-env.d.ts
 .phase06-backup/
 
 .phase07-backup/
+
+# Production logical backups (never commit database or Auth exports)
+/backups/
