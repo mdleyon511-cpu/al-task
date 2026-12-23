@@ -9,6 +9,7 @@ import { ADMIN_PAGE_SIZE, paramName, type PanelData, type Sp, readFilters } from
 import { dt, money } from "@/lib/phase06/pages";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { LocalizedAdminLabel } from "@/components/i18n/LocalizedText";
+import { ResponsiveRecords } from "@/components/responsive/ResponsiveRecords";
 
 export function AdminShell({ permissions, current, email, children }: { permissions: ReadonlySet<string>; current: string | null; email: string; children: ReactNode }) {
   const items = visibleSections(permissions);
@@ -30,11 +31,11 @@ export function AdminShell({ permissions, current, email, children }: { permissi
           <p className="text-xs text-slate-600" title="Signed-in Admin">{email}</p>
         </div>
       </header>
-      <div className="mx-auto flex max-w-[1400px] gap-6 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] min-w-0 gap-4 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6">
         <aside className="hidden w-60 shrink-0 lg:block"><nav aria-label="Admin sections">{nav}</nav></aside>
         <div className="min-w-0 flex-1">
           <details className="mb-4 rounded-xl border border-slate-200 bg-white lg:hidden">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Admin menu</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-sm font-semibold">Admin menu</summary>
             <nav aria-label="Admin sections (mobile)" className="border-t border-slate-100 p-2">{nav}</nav>
           </details>
           <main id="main">{children}</main>
@@ -86,55 +87,59 @@ export function AdminPanelView({ section, panel, data, sp, permissions, extraLin
   const headerActions = (panel.headerActions ?? []).map((r) => ({ ref: r, dto: toDto(r, permissions) })).filter((x): x is { ref: RowActionRef; dto: ActionDto } => x.dto !== null);
   return (
     <section aria-labelledby={`p-${panel.id}`} className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <h2 id={`p-${panel.id}`} className="text-lg font-bold">{panel.title}</h2>
-        {headerActions.length ? <div className="flex flex-wrap gap-2">{headerActions.map(({ dto }) => <AdminActionForm key={dto.id} action={dto} rowId="" requestId={crypto.randomUUID()} />)}</div> : null}
+        {headerActions.length ? <div className="flex min-w-0 flex-wrap gap-2">{headerActions.map(({ dto }) => <AdminActionForm key={dto.id} action={dto} rowId="" requestId={crypto.randomUUID()} />)}</div> : null}
       </div>
       {panel.note ? <p className="mt-1 text-sm text-slate-700">{panel.note}</p> : null}
       {panel.filters?.length ? (
-        <form method="get" className="mt-3 flex flex-wrap items-end gap-3" role="search">
+        <form method="get" className="mt-3 grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap" role="search">
           {Object.entries(sp).map(([k, v]) => { const s = Array.isArray(v) ? v[0] : v; const mine = (panel.filters ?? []).some((x) => paramName(multi, panel.id, x.name) === k) || k === paramName(multi, panel.id, "page"); return s && !mine ? <input key={k} type="hidden" name={k} value={s} /> : null; })}
           {panel.filters.map((fl) => {
             const name = paramName(multi, panel.id, fl.name); const id = `f-${panel.id}-${fl.name}`;
             return (
               <div key={fl.name}>
                 <label htmlFor={id} className="block text-xs font-medium text-slate-800">{fl.label}</label>
-                {fl.kind === "search" ? <input id={id} name={name} defaultValue={f.q ?? ""} maxLength={60} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
-                  : <select id={id} name={name} defaultValue={f.status ?? ""} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"><option value="">All</option>{fl.options?.map((o) => <option key={o} value={o}>{o}</option>)}</select>}
+                {fl.kind === "search" ? <input id={id} name={name} defaultValue={f.q ?? ""} maxLength={60} className="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-64" />
+                  : <select id={id} name={name} defaultValue={f.status ?? ""} className="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-48"><option value="">All</option>{fl.options?.map((o) => <option key={o} value={o}>{o}</option>)}</select>}
               </div>
             );
           })}
-          <button type="submit" className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-800">Apply</button>
+          <button type="submit" className="min-h-11 w-full rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 sm:w-auto">Apply</button>
         </form>
       ) : null}
       <div className="mt-3">
         {data.error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{data.error}</p>
           : data.rows.length === 0 ? <Empty>{panel.emptyText}</Empty> : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-            <table className="min-w-full text-left text-sm"><caption className="sr-only">{panel.title}</caption>
-              <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr>{panel.columns.map((c) => <th key={c.key} scope="col" className="px-3 py-2">{c.label}</th>)}{actions.length || extraLinks ? <th scope="col" className="px-3 py-2">Actions</th> : null}</tr></thead>
-              <tbody>{data.rows.map((row, i) => {
-                const key = String(cell(row, panel.rowKey) ?? i);
-                return (
-                  <tr key={key + i} className="border-t border-slate-100 align-top">
-                    {panel.columns.map((c) => <td key={c.key} className="px-3 py-2">{renderCell(c, cell(row, c.key))}</td>)}
-                    {actions.length || extraLinks ? (
-                      <td className="min-w-40 space-y-1 px-3 py-2">
-                        {extraLinks?.(row)}
-                        {actions.filter(({ ref }) => !ref.when || ref.when.in.includes(String(cell(row, ref.when.key)))).map(({ ref, dto }) => {
-                          const rowDto = toDto(ref, permissions, row);
-                          return rowDto ? <AdminActionForm key={dto.id} action={rowDto} rowId={key} requestId={crypto.randomUUID()} /> : null;
-                        })}
-                      </td>) : null}
-                  </tr>);
-              })}</tbody></table>
-          </div>)}
+          <ResponsiveRecords
+            caption={panel.title}
+            rows={data.rows}
+            rowKey={(row, index) => String(cell(row, panel.rowKey) ?? index) + "-" + index}
+            columns={panel.columns.map((column) => ({
+              key: column.key,
+              label: column.label,
+              render: (row) => renderCell(column, cell(row, column.key)),
+            }))}
+            renderActions={actions.length || extraLinks ? (row, index) => {
+              const key = String(cell(row, panel.rowKey) ?? index);
+              const visibleActions = actions.filter(({ ref }) => !ref.when || ref.when.in.includes(String(cell(row, ref.when.key))));
+              return (
+                <div className="flex min-w-0 flex-wrap items-start gap-2">
+                  {extraLinks?.(row)}
+                  {visibleActions.map(({ ref, dto }) => {
+                    const rowDto = toDto(ref, permissions, row);
+                    return rowDto ? <AdminActionForm key={dto.id} action={rowDto} rowId={key} requestId={crypto.randomUUID()} /> : null;
+                  })}
+                </div>
+              );
+            } : undefined}
+          />)}
       </div>
       {f.page > 1 || data.hasNext ? (
-        <nav aria-label={`${panel.title} pages`} className="mt-3 flex items-center gap-3 text-sm">
-          {f.page > 1 ? <Link className="underline" href={href(f.page - 1)}>Previous</Link> : null}
+        <nav aria-label={`${panel.title} pages`} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          {f.page > 1 ? <Link className="inline-flex min-h-11 items-center rounded-lg px-3 underline" href={href(f.page - 1)}>Previous</Link> : null}
           <span>Page {f.page} ({ADMIN_PAGE_SIZE} per page)</span>
-          {data.hasNext ? <Link className="underline" href={href(f.page + 1)}>Next</Link> : null}
+          {data.hasNext ? <Link className="inline-flex min-h-11 items-center rounded-lg px-3 underline" href={href(f.page + 1)}>Next</Link> : null}
         </nav>) : null}
     </section>
   );
