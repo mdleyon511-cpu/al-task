@@ -14,7 +14,7 @@ export interface NetClient {
     select(columns: string): { eq(col: string, val: string): { maybeSingle(): PromiseLike<QueryResult> } };
   };
 }
-export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } };
+export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
 export type FlowUser = { id: string; emailConfirmed: boolean } | null;
 export type Deps = { client: NetClient; user: FlowUser; limiter: Limiter; ip: string | null };
 
@@ -49,13 +49,13 @@ export function mapDbError(err: { message?: string; code?: string } | null | und
 
 const err = (message: string, extra: Partial<Extract<ActionState, { status: "error" }>> = {}): ActionState => ({ status: "error", message, stamp: Date.now(), ...extra });
 
-function gate(d: Deps, key: string, lim: { max: number; windowMs: number }): ActionState | null {
+async function gate(d: Deps, key: string, lim: { max: number; windowMs: number }): Promise<ActionState | null> {
   if (!d.user) return err(SIGN_IN);
   if (!d.user.emailConfirmed) return err("Please confirm your e-mail address first.");
-  const r = d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
+  const r = await d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
   if (!r.ok) return err(`Too many attempts. Please wait ${r.retryAfterSec} seconds and try again.`);
   if (d.ip) {
-    const r2 = d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
+    const r2 = await d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
     if (!r2.ok) return err(`Too many attempts. Please wait ${r2.retryAfterSec} seconds and try again.`);
   }
   return null;
@@ -64,7 +64,7 @@ function gate(d: Deps, key: string, lim: { max: number; windowMs: number }): Act
 const text = (raw: Record<string, unknown>, k: string) => (typeof raw[k] === "string" ? (raw[k] as string) : "");
 
 export async function linkAccountFlow(d: Deps, raw: Record<string, unknown>): Promise<ActionState> {
-  const blocked = gate(d, "net-link", LINK_LIMIT);
+  const blocked = await gate(d, "net-link", LINK_LIMIT);
   if (blocked) return blocked;
   const values = { username: text(raw, "username"), url: text(raw, "url") };
   const v = validateSubmission({ networkSlug: text(raw, "networkSlug"), ...values, confirmPhoto: asBool(raw.confirmPhoto), confirmPublic: asBool(raw.confirmPublic) });
@@ -89,7 +89,7 @@ export async function linkAccountFlow(d: Deps, raw: Record<string, unknown>): Pr
 }
 
 export async function unlinkAccountFlow(d: Deps, raw: Record<string, unknown>): Promise<ActionState> {
-  const blocked = gate(d, "net-unlink", UNLINK_LIMIT);
+  const blocked = await gate(d, "net-unlink", UNLINK_LIMIT);
   if (blocked) return blocked;
   const id = text(raw, "accountId");
   if (!UUID.test(id)) return err("This account was not found.");

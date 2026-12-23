@@ -54,7 +54,7 @@ export async function changePasswordFlow(
   deps: SecurityDeps,
   raw: Record<string, unknown>,
 ): Promise<ActionState<undefined>> {
-  const blocked = gate(deps, "account-security-password", { max: 5, windowMs: 10 * 60_000 });
+  const blocked = await gate(deps, "account-security-password", { max: 5, windowMs: 10 * 60_000 });
   if (blocked) return blocked;
 
   const errors = validatePasswordChange(raw);
@@ -89,7 +89,7 @@ export async function changeEmailFlow(
   raw: Record<string, unknown>,
   emailRedirectTo: string,
 ): Promise<ActionState<undefined>> {
-  const blocked = gate(deps, "account-security-email", { max: 3, windowMs: 15 * 60_000 });
+  const blocked = await gate(deps, "account-security-email", { max: 3, windowMs: 15 * 60_000 });
   if (blocked) return blocked;
   if (!deps.user?.email) return fail("Your account email could not be loaded. Sign in again.");
 
@@ -122,7 +122,7 @@ export async function changeEmailFlow(
 export async function signOutOtherSessionsFlow(
   deps: SecurityDeps,
 ): Promise<ActionState<undefined>> {
-  const blocked = gate(deps, "account-security-sessions", { max: 3, windowMs: 10 * 60_000 });
+  const blocked = await gate(deps, "account-security-sessions", { max: 3, windowMs: 10 * 60_000 });
   if (blocked) return blocked;
 
   try {

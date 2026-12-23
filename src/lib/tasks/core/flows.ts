@@ -28,7 +28,7 @@ export const TASK_ERRORS: Readonly<Record<string, string>> = {
 const LIMIT = { max: 30, windowMs: 10 * 60_000 };
 
 export async function reserveTaskFlow(d: TaskDeps, raw: { campaignId?: unknown }): Promise<ActionState<{ reservationId: string }>> {
-  const b = gate(d, "task-start", LIMIT); if (b) return b;
+  const b = await gate(d, "task-start", LIMIT); if (b) return b;
   if (!isUuid(raw.campaignId)) return fail("This task was not found.");
   try {
     const r = await d.client.rpc("reserve_task", { p_campaign_id: raw.campaignId });
@@ -38,7 +38,7 @@ export async function reserveTaskFlow(d: TaskDeps, raw: { campaignId?: unknown }
 }
 
 export async function cancelTaskFlow(d: TaskDeps, raw: { reservationId?: unknown }): Promise<ActionState> {
-  const b = gate(d, "task-cancel", LIMIT); if (b) return b;
+  const b = await gate(d, "task-cancel", LIMIT); if (b) return b;
   if (!isUuid(raw.reservationId)) return fail("This task was not found.");
   try {
     const r = await d.client.rpc("cancel_task_reservation", { p_reservation_id: raw.reservationId });
@@ -48,7 +48,7 @@ export async function cancelTaskFlow(d: TaskDeps, raw: { reservationId?: unknown
 }
 
 export async function reportTaskFlow(d: TaskDeps, raw: { campaignId?: unknown; category?: unknown; details?: unknown }): Promise<ActionState> {
-  const b = gate(d, "task-report", { max: 15, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "task-report", { max: 15, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.campaignId)) return fail("This task was not found.");
   if (!isReportCategory(raw.category)) return fail("Choose what is wrong with this task.", { category: "Choose a reason." });
   const details = typeof raw.details === "string" ? raw.details.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";
@@ -63,7 +63,7 @@ export async function reportTaskFlow(d: TaskDeps, raw: { campaignId?: unknown; c
 export type SubmitRaw = { reservationId?: unknown; note?: unknown; file?: { bytes: Uint8Array } | null };
 /** Validates and stores the proof screenshot privately, then submits. The path is built from the SESSION user, never from the form. */
 export async function submitTaskFlow(d: TaskDeps, raw: SubmitRaw): Promise<ActionState> {
-  const b = gate(d, "task-submit", LIMIT); if (b) return b;
+  const b = await gate(d, "task-submit", LIMIT); if (b) return b;
   if (!isUuid(raw.reservationId)) return fail("This task was not found.");
   if (!raw.file) return fail("Upload a screenshot as proof.", { file: "Choose a screenshot." });
   const note = typeof raw.note === "string" ? raw.note.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";

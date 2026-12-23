@@ -1,7 +1,8 @@
 // Best-effort in-memory sliding-window limiter. Pure module.
 // LIMITATION: per server instance only. It slows casual abuse; Supabase Auth's
 // own rate limits remain the real protection.
-export type Limiter = { hit(key: string, limit: number, windowMs: number, now?: number): { ok: boolean; retryAfterSec: number } };
+export type RateLimitResult = { ok: boolean; retryAfterSec: number };
+export type Limiter = { hit(key: string, limit: number, windowMs: number, now?: number): RateLimitResult | Promise<RateLimitResult> };
 
 export function createLimiter(maxKeys = 5000): Limiter {
   const hits = new Map<string, number[]>();

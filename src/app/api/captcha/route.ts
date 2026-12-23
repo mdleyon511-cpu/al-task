@@ -9,7 +9,7 @@ export async function GET() {
   // null when no trusted client-IP header is configured: then no per-IP limit is applied
   // (never a shared "unknown" bucket). See core/captcha-limit.ts.
   const ip = await clientIp();
-  const r = limitCaptchaIssue(limiter, ip);
+  const r = await limitCaptchaIssue(limiter, ip);
   if (!r.ok) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { "Retry-After": String(r.retryAfterSec), "Cache-Control": "no-store" } });
   }

@@ -70,9 +70,9 @@ type Raw = Record<string, unknown>;
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const TOO_MANY = (s: number) => `Too many attempts. Please wait ${s} seconds and try again.`;
 
-function throttled(limiter: Limiter, key: string | null, limit: number, windowMs: number): ActionState | null {
+async function throttled(limiter: Limiter, key: string | null, limit: number, windowMs: number): Promise<ActionState | null> {
   if (key === null) return null; // no trusted client IP: IP-keyed limit is skipped (see docs, trust model)
-  const r = limiter.hit(key, limit, windowMs);
+  const r = await limiter.hit(key, limit, windowMs);
   return r.ok ? null : { status: "error", message: TOO_MANY(r.retryAfterSec), cooldownSec: r.retryAfterSec };
 }
 const ipKey = (prefix: string, ip: string | null) => (ip ? `${prefix}:${ip}` : null);
@@ -88,7 +88,7 @@ export async function signUpFlow(
   },
   raw: Raw,
 ): Promise<ActionState> {
-  const t = throttled(deps.limiter, ipKey("signup", deps.ip), 5, 10 * 60_000);
+  const t = await throttled(deps.limiter, ipKey("signup", deps.ip), 5, 10 * 60_000);
   if (t) return t;
 
   const fieldErrors = validateSignup({
@@ -114,7 +114,7 @@ export async function signUpFlow(
     };
   }
 
-  const perEmail = deps.limiter.hit(`signup-email:${normaliseEmail(raw.email)}`, 3, 10 * 60_000);
+  const perEmail = await deps.limiter.hit(`signup-email:${normaliseEmail(raw.email)}`, 3, 10 * 60_000);
   if (!perEmail.ok) return { status: "error", refreshCaptcha: true, message: TOO_MANY(perEmail.retryAfterSec), cooldownSec: perEmail.retryAfterSec };
 
   const { data, error } = await deps.client.auth.signUp({
@@ -154,7 +154,7 @@ export async function loginFlow(
   raw: Raw,
   next?: string | null,
 ): Promise<ActionState> {
-  const t = throttled(deps.limiter, ipKey("login", deps.ip), 10, 60_000);
+  const t = await throttled(deps.limiter, ipKey("login", deps.ip), 10, 60_000);
   if (t) return t;
 
   const fieldErrors = validateLogin({ email: raw.email, password: raw.password });
@@ -162,7 +162,7 @@ export async function loginFlow(
 
   const email = normaliseEmail(raw.email);
   // Per-address limit (also the only limit when no trusted client IP is known).
-  const te = throttled(deps.limiter, `login-email:${email}`, 10, 60_000);
+  const te = await throttled(deps.limiter, `login-email:${email}`, 10, 60_000);
   if (te) return te;
 
   const { error } = await deps.client.auth.signInWithPassword({ email, password: raw.password as string });
@@ -184,12 +184,12 @@ export async function resendConfirmationFlow(
     message: "If this address is waiting for confirmation, a new link is on its way.",
     cooldownSec: 60,
   };
-  const t = throttled(deps.limiter, ipKey("resend-ip", deps.ip), 5, 10 * 60_000);
+  const t = await throttled(deps.limiter, ipKey("resend-ip", deps.ip), 5, 10 * 60_000);
   if (t) return t;
   const emailError = validateEmail(raw.email);
   if (emailError) return { status: "error", fieldErrors: { email: emailError } };
   const email = normaliseEmail(raw.email);
-  if (!deps.limiter.hit(`resend-email:${email}`, 1, 60_000).ok) return neutral;
+  if (!(await deps.limiter.hit(`resend-email:${email}`, 1, 60_000)).ok) return neutral;
   // Errors (unknown, already confirmed, provider limits) are deliberately hidden.
   await deps.client.auth.resend({ type: "signup", email, options: { emailRedirectTo: deps.emailRedirectTo } });
   return neutral;
@@ -203,7 +203,7 @@ export async function verifyEmailCodeFlow(
   const emailError = validateEmail(raw.email);
   if (emailError) return { status: "error", fieldErrors: { email: emailError } };
   const email = normaliseEmail(raw.email);
-  const ipLimit = throttled(deps.limiter, ipKey("verify-" + deps.mode + "-ip", deps.ip), 10, 10 * 60_000);
+  const ipLimit = await throttled(deps.limiter, ipKey("verify-" + deps.mode + "-ip", deps.ip), 10, 10 * 60_000);
   if (ipLimit) return { ...ipLimit, values: { email } };
 
   const token = typeof raw.token === "string" ? raw.token : "";
@@ -211,7 +211,7 @@ export async function verifyEmailCodeFlow(
     return { status: "error", fieldErrors: { token: "Enter the 6-digit code from your email." }, values: { email } };
   }
 
-  const addressLimit = deps.limiter.hit("verify-" + deps.mode + "-email:" + email, 6, 10 * 60_000);
+  const addressLimit = await deps.limiter.hit("verify-" + deps.mode + "-email:" + email, 6, 10 * 60_000);
   if (!addressLimit.ok) {
     return { status: "error", message: TOO_MANY(addressLimit.retryAfterSec), cooldownSec: addressLimit.retryAfterSec, values: { email } };
   }
@@ -237,7 +237,7 @@ export async function forgotPasswordFlow(
     message: "If an account exists for that address, a password reset link is on its way.",
     cooldownSec: 60,
   };
-  const t = throttled(deps.limiter, ipKey("forgot-ip", deps.ip), 5, 10 * 60_000);
+  const t = await throttled(deps.limiter, ipKey("forgot-ip", deps.ip), 5, 10 * 60_000);
   if (t) return t;
 
   const emailError = validateEmail(raw.email);
@@ -245,7 +245,7 @@ export async function forgotPasswordFlow(
 
   const email = normaliseEmail(raw.email);
   // Per-address cooldown: answer neutrally without contacting Supabase.
-  if (!deps.limiter.hit(`forgot-email:${email}`, 1, 60_000).ok) return neutral;
+  if (!(await deps.limiter.hit(`forgot-email:${email}`, 1, 60_000)).ok) return neutral;
 
   // Errors (including unknown address) are deliberately not surfaced.
   await deps.client.auth.resetPasswordForEmail(email, { redirectTo: deps.redirectTo });
@@ -257,7 +257,7 @@ export async function resetPasswordFlow(
   deps: { client: AuthClient; limiter: Limiter; ip: string | null },
   raw: Raw,
 ): Promise<ActionState> {
-  const t = throttled(deps.limiter, ipKey("reset", deps.ip), 10, 10 * 60_000);
+  const t = await throttled(deps.limiter, ipKey("reset", deps.ip), 10, 10 * 60_000);
   if (t) return t;
 
   const fieldErrors = validateReset({ password: raw.password, confirmPassword: raw.confirmPassword });
@@ -337,7 +337,7 @@ export async function updateProfileFlow(
   if (!deps.userId) return fail({ status: "error", message: "Please sign in again." });
   if (!deps.emailConfirmed)
     return fail({ status: "error", message: "Please confirm your email address before editing your profile." });
-  const t = throttled(deps.limiter, `profile:${deps.userId}`, 30, 10 * 60_000);
+  const t = await throttled(deps.limiter, `profile:${deps.userId}`, 30, 10 * 60_000);
   if (t) return fail(t);
 
   const typed = toStrings(raw);

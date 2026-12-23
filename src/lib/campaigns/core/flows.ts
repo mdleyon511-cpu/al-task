@@ -24,7 +24,7 @@ const LIMIT = { max: 20, windowMs: 10 * 60_000 };
 export type LaunchRaw = { serviceId?: unknown; targetUrl?: unknown; quantity?: unknown; requestId?: unknown; confirm?: unknown; country?: unknown; city?: unknown };
 
 export async function launchCampaignFlow(d: CampaignDeps, raw: LaunchRaw): Promise<ActionState<{ campaignId: string; total: string }>> {
-  const b = gate(d, "campaign-launch", LIMIT); if (b) return b;
+  const b = await gate(d, "campaign-launch", LIMIT); if (b) return b;
   if (!isUuid(raw.serviceId)) return fail("Choose a service.", { service: "Choose a service." });
   if (!isUuid(raw.requestId)) return fail("Please reload the page and try again.");
   const qty = parseQuantity(raw.quantity);
@@ -50,7 +50,7 @@ export async function launchCampaignFlow(d: CampaignDeps, raw: LaunchRaw): Promi
 }
 
 export async function cancelCampaignFlow(d: CampaignDeps, raw: { campaignId?: unknown; confirm?: unknown }): Promise<ActionState> {
-  const b = gate(d, "campaign-cancel", LIMIT); if (b) return b;
+  const b = await gate(d, "campaign-cancel", LIMIT); if (b) return b;
   if (!isUuid(raw.campaignId)) return fail("This campaign was not found.");
   if (!(raw.confirm === true || raw.confirm === "on" || raw.confirm === "true")) return fail("Please confirm that cancelling is final and not refunded.", { confirm: "Required." });
   try {
@@ -64,7 +64,7 @@ export type ProRaw = { category?: unknown; title?: unknown; description?: unknow
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max + 1) : "");
 
 export async function createProRequestFlow(d: CampaignDeps, raw: ProRaw): Promise<ActionState<{ requestId: string }>> {
-  const b = gate(d, "pro-request", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "pro-request", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isProCategory(raw.category)) return fail("Choose a category.", { category: "Choose a category." });
   if (!isUuid(raw.requestId)) return fail("Please reload the page and try again.");
   const title = clean(raw.title, 120), description = clean(raw.description, 2000), proof = clean(raw.proofRequirements, 1000);

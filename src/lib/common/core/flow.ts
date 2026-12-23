@@ -4,7 +4,7 @@
 export type DbError = { message?: string; code?: string } | null;
 export type QueryResult = { data: unknown; error: DbError };
 export interface RpcClient { rpc(fn: string, args: Record<string, unknown>): PromiseLike<QueryResult> }
-export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } };
+export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
 export type FlowUser = { id: string; emailConfirmed: boolean } | null;
 export type BaseDeps = { client: RpcClient; user: FlowUser; limiter: Limiter; ip: string | null; onError?: (e: unknown) => void; uuid?: () => string };
 
@@ -22,13 +22,13 @@ export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID
 export const fail = (message: string, fieldErrors?: Record<string, string>): ActionState<never> => ({ status: "error", message, fieldErrors, stamp: Date.now() });
 export const ok = <T>(message: string, data?: T): ActionState<T> => ({ status: "success", message, data, stamp: Date.now() });
 
-export function gate(d: Pick<BaseDeps, "user" | "limiter" | "ip">, key: string, lim: { max: number; windowMs: number }): ActionState<never> | null {
+export async function gate(d: Pick<BaseDeps, "user" | "limiter" | "ip">, key: string, lim: { max: number; windowMs: number }): Promise<ActionState<never> | null> {
   if (!d.user) return fail(SIGN_IN);
   if (!d.user.emailConfirmed) return fail("Please confirm your e-mail address first.");
-  const r = d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
+  const r = await d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
   if (!r.ok) return fail(`Too many attempts. Please wait ${r.retryAfterSec} seconds and try again.`);
   if (d.ip) {
-    const r2 = d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
+    const r2 = await d.limiter.hit(`${key}-ip:${d.ip}`, lim.max * 5, lim.windowMs);
     if (!r2.ok) return fail(`Too many attempts. Please wait ${r2.retryAfterSec} seconds and try again.`);
   }
   return null;

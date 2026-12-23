@@ -59,7 +59,7 @@ const FIX = "Please fix the highlighted fields.";
 // ---------------------------------------------------------------- user: acknowledgement
 /** The user acknowledges ONE exact version id. The database refuses unpublished, unknown and superseded versions and never duplicates a row. */
 export async function acknowledgeRuleFlow(d: BaseDeps, raw: { versionId?: unknown }): Promise<ActionState<{ acknowledgedAt: string | null; already: boolean }>> {
-  const b = gate(d, "rule-ack", { max: 30, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "rule-ack", { max: 30, windowMs: 60_000 }); if (b) return b;
   if (!isUuid(raw.versionId)) return fail("This rule version was not found.");
   try {
     const r = await d.client.rpc("my_acknowledge_rule", { p_version_id: raw.versionId });
@@ -72,7 +72,7 @@ export async function acknowledgeRuleFlow(d: BaseDeps, raw: { versionId?: unknow
 
 // ---------------------------------------------------------------- admin: guides
 export async function saveGuideFlow(d: BaseDeps, raw: Record<string, unknown>): Promise<ActionState<{ id: string }>> {
-  const b = gate(d, "guide-save", { max: 60, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "guide-save", { max: 60, windowMs: 60_000 }); if (b) return b;
   const id = optId(raw.id);
   if (id !== null && !isUuid(id)) return fail("This guide was not found.");
   const kind = raw.kind === undefined || raw.kind === "" ? "guide" : raw.kind;
@@ -105,7 +105,7 @@ const GUIDE_OK: Record<GuideActionKind, string> = {
 };
 /** Destructive or visibility-changing actions need the explicit confirmation checkbox (`confirm`), checked again here and never trusted from the browser alone. */
 export async function guideActionFlow(d: BaseDeps, raw: { kind?: unknown; id?: unknown; versionId?: unknown; revision?: unknown; confirm?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "guide-act", { max: 60, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "guide-act", { max: 60, windowMs: 60_000 }); if (b) return b;
   if (typeof raw.kind !== "string" || !(GUIDE_ACTIONS as readonly string[]).includes(raw.kind)) return fail(GENERIC);
   if (!isUuid(raw.id)) return fail("This guide was not found.");
   const kind = raw.kind as GuideActionKind;
@@ -122,7 +122,7 @@ export async function guideActionFlow(d: BaseDeps, raw: { kind?: unknown; id?: u
 }
 
 export async function saveCategoryFlow(d: BaseDeps, raw: Record<string, unknown>): Promise<ActionState<undefined>> {
-  const b = gate(d, "cat-save", { max: 30, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "cat-save", { max: 30, windowMs: 60_000 }); if (b) return b;
   const id = optId(raw.id);
   if (id !== null && !isUuid(id)) return fail("This category was not found.");
   const name = validateCategoryName(raw.name), slug = validateSlug(raw.slug), desc = validateCategoryDescription(raw.description), order = validateSortOrder(raw.sortOrder);
@@ -137,7 +137,7 @@ export async function saveCategoryFlow(d: BaseDeps, raw: Record<string, unknown>
 
 // ---------------------------------------------------------------- admin: rules
 export async function saveRuleFlow(d: BaseDeps, raw: Record<string, unknown>): Promise<ActionState<{ ruleId: string; versionId: string }>> {
-  const b = gate(d, "rule-save", { max: 40, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "rule-save", { max: 40, windowMs: 60_000 }); if (b) return b;
   const ruleId = optId(raw.ruleId);
   if (ruleId !== null && !isUuid(ruleId)) return fail("This rule was not found.");
   const fe: Record<string, string> = {};
@@ -162,7 +162,7 @@ export async function saveRuleFlow(d: BaseDeps, raw: Record<string, unknown>): P
 export const RULE_ACTIONS = ["publish", "discard"] as const;
 export type RuleActionKind = (typeof RULE_ACTIONS)[number];
 export async function ruleActionFlow(d: BaseDeps, raw: { kind?: unknown; versionId?: unknown; effectiveAt?: unknown; revision?: unknown; confirm?: unknown; changeReason?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "rule-act", { max: 30, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "rule-act", { max: 30, windowMs: 60_000 }); if (b) return b;
   if (typeof raw.kind !== "string" || !(RULE_ACTIONS as readonly string[]).includes(raw.kind)) return fail(GENERIC);
   if (!isUuid(raw.versionId)) return fail("This rule version was not found.");
   if (!flag(raw.confirm)) return fail("Please tick the confirmation box first.", { confirm: "Confirmation is required." });

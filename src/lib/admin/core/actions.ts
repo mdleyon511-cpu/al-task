@@ -260,7 +260,7 @@ export async function runAdminAction(d: AdminDeps, raw: { actionId?: unknown; ro
   if (!def) return fail("Unknown action.");
   // Permission first: an Admin without it learns nothing and consumes no rate budget of the real actions.
   if (!d.permissions.has(def.permission)) return fail("You do not have permission for this action.");
-  const b = gate(d, "admin-action", { max: 60, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "admin-action", { max: 60, windowMs: 10 * 60_000 }); if (b) return b;
   const rowId = def.row === "none" ? "" : typeof raw.rowId === "string" ? raw.rowId : "";
   if (def.row === "uuid" && !isUuid(rowId)) return fail("This item was not found.");
   if (def.row === "key" && !KEY_RE.test(rowId)) return fail("This item was not found.");

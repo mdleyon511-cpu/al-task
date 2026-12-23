@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       return reply({ message: "You do not have permission to inspect platform integrations." }, 403);
     }
 
-    const accountLimit = limiter.hit("integration-health:" + user.id, 3, 5 * 60_000);
+    const accountLimit = await limiter.hit("integration-health:" + user.id, 3, 5 * 60_000);
     if (!accountLimit.ok) {
       return reply(
         { message: "Too many health checks. Please wait before trying again." },
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     }
     const ip = await clientIp();
     if (ip) {
-      const ipLimit = limiter.hit("integration-health-ip:" + ip, 10, 5 * 60_000);
+      const ipLimit = await limiter.hit("integration-health-ip:" + ip, 10, 5 * 60_000);
       if (!ipLimit.ok) {
         return reply(
           { message: "Too many health checks. Please wait before trying again." },

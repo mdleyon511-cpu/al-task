@@ -73,7 +73,7 @@ export async function submitAccountAppealAction(
   const { supabase, base } = await sessionDeps();
   if (!base.user) return fail(SIGN_IN);
   if (!base.user.emailConfirmed) return fail("Please confirm your email address first.");
-  const limited = gate(base, "trust-appeal", { max: 5, windowMs: 7 * 24 * 60 * 60 * 1000 });
+  const limited = await gate(base, "trust-appeal", { max: 5, windowMs: 7 * 24 * 60 * 60 * 1000 });
   if (limited) return limited;
 
   const type = str(formData.get("appealType"));
@@ -114,7 +114,7 @@ export async function addAppealEvidenceAction(
   const { supabase, base } = await sessionDeps();
   if (!base.user) return fail(SIGN_IN);
   if (!base.user.emailConfirmed) return fail("Please confirm your email address first.");
-  const limited = gate(base, "trust-appeal-evidence", { max: 10, windowMs: 60 * 60 * 1000 });
+  const limited = await gate(base, "trust-appeal-evidence", { max: 10, windowMs: 60 * 60 * 1000 });
   if (limited) return limited;
   const appealId = uuid(formData.get("appealId"));
   const file = formData.get("evidence");
@@ -178,7 +178,7 @@ export async function createRestrictedSupportReviewAction(
   const { supabase, base } = await sessionDeps();
   if (!base.user) return fail(SIGN_IN);
   if (!base.user.emailConfirmed) return fail("Please confirm your email address first.");
-  const limited = gate(base, "trust-support-review", { max: 3, windowMs: 24 * 60 * 60 * 1000 });
+  const limited = await gate(base, "trust-support-review", { max: 3, windowMs: 24 * 60 * 60 * 1000 });
   if (limited) return limited;
 
   const panelRole = str(formData.get("panelRole"));
@@ -241,7 +241,7 @@ export async function submitAccountReportAction(
   const { supabase, base } = await sessionDeps();
   if (!base.user) return fail(SIGN_IN);
   if (!base.user.emailConfirmed) return fail("Please confirm your email address first.");
-  const limited = gate(base, "account-report", { max: 5, windowMs: 24 * 60 * 60 * 1000 });
+  const limited = await gate(base, "account-report", { max: 5, windowMs: 24 * 60 * 60 * 1000 });
   if (limited) return limited;
 
   const username = str(formData.get("username")).replace(/^@/, "");
@@ -273,7 +273,7 @@ export async function adminTrustAction(
   const appealId = uuid(formData.get("appealId"));
   const reportId = uuid(formData.get("reportId"));
   const permissions = await loadAdminPermissions(supabase, base.user.id);
-  const limited = gate(base, "trust-admin-action", { max: 60, windowMs: 10 * 60 * 1000 });
+  const limited = await gate(base, "trust-admin-action", { max: 60, windowMs: 10 * 60 * 1000 });
   if (limited) return limited;
 
   try {
