@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(35);
 select ok(
   exists (
     select 1
@@ -355,5 +355,41 @@ select ok(exists(select 1 from pg_extension where extname = 'pg_stat_statements'
 select ok(to_regclass('public.campaigns_advertiser_launched_range_idx') is not null,'advertiser campaign history already has a composite ordering index');
 select ok(to_regclass('public.ts_worker_idx') is not null,'worker submission history already has a bounded history index');
 select ok(to_regprocedure('public.search_available_tasks(text,text,text,integer,integer)') is not null,'available task search RPC remains installed');
+
+select ok(
+  exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    join pg_index i on i.indexrelid=c.oid
+    where n.nspname='public' and c.relname='guides_published_version_fk_idx'
+      and i.indisvalid and i.indisready
+  ),
+  'guides composite published-version FK index is valid'
+);
+select ok(
+  exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    join pg_index i on i.indexrelid=c.oid
+    where n.nspname='public' and c.relname='platform_rules_published_version_fk_idx'
+      and i.indisvalid and i.indisready
+  ),
+  'platform-rules composite published-version FK index is valid'
+);
+select ok(
+  exists (
+    select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    join pg_index i on i.indexrelid=c.oid
+    where n.nspname='public' and c.relname='rule_acknowledgements_version_rule_fk_idx'
+      and i.indisvalid and i.indisready
+  ),
+  'rule-acknowledgements composite FK index is valid'
+);
+select ok(
+  exists (
+    select 1 from pg_index
+    where indexrelid='public.ts_reservation_key'::regclass
+      and indisunique and indisvalid and indisready
+  ),
+  'task-submission composite FK is already uniquely narrowed by reservation_id'
+);
 select * from finish();
 rollback;
