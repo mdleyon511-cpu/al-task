@@ -23,7 +23,7 @@ export default async function FindTasksPage({ searchParams }: { searchParams: SP
         <div className="sm:col-span-2"><label htmlFor="q" className="text-sm font-medium text-slate-800">Search</label><input id="q" name="q" defaultValue={f.q} maxLength={60} className={inputCls} /></div>
         <div><label htmlFor="network" className="text-sm font-medium text-slate-800">Network</label>
           <select id="network" name="network" defaultValue={f.network ?? ""} className={inputCls}><option value="">All networks</option>{NETWORKS.map((n) => <option key={n.slug} value={n.slug}>{n.name}</option>)}</select></div>
-        <div className="flex items-end"><button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">Apply filters</button></div>
+        <div className="flex items-end"><button type="submit" className="min-h-11 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm sm:w-auto font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">Apply filters</button></div>
       </form>
       {error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">Tasks could not be loaded. Please try again.</p>
         : rows.length === 0 ? <Empty>{EMPTY_TASKS_TEXT}</Empty> : (
@@ -33,7 +33,7 @@ export default async function FindTasksPage({ searchParams }: { searchParams: SP
               <p className="text-xs font-medium uppercase tracking-wide text-slate-600">{String(r.network_name ?? "")}</p>
               <p className="mt-0.5 text-base font-semibold text-slate-900">{String(r.service_name ?? "")}</p>
               <p className="mt-2 text-sm text-slate-700">Reward: <strong>{money(r.reward_per_task)}</strong> · {Number(r.remaining_slots)} slot{Number(r.remaining_slots) === 1 ? "" : "s"} left</p>
-              <Link href={`/worker/tasks/${String(r.campaign_id)}`} className="mt-3 inline-block rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">View task</Link>
+              <Link href={`/worker/tasks/${String(r.campaign_id)}`} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">View task</Link>
             </li>
           ))}
         </ul>)}
