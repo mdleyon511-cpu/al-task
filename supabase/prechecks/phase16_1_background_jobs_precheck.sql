@@ -12,4 +12,4 @@ select
 -- Verify there is no conflicting Phase 16.1 migration version before applying:
 select version, name
   from supabase_migrations.schema_migrations
- where version = '20261223120000';
+ where version = '20261223060037';

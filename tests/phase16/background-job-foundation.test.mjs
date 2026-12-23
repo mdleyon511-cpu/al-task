@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const migration = read("supabase/migrations/20261223120000_phase16_1_background_job_foundation.sql");
-const rollback = read("supabase/rollback/20261223120000_phase16_1_background_job_foundation_rollback.sql");
+const migration = read("supabase/migrations/20261223060037_phase16_1_background_job_foundation.sql");
+const rollback = read("supabase/rollback/20261223060037_phase16_1_background_job_foundation_rollback.sql");
 const databaseTest = read("supabase/tests/database/39_phase16_1_background_job_foundation.test.sql");
 
 test("Phase 16.1 is included in the standard Node test suite", () => {

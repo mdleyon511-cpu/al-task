@@ -1,7 +1,7 @@
 # Phase 16.1 — Background Job Foundation & Architecture
 
 **Status:** implementation foundation prepared for the Phase 16 worker engine  
-**Database migration:** `20261223120000_phase16_1_background_job_foundation.sql`
+**Database migration:** `20261223060037_phase16_1_background_job_foundation.sql`
 
 ## What this part establishes
 
@@ -46,14 +46,14 @@ The unique pair `(job_key, idempotency_key)` makes duplicate enqueue attempts co
 
 ## Existing systems intentionally preserved
 
-The existing `private.email_outbox` remains the source of truth for each transactional email record. The existing announcement delivery records remain the source of truth for announcement recipients. The job registry will orchestrate bounded handlers in later parts; it must not duplicate email or announcement delivery rows.
+The existing `private.email_outbox` remains authoritative and is the source of truth for each transactional email record. The existing announcement delivery records remain authoritative and are the source of truth for announcement recipients. The job registry will orchestrate bounded handlers in later parts; it must not duplicate email or announcement delivery rows.
 
 Task reservation expiry must retain the established campaign-then-reservation locking order. Cleanup must never target avatars, task proofs, deposit proofs, network evidence, appeal evidence or support attachments. Reports remain human-reviewed: the report job may prepare and notify reviewers, but must not automatically restrict or ban an account. Analytics refresh may only update derived data if a later audit proves it is needed.
 
 ## Precheck, migration and verification
 
 1. Run the read-only SQL in `supabase/prechecks/phase16_1_background_jobs_precheck.sql`. The private schema must exist, both new tables and both functions must be absent, and `service_role` must already have private-schema usage.
-2. Apply the one additive migration in `supabase/migrations/20261223120000_phase16_1_background_job_foundation.sql`.
+2. Apply the one additive migration in `supabase/migrations/20261223060037_phase16_1_background_job_foundation.sql`.
 3. Run `supabase/tests/database/39_phase16_1_background_job_foundation.test.sql` on a test/scratch database. It checks RLS, table/function privileges, the wrapper's invoker mode, the fixed registry and bounded defaults inside a rollback-only transaction.
 4. Verify the live objects using read-only catalog queries after applying the migration. No live worker or scheduler should be triggered by this part.
 5. The standard Node test suite includes `tests/phase16/background-job-foundation.test.mjs`.
@@ -62,7 +62,7 @@ The `pgmq` and `pg_cron` extension checks in the precheck are informational only
 
 ## Rollback
 
-Use `supabase/rollback/20261223120000_phase16_1_background_job_foundation_rollback.sql` only before any run record has been enqueued. It deliberately stops with an error if any run exists, rather than silently discarding job history. Export and reconcile run records before planning a later rollback.
+Use `supabase/rollback/20261223060037_phase16_1_background_job_foundation_rollback.sql` only before any run record has been enqueued. It deliberately stops with an error if any run exists, rather than silently discarding job history. Export and reconcile run records before planning a later rollback.
 
 ## Phase boundary
 
@@ -70,4 +70,4 @@ This part is the schema and enqueue foundation only. It does not claim that jobs
 
 **Phase 16.2** adds atomic claims, leases, concurrency control, retries, stale-lease recovery, dead-letter handling and guarded manual retry. Phase 16.3 connects the existing notification, announcement and email workflows. Cleanup, report triage, analytics refresh and operations monitoring follow in Phase 16.4 and 16.5.
 
-No Vercel or Supabase Cron schedule is activated here. Production scheduling must be chosen only after the deployed hosting plan's limits and the worker's safe execution path are confirmed.
+No cron schedule is activated in Phase 16.1. In particular, no Vercel or Supabase Cron schedule is configured here. Production scheduling must be chosen only after the deployed hosting plan's limits and the worker's safe execution path are confirmed.
