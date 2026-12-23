@@ -44,34 +44,34 @@ export function ProRequestForm({ requestId }: { requestId: string }) {
       <Message state={state} />
       <div>
         <label htmlFor={`${uid}-cat`} className="text-sm font-medium text-slate-800">Category</label>
-        <select id={`${uid}-cat`} name="category" value={cat} onChange={(e) => setCat(e.target.value)} className={inputCls}>
+        <select id={`${uid}-cat`} name="category" value={cat} onChange={(e) => setCat(e.target.value)} aria-invalid={!!fe.category} aria-describedby={fe.category ? `${uid}-cate` : undefined} className={inputCls}>
           {PRO_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
         <FieldError id={`${uid}-cate`} text={fe.category} />
       </div>
       <div>
         <label htmlFor={`${uid}-t`} className="text-sm font-medium text-slate-800">Title</label>
-        <input id={`${uid}-t`} name="title" required maxLength={120} className={inputCls} />
+        <input id={`${uid}-t`} name="title" required maxLength={120} aria-invalid={!!fe.title} aria-describedby={fe.title ? `${uid}-te` : undefined} className={inputCls} />
         <FieldError id={`${uid}-te`} text={fe.title} />
       </div>
       <div>
         <label htmlFor={`${uid}-d`} className="text-sm font-medium text-slate-800">What should workers do?</label>
-        <textarea id={`${uid}-d`} name="description" rows={4} required maxLength={2000} className={inputCls} />
+        <textarea id={`${uid}-d`} name="description" rows={4} required maxLength={2000} aria-invalid={!!fe.description} aria-describedby={fe.description ? `${uid}-de` : undefined} className={inputCls} />
         <FieldError id={`${uid}-de`} text={fe.description} />
       </div>
       <div>
         <label htmlFor={`${uid}-p`} className="text-sm font-medium text-slate-800">What proof must workers send?</label>
-        <textarea id={`${uid}-p`} name="proofRequirements" rows={2} required maxLength={1000} className={inputCls} />
+        <textarea id={`${uid}-p`} name="proofRequirements" rows={2} required maxLength={1000} aria-invalid={!!fe.proofRequirements} aria-describedby={fe.proofRequirements ? `${uid}-pe` : undefined} className={inputCls} />
         <FieldError id={`${uid}-pe`} text={fe.proofRequirements} />
       </div>
       <div>
         <label htmlFor={`${uid}-u`} className="text-sm font-medium text-slate-800">{cat === "android_app_download" ? "Google Play link" : "Link"}</label>
-        <input id={`${uid}-u`} name="targetUrl" type="url" required className={inputCls} />
+        <input id={`${uid}-u`} name="targetUrl" type="url" required aria-invalid={!!fe.targetUrl} aria-describedby={fe.targetUrl ? `${uid}-ue` : undefined} className={inputCls} />
         <FieldError id={`${uid}-ue`} text={fe.targetUrl} />
       </div>
       <div>
         <label htmlFor={`${uid}-q`} className="text-sm font-medium text-slate-800">Number of accounts (multiples of 100)</label>
-        <input id={`${uid}-q`} name="quantity" inputMode="numeric" required value={qty} onChange={(e) => setQty(e.target.value)} className={inputCls} />
+        <input id={`${uid}-q`} name="quantity" inputMode="numeric" required value={qty} onChange={(e) => setQty(e.target.value)} aria-invalid={!!fe.quantity} aria-describedby={fe.quantity ? `${uid}-qe` : undefined} className={inputCls} />
         <FieldError id={`${uid}-qe`} text={fe.quantity} />
       </div>
       <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800" aria-live="polite">
