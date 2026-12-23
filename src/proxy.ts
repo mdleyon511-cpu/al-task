@@ -4,10 +4,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/auth/supabase-proxy";
 
 const PROTECTED = ["/account", "/profile", "/worker", "/advertiser", "/admin"];
-const AUTH_ONLY = ["/login", "/signup", "/forgot-password"];
+const AUTH_ONLY = ["/login", "/signup", "/forgot-password", "/confirm-signup", "/recover-password"];
 const MAINTENANCE_BYPASS = [
   "/admin", "/login", "/signup", "/forgot-password", "/reset-password",
-  "/resend-confirmation", "/auth", "/maintenance", "/api/cron", "/api/captcha",
+  "/resend-confirmation", "/confirm-signup", "/recover-password", "/auth", "/maintenance", "/api/cron", "/api/captcha",
 ];
 
 const matches = (path: string, bases: string[]) =>

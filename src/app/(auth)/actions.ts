@@ -7,6 +7,7 @@ import {
   resendConfirmationFlow,
   resetPasswordFlow,
   signUpFlow,
+  verifyEmailCodeFlow,
   type ActionState,
   type AuthClient,
 } from "@/lib/auth/core/flows";
@@ -66,7 +67,7 @@ export async function forgotPasswordAction(_prev: ActionState, formData: FormDat
     const client = (await createSupabaseServerClient()) as unknown as AuthClient;
     const site = await siteUrl();
     const result = await forgotPasswordFlow(
-      { client, limiter, ip: await clientIp(), redirectTo: `${site}/auth/confirm?next=/reset-password` },
+      { client, limiter, ip: await clientIp(), redirectTo: `${site}/recover-password` },
       { email },
     );
     return stamp({ ...result, values: { email } });
@@ -88,6 +89,32 @@ export async function resendConfirmationAction(_prev: ActionState, formData: For
   } catch {
     return stamp({ ...FAIL, values: { email } });
   }
+}
+
+export async function verifySignupCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = str(formData.get("email"));
+  let result: ActionState;
+  try {
+    const client = (await createSupabaseServerClient()) as unknown as AuthClient;
+    result = await verifyEmailCodeFlow({ client, limiter, ip: await clientIp(), mode: "signup" }, { email, token: str(formData.get("token")) });
+  } catch {
+    return stamp({ ...FAIL, values: { email } });
+  }
+  if (result.status === "success" && result.redirectTo) redirect(result.redirectTo);
+  return stamp({ ...result, values: { email } });
+}
+
+export async function verifyRecoveryCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = str(formData.get("email"));
+  let result: ActionState;
+  try {
+    const client = (await createSupabaseServerClient()) as unknown as AuthClient;
+    result = await verifyEmailCodeFlow({ client, limiter, ip: await clientIp(), mode: "recovery" }, { email, token: str(formData.get("token")) });
+  } catch {
+    return stamp({ ...FAIL, values: { email } });
+  }
+  if (result.status === "success" && result.redirectTo) redirect(result.redirectTo);
+  return stamp({ ...result, values: { email } });
 }
 
 export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
