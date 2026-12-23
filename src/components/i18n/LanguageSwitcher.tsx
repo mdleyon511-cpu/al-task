@@ -71,7 +71,7 @@ function LanguageSwitcherForm({
           {state.message || translate(locale, "languageSaved")}
         </span>
       ) : state.status === "error" ? (
-        <span role="alert" className="w-full text-xs text-red-700">
+        <span id={`${inputId}-error`} role="alert" aria-atomic="true" className="w-full text-sm text-red-700">
           {state.message || translate(locale, "languageSaveFailed")}
         </span>
       ) : null}
