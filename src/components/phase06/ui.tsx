@@ -25,7 +25,7 @@ export function Message({ state }: { state: ActionState<unknown> | { status: str
   useEffect(() => {
     if (state.status !== "error") return;
     const form = messageRef.current?.closest("form");
-    const formInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])');
+    const formInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled]), [data-focus-invalid="true"]');
     const scope = messageRef.current?.closest("[data-form-scope]");
     const firstInvalid = formInvalid ?? scope?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled]), [data-focus-invalid="true"]');
     if (!firstInvalid) return;
