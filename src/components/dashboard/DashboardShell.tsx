@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
 import { MODE_HOME, type Mode } from "@/lib/dashboard/core/modes";
+import { LocalizedText } from "@/components/i18n/LocalizedText";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Brand } from "./Brand";
 import { MobileNav } from "./MobileNav";
 import { NotificationBell } from "./NotificationBell";
@@ -13,11 +15,12 @@ function PanelContent({ mode, held, email }: { mode: Mode; held: readonly Mode[]
     <>
       <ModeSwitcher current={mode} held={held} />
       <SidebarNav mode={mode} />
-      <div className="mt-auto space-y-2 border-t border-slate-200 pt-4">
+      <div className="mt-auto space-y-3 border-t border-slate-200 pt-4">
         <p className="truncate text-xs text-slate-600" title={email}>{email}</p>
+        <LanguageSwitcher />
         <form action={logoutAction}>
           <button type="submit" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
-            Sign out
+            <LocalizedText id="signOut" fallback="Sign out" />
           </button>
         </form>
       </div>
@@ -30,7 +33,9 @@ export function DashboardShell({ mode, held, email, unread = 0, accountStatus = 
   const home = MODE_HOME[mode];
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow">
+        <LocalizedText id="skipToContent" fallback="Skip to content" />
+      </a>
       <aside className="hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-4 lg:overflow-y-auto lg:p-4">
         <Brand href={home} className="h-12" />
         <PanelContent mode={mode} held={held} email={email} />
@@ -45,14 +50,20 @@ export function DashboardShell({ mode, held, email, unread = 0, accountStatus = 
             <section role="status" aria-label="Account status" className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-amber-950">{accountStatus === "suspended" ? "Account suspended" : "Account restricted"}</p>
+                  <p className="text-sm font-semibold text-amber-950">
+                    {accountStatus === "suspended"
+                      ? <LocalizedText id="accountSuspended" fallback="Account suspended" />
+                      : <LocalizedText id="accountRestricted" fallback="Account restricted" />}
+                  </p>
                   <p className="mt-1 max-w-2xl text-sm text-amber-900">
                     {accountStatus === "suspended"
-                      ? "Some AL Task features are unavailable while this account is under an urgent review. You can read the notice and request a review."
-                      : "Some AL Task features are temporarily limited. Open Account Appeals to see the reason and request a human review."}
+                      ? <LocalizedText id="suspendedDescription" fallback="Some AL Task features are unavailable while this account is under an urgent review. You can read the notice and request a review." />
+                      : <LocalizedText id="restrictedDescription" fallback="Some AL Task features are temporarily limited. Open Account Appeals to see the reason and request a human review." />}
                   </p>
                 </div>
-                <Link href="/account/appeals" className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">View account notice</Link>
+                <Link href="/account/appeals" className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+                  <LocalizedText id="viewAccountNotice" fallback="View account notice" />
+                </Link>
               </div>
             </section>
           ) : null}

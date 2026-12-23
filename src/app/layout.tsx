@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { loadDocumentPreferences, loadPublicWebsiteSettings } from "@/lib/settings/public";
+import { updatePreferredLanguageAction } from "@/app/(protected)/account/settings/actions";
+import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { PublicSiteAnnouncement, PublicSiteFooter } from "@/components/site/PublicSiteChrome";
 import "./globals.css";
 
@@ -36,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Request-bound settings stay inside Suspense so static routes can prerender normally. */
+/** Request-bound preferences stay inside Suspense so the root shell remains statically renderable. */
 async function RootBody({ children }: { children: ReactNode }) {
   const [settings, cookieStore] = await Promise.all([
     loadPublicWebsiteSettings(),
@@ -46,15 +48,20 @@ async function RootBody({ children }: { children: ReactNode }) {
   const reducedMotion = cookieStore.get("al-task-reduced-motion")?.value === "1";
 
   return (
-    <div
-      lang={displayPreferences.language}
-      className="contents"
-      data-reduced-motion={reducedMotion ? "true" : undefined}
-      data-default-time-zone={displayPreferences.timeZone}
+    <LocaleProvider
+      locale={displayPreferences.language}
+      saveLanguageAction={updatePreferredLanguageAction}
     >
-      <PublicSiteAnnouncement settings={settings} />
-      {children}
-      <PublicSiteFooter settings={settings} />
-    </div>
+      <div
+        lang={displayPreferences.language}
+        className="contents"
+        data-reduced-motion={reducedMotion ? "true" : undefined}
+        data-default-time-zone={displayPreferences.timeZone}
+      >
+        <PublicSiteAnnouncement settings={settings} />
+        {children}
+        <PublicSiteFooter settings={settings} />
+      </div>
+    </LocaleProvider>
   );
 }

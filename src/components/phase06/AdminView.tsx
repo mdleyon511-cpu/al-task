@@ -7,6 +7,8 @@ import { cell, type Col, type Panel, type RowActionRef, type Section } from "@/l
 import { visibleSections } from "@/lib/admin/core/access";
 import { ADMIN_PAGE_SIZE, paramName, type PanelData, type Sp, readFilters } from "@/lib/admin/loader";
 import { dt, money } from "@/lib/phase06/pages";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { LocalizedAdminLabel } from "@/components/i18n/LocalizedText";
 
 export function AdminShell({ permissions, current, email, children }: { permissions: ReadonlySet<string>; current: string | null; email: string; children: ReactNode }) {
   const items = visibleSections(permissions);
@@ -15,15 +17,18 @@ export function AdminShell({ permissions, current, email, children }: { permissi
       {items.map((s) => {
         const href = s.id === "dashboard" ? "/admin" : `/admin/${s.slug}`;
         const active = (s.id === "dashboard" && current === null) || s.slug === current;
-        return <li key={s.id}><Link href={href} aria-current={active ? "page" : undefined} className={`block rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${active ? "bg-indigo-50 font-semibold text-indigo-900" : "text-slate-800 hover:bg-slate-100"}`}>{s.title}</Link></li>;
+        return <li key={s.id}><Link href={href} aria-current={active ? "page" : undefined} className={`block rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${active ? "bg-indigo-50 font-semibold text-indigo-900" : "text-slate-800 hover:bg-slate-100"}`}><LocalizedAdminLabel slug={s.slug} fallback={s.title} /></Link></li>;
       })}
     </ul>
   );
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <p className="text-sm font-bold">AL Task Admin</p>
-        <p className="text-xs text-slate-600" title="Signed-in Admin">{email}</p>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <LanguageSwitcher />
+          <p className="text-xs text-slate-600" title="Signed-in Admin">{email}</p>
+        </div>
       </header>
       <div className="mx-auto flex max-w-[1400px] gap-6 px-4 py-6">
         <aside className="hidden w-60 shrink-0 lg:block"><nav aria-label="Admin sections">{nav}</nav></aside>

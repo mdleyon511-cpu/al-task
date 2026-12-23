@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import type { WebsiteSettings } from "@/lib/settings/website";
 
 export function PublicSiteAnnouncement({ settings }: { settings: WebsiteSettings }) {
@@ -35,7 +36,8 @@ export function PublicSiteFooter({ settings }: { settings: WebsiteSettings }) {
             <p className="mt-0.5 max-w-xl text-xs leading-5 text-slate-500">{settings.website.description}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-xs text-slate-600">
+          <LanguageSwitcher />
           {support.email ? <a className="transition-colors hover:text-indigo-700" href={`mailto:${support.email}`}>Contact support</a> : null}
           {support.website ? (
             support.website.startsWith("https://")
