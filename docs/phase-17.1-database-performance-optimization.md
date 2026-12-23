@@ -1,6 +1,6 @@
 # Phase 17.1 — Database Performance & Optimization
 
-**Status:** the database baseline was inspected and the additive FK-index migration is prepared for the controlled production rollout. No rows are deleted or rewritten.
+**Status:** both additive index migrations have been applied to production and post-checked. All 30 new indexes are valid and ready. No rows were deleted or rewritten.
 
 ## Project baseline (23 December 2026)
 
@@ -12,15 +12,15 @@
 
 ## Changes in this part
 
-The live catalog audit found 27 foreign-key columns without a valid index beginning with that FK column. The migration adds 27 ordinary B-tree indexes, grouped across the appeal, reports, restrictions, Admin attribution, announcements, guides, notification, and rule-history tables.
+The live catalog audit found 27 single-column foreign keys without an index beginning with the FK column. The first migration adds 27 ordinary B-tree indexes across appeal, report, restriction, Admin attribution, announcement, guide, notification, and rule-history tables. A follow-up migration adds three full composite indexes for the guides, platform-rules, and rule-acknowledgements composite foreign keys flagged by the linter.
 
 The migration:
 - adds indexes only; it does not change foreign keys, data, RLS policies, roles, or existing indexes;
 - uses a short lock timeout and bounded statement timeout;
 - preserves every existing unique, partial, composite, and query-specific index;
-- has a matching rollback that drops only these 27 new indexes.
+- has separate rollback scripts that drop only indexes created by their matching migrations.
 
-Four composite-FK lint entries were not given redundant indexes because a valid index already begins with their first FK column. The existing indexes include `g_published_version_idx`, `pr_published_version_idx`, `ra_version_idx`, and `ts_reservation_key`. These remain in place.
+The remaining `task_submissions.ts_reservation_matches` lint finding is covered by the existing unique index `ts_reservation_key(reservation_id)`. Since `reservation_id` is unique, the FK lookup can match at most one child row; adding a duplicate three-column index would add write and storage cost without a practical lookup benefit. This intentional exception remains documented.
 
 ## Existing query and pagination protections
 
@@ -48,7 +48,7 @@ order by total_exec_time desc
 limit 20;
 ```
 
-The Supabase linter also reports multiple permissive SELECT policies on 27 tables. They are deliberately not rewritten in this sub-phase: admin and owner access can overlap, and changing those predicates requires a separate semantic/RLS review. The linter reports 105 indexes as unused, but the current production workload is too small to justify dropping them. An index can be required for a future feature or a rare cleanup path even when current scan counts are low.
+The Supabase linter now reports one remaining unindexed-FK warning for `task_submissions.ts_reservation_matches`, which is covered by the existing unique `ts_reservation_key(reservation_id)` index. It also reports multiple permissive SELECT policies on 27 tables. They are deliberately not rewritten in this sub-phase: admin and owner access can overlap, and changing those predicates requires a separate semantic/RLS review. Before this optimization, the linter reported 105 indexes as unused; it now reports 135, including the 30 new indexes that have not yet been exercised by representative traffic. The current production workload is too small to justify dropping indexes. An index can be required for a future feature or a rare cleanup path even when current scan counts are low.
 
 ## Data retention
 
@@ -56,9 +56,9 @@ No time-based purge was introduced. Financial transactions, wallet records, task
 
 ## Validation
 
-- SQL contract test: checks all 27 new indexes are present and valid, plus the existing pagination and query-statistics contracts.
+- SQL contract test: checks all 30 new indexes are present and valid, plus the existing unique reservation index, pagination, and query-statistics contracts.
 - Read-only precheck: captures index definitions, table estimates, query aggregates, and connection state.
-- Rollback: removes only the newly added indexes; it does not delete application rows or alter constraints.
+- Rollbacks: remove only the 27 single-column FK indexes or the three composite FK indexes, respectively; neither deletes application rows nor alters constraints.
 - CI must pass unit/regression tests, integration-helper tests, ESLint, TypeScript, and production build before merge.
 
 A meaningful before/after latency comparison still requires representative application traffic. The current snapshot is a baseline, not a load-test result.
