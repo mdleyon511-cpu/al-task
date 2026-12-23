@@ -78,7 +78,9 @@ test("database regression tests verify privileges, RLS, seeds and bounded defaul
   assert.match(databaseTest, /select plan\(42\)/);
   assert.match(databaseTest, /not has_table_privilege\('authenticated'/);
   assert.match(databaseTest, /not has_function_privilege\('authenticated'/);
-  assert.match(databaseTest, /was_created|idempotency_unique/i);\n  assert.match(databaseTest, /phase16_first_enqueue/);\n  assert.match(databaseTest, /phase16_second_enqueue/);
+  assert.match(databaseTest, /was_created|idempotency_unique/i);
+  assert.match(databaseTest, /phase16_first_enqueue/);
+  assert.match(databaseTest, /phase16_second_enqueue/);
   assert.match(databaseTest, /job tables have no client-facing RLS policies/i);
 });
 
