@@ -407,6 +407,7 @@ declare
   v_result jsonb := '{}'::jsonb;
   v_status text;
   v_scheduled timestamptz;
+  v_expires timestamptz;
   v_next timestamptz;
   v_next_key text;
 begin
@@ -475,8 +476,8 @@ begin
 
   v_result := private.announcement_process_batch(p_announcement_id, 200);
 
-  select a.status, a.scheduled_for
-    into v_status, v_scheduled
+  select a.status, a.scheduled_for, a.expires_at
+    into v_status, v_scheduled, v_expires
     from public.announcements a
    where a.id = p_announcement_id;
 
@@ -486,6 +487,13 @@ begin
   elsif v_status = 'scheduled' and v_scheduled is not null and v_scheduled > clock_timestamp() then
     v_next := least(v_scheduled, statement_timestamp() + interval '29 days 23 hours');
     v_next_key := 'announcement-wait:' || p_announcement_id::text || ':' || p_job_run_id::text;
+  elsif v_status = 'published' and v_expires is not null then
+    v_next := greatest(
+      statement_timestamp(),
+      least(v_expires, statement_timestamp() + interval '29 days 23 hours')
+    );
+    v_next_key := 'announcement-expire:' || p_announcement_id::text || ':'
+      || floor(extract(epoch from v_expires))::bigint::text;
   else
     return coalesce(v_result, '{}'::jsonb) || jsonb_build_object('status', v_status);
   end if;

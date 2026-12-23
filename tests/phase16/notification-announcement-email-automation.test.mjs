@@ -39,6 +39,7 @@ test("announcement processing is bounded, idempotent and continues large audienc
   assert.match(migration, /announcement-expire-wait:/);
   assert.match(migration, /new\.status = 'published' and new\.expires_at is not null/);
   assert.match(migration, /x\.status = 'published' and x\.expires_at is not null/);
+  assert.match(migration, /elsif v_status = 'published' and v_expires is not null/);
   assert.match(migration, /where x\.status = 'processing'/);
 });
 
