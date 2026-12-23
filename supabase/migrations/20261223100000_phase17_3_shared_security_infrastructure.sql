@@ -222,7 +222,267 @@ create table private.platform_error_events (
   constraint platform_error_events_key_format check (event_key ~ '^[0-9a-f]{64}$'),
   constraint platform_error_events_route check (
     char_length(route_path) between 1 and 180
-    and route_path ~ '^/[A-Za-z0-9_./[]-]+$'
+    and route_path ~ '^/([A-Za-z0-9_./]|\\[|\\])+
+  ),
+  constraint platform_error_events_route_type check (route_type in ('render', 'route', 'action', 'proxy')),
+  constraint platform_error_events_method check (http_method in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')),
+  constraint platform_error_events_error_name check (error_name ~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'),
+  constraint platform_error_events_digest check (error_digest is null or error_digest ~ '^[A-Za-z0-9_.:-]{1,120}$'),
+  constraint platform_error_events_occurrences check (occurrences >= 1)
+);
+
+comment on table private.platform_error_events is
+  'Aggregated server error metadata only. No raw messages, stack traces, headers, cookies, request query strings, IPs or user identifiers.';
+alter table private.platform_error_events enable row level security;
+revoke all on table private.platform_error_events from public, anon, authenticated, service_role;
+create index platform_error_events_last_seen_idx
+  on private.platform_error_events (last_seen_at desc);
+
+create or replace function private.platform_error_record(
+  p_event_key text,
+  p_route_path text,
+  p_route_type text,
+  p_method text,
+  p_error_name text,
+  p_error_digest text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_event_key is null or p_event_key !~ '^[0-9a-f]{64}$'
+     or p_route_path is null or char_length(p_route_path) not between 1 and 180
+     or p_route_path !~ '^/([A-Za-z0-9_./]|\\[|\\])+
+     or p_route_type not in ('render', 'route', 'action', 'proxy')
+     or p_method not in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')
+     or p_error_name is null or p_error_name !~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'
+     or (p_error_digest is not null and p_error_digest !~ '^[A-Za-z0-9_.:-]{1,120}$') then
+    raise exception 'invalid_platform_error_event' using errcode = '22023';
+  end if;
+
+  insert into private.platform_error_events (
+    event_key, route_path, route_type, http_method, error_name, error_digest,
+    occurrences, first_seen_at, last_seen_at
+  )
+  values (
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest,
+    1, v_now, v_now
+  )
+  on conflict (event_key) do update
+    set occurrences = least(private.platform_error_events.occurrences + 1, 2147483647),
+        last_seen_at = excluded.last_seen_at;
+
+  with expired as (
+    select e.event_key
+      from private.platform_error_events e
+     where e.last_seen_at < v_now - interval '30 days'
+     order by e.last_seen_at
+     limit 100
+     for update skip locked
+  )
+  delete from private.platform_error_events e
+   where e.event_key in (select x.event_key from expired x);
+
+  return true;
+end;
+$function$;
+
+comment on function private.platform_error_record(text, text, text, text, text, text) is
+  'Service-role-only, metadata-only error event recorder with 30-day retention and duplicate aggregation.';
+revoke all on function private.platform_error_record(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function private.platform_error_record(text, text, text, text, text, text) to service_role;
+
+create or replace function public.service_record_platform_error(
+  p_event_key text,
+  p_route_path text,
+  p_route_type text,
+  p_method text,
+  p_error_name text,
+  p_error_digest text default null
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.platform_error_record(
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest
+  );
+$function$;
+
+comment on function public.service_record_platform_error(text, text, text, text, text, text) is
+  'Service-role-only wrapper for safe Next.js request-error aggregation.';
+revoke all on function public.service_record_platform_error(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.service_record_platform_error(text, text, text, text, text, text) to service_role;
+
+commit;
+
+  ),
+  constraint platform_error_events_route_type check (route_type in ('render', 'route', 'action', 'proxy')),
+  constraint platform_error_events_method check (http_method in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')),
+  constraint platform_error_events_error_name check (error_name ~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'),
+  constraint platform_error_events_digest check (error_digest is null or error_digest ~ '^[A-Za-z0-9_.:-]{1,120}$'),
+  constraint platform_error_events_occurrences check (occurrences >= 1)
+);
+
+comment on table private.platform_error_events is
+  'Aggregated server error metadata only. No raw messages, stack traces, headers, cookies, request query strings, IPs or user identifiers.';
+alter table private.platform_error_events enable row level security;
+revoke all on table private.platform_error_events from public, anon, authenticated, service_role;
+create index platform_error_events_last_seen_idx
+  on private.platform_error_events (last_seen_at desc);
+
+create or replace function private.platform_error_record(
+  p_event_key text,
+  p_route_path text,
+  p_route_type text,
+  p_method text,
+  p_error_name text,
+  p_error_digest text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_event_key is null or p_event_key !~ '^[0-9a-f]{64}$'
+     or p_route_path is null or char_length(p_route_path) not between 1 and 180
+     or p_route_path !~ '^/[A-Za-z0-9_./[]-]+$'
+     or p_route_type not in ('render', 'route', 'action', 'proxy')
+     or p_method not in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')
+     or p_error_name is null or p_error_name !~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'
+     or (p_error_digest is not null and p_error_digest !~ '^[A-Za-z0-9_.:-]{1,120}$') then
+    raise exception 'invalid_platform_error_event' using errcode = '22023';
+  end if;
+
+  insert into private.platform_error_events (
+    event_key, route_path, route_type, http_method, error_name, error_digest,
+    occurrences, first_seen_at, last_seen_at
+  )
+  values (
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest,
+    1, v_now, v_now
+  )
+  on conflict (event_key) do update
+    set occurrences = least(private.platform_error_events.occurrences + 1, 2147483647),
+        last_seen_at = excluded.last_seen_at;
+
+  with expired as (
+    select e.event_key
+      from private.platform_error_events e
+     where e.last_seen_at < v_now - interval '30 days'
+     order by e.last_seen_at
+     limit 100
+     for update skip locked
+  )
+  delete from private.platform_error_events e
+   where e.event_key in (select x.event_key from expired x);
+
+  return true;
+end;
+$function$;
+
+comment on function private.platform_error_record(text, text, text, text, text, text) is
+  'Service-role-only, metadata-only error event recorder with 30-day retention and duplicate aggregation.';
+revoke all on function private.platform_error_record(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function private.platform_error_record(text, text, text, text, text, text) to service_role;
+
+create or replace function public.service_record_platform_error(
+  p_event_key text,
+  p_route_path text,
+  p_route_type text,
+  p_method text,
+  p_error_name text,
+  p_error_digest text default null
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.platform_error_record(
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest
+  );
+$function$;
+
+comment on function public.service_record_platform_error(text, text, text, text, text, text) is
+  'Service-role-only wrapper for safe Next.js request-error aggregation.';
+revoke all on function public.service_record_platform_error(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.service_record_platform_error(text, text, text, text, text, text) to service_role;
+
+commit;
+
+     or p_route_type not in ('render', 'route', 'action', 'proxy')
+     or p_method not in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')
+     or p_error_name is null or p_error_name !~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'
+     or (p_error_digest is not null and p_error_digest !~ '^[A-Za-z0-9_.:-]{1,120}$') then
+    raise exception 'invalid_platform_error_event' using errcode = '22023';
+  end if;
+
+  insert into private.platform_error_events (
+    event_key, route_path, route_type, http_method, error_name, error_digest,
+    occurrences, first_seen_at, last_seen_at
+  )
+  values (
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest,
+    1, v_now, v_now
+  )
+  on conflict (event_key) do update
+    set occurrences = least(private.platform_error_events.occurrences + 1, 2147483647),
+        last_seen_at = excluded.last_seen_at;
+
+  with expired as (
+    select e.event_key
+      from private.platform_error_events e
+     where e.last_seen_at < v_now - interval '30 days'
+     order by e.last_seen_at
+     limit 100
+     for update skip locked
+  )
+  delete from private.platform_error_events e
+   where e.event_key in (select x.event_key from expired x);
+
+  return true;
+end;
+$function$;
+
+comment on function private.platform_error_record(text, text, text, text, text, text) is
+  'Service-role-only, metadata-only error event recorder with 30-day retention and duplicate aggregation.';
+revoke all on function private.platform_error_record(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function private.platform_error_record(text, text, text, text, text, text) to service_role;
+
+create or replace function public.service_record_platform_error(
+  p_event_key text,
+  p_route_path text,
+  p_route_type text,
+  p_method text,
+  p_error_name text,
+  p_error_digest text default null
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.platform_error_record(
+    p_event_key, p_route_path, p_route_type, p_method, p_error_name, p_error_digest
+  );
+$function$;
+
+comment on function public.service_record_platform_error(text, text, text, text, text, text) is
+  'Service-role-only wrapper for safe Next.js request-error aggregation.';
+revoke all on function public.service_record_platform_error(text, text, text, text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.service_record_platform_error(text, text, text, text, text, text) to service_role;
+
+commit;
+
   ),
   constraint platform_error_events_route_type check (route_type in ('render', 'route', 'action', 'proxy')),
   constraint platform_error_events_method check (http_method in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')),
