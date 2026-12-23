@@ -89,7 +89,7 @@ export async function linkAccountFlow(d: Deps, raw: Record<string, unknown>): Pr
 }
 
 export async function unlinkAccountFlow(d: Deps, raw: Record<string, unknown>): Promise<ActionState> {
-  const blocked = gate(d, "net-unlink", UNLINK_LIMIT);
+  const blocked = await gate(d, "net-unlink", UNLINK_LIMIT);
   if (blocked) return blocked;
   const id = text(raw, "accountId");
   if (!UUID.test(id)) return err("This account was not found.");
