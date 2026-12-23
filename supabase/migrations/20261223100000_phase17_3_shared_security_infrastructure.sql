@@ -222,7 +222,7 @@ create table private.platform_error_events (
   constraint platform_error_events_key_format check (event_key ~ '^[0-9a-f]{64}$'),
   constraint platform_error_events_route check (
     char_length(route_path) between 1 and 180
-    and route_path ~ '^/([A-Za-z0-9_./]|\[|\])+$'
+    and route_path ~ '^/([A-Za-z0-9_./-]|\[|\])+$'
   ),
   constraint platform_error_events_route_type check (route_type in ('render', 'route', 'action', 'proxy')),
   constraint platform_error_events_method check (http_method in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')),
@@ -256,7 +256,7 @@ declare
 begin
   if p_event_key is null or p_event_key !~ '^[0-9a-f]{64}$'
      or p_route_path is null or char_length(p_route_path) not between 1 and 180
-     or p_route_path !~ '^/([A-Za-z0-9_./]|\[|\])+$'
+     or p_route_path !~ '^/([A-Za-z0-9_./-]|\[|\])+$'
      or p_route_type not in ('render', 'route', 'action', 'proxy')
      or p_method not in ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'OTHER')
      or p_error_name is null or p_error_name !~ '^[A-Za-z][A-Za-z0-9_.-]{0,59}$'
