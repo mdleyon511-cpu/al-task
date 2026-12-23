@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { ActionState } from "@/lib/auth/core/flows";
-import { forgotPasswordAction, loginAction, resendConfirmationAction, resetPasswordAction, signUpAction } from "@/app/(auth)/actions";
+import { forgotPasswordAction, loginAction, resendConfirmationAction, resetPasswordAction, signUpAction, verifyRecoveryCodeAction, verifySignupCodeAction } from "@/app/(auth)/actions";
 import { Alert, CaptchaField, Cooldown, Field, PasswordInput, SubmitButton, inputClass, linkClass } from "./ui";
 
 const initial: ActionState = { status: "idle" };
@@ -14,6 +14,7 @@ export function SignUpForm() {
     return (
       <div className="space-y-4">
         <Alert kind="success">{s.message}</Alert>
+        <p className="text-sm text-slate-700">Already have your code? <Link className={linkClass} href="/confirm-signup">Enter the 6-digit code</Link>.</p>
         <p className="text-sm text-slate-700">Did not get it? Check your spam folder, or <Link className={linkClass} href="/login">go to sign in</Link>.</p>
       </div>
     );
@@ -69,6 +70,7 @@ export function ForgotPasswordForm() {
   return (
     <form action={action} className="space-y-5" noValidate>
       {s.status === "success" ? <Alert kind="success">{s.message}</Alert> : null}
+      {s.status === "success" ? <p className="text-sm text-slate-700">Have the 6-digit code? <Link className={linkClass} href="/recover-password">Enter it here</Link>.</p> : null}
       {s.status === "error" && s.message ? <Alert kind="error">{s.message}</Alert> : null}
       <Field label="Email" name="email" error={fe.email}>
         {(p) => <input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid} name="email" type="email" autoComplete="email" required defaultValue={s.values?.email} className={inputClass} />}
@@ -122,6 +124,42 @@ export function ResendConfirmationForm() {
           )
         }
       </Cooldown>
+    </form>
+  );
+}
+
+
+export function VerifySignupCodeForm() {
+  const [s, action] = useActionState(verifySignupCodeAction, initial);
+  const fe = s.fieldErrors ?? {};
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {s.status === "error" && s.message ? <Alert kind="error">{s.message}</Alert> : null}
+      <Field label="Email address" name="email" error={fe.email}>
+        {(p) => <input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid} name="email" type="email" autoComplete="email" required defaultValue={s.values?.email} className={inputClass} />}
+      </Field>
+      <Field label="6-digit confirmation code" name="token" error={fe.token} hint="Enter the code from the AL Task confirmation email.">
+        {(p) => <input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid} name="token" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} minLength={6} required spellCheck={false} className={inputClass} placeholder="000000" />}
+      </Field>
+      <SubmitButton pendingLabel="Verifying…">Verify email</SubmitButton>
+      <p className="text-sm text-slate-600">Need another code? <Link className={linkClass} href="/resend-confirmation">Resend confirmation email</Link>.</p>
+    </form>
+  );
+}
+
+export function VerifyRecoveryCodeForm() {
+  const [s, action] = useActionState(verifyRecoveryCodeAction, initial);
+  const fe = s.fieldErrors ?? {};
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {s.status === "error" && s.message ? <Alert kind="error">{s.message}</Alert> : null}
+      <Field label="Account email" name="email" error={fe.email}>
+        {(p) => <input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid} name="email" type="email" autoComplete="email" required defaultValue={s.values?.email} className={inputClass} />}
+      </Field>
+      <Field label="6-digit recovery code" name="token" error={fe.token} hint="Enter the code from the password recovery email.">
+        {(p) => <input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid} name="token" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} minLength={6} required spellCheck={false} className={inputClass} placeholder="000000" />}
+      </Field>
+      <SubmitButton pendingLabel="Verifying…">Continue to password reset</SubmitButton>
     </form>
   );
 }

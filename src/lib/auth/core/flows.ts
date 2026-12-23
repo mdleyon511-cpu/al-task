@@ -47,7 +47,7 @@ export type AuthClient = {
     resend(args: { type: "signup"; email: string; options?: { emailRedirectTo?: string } }): Promise<{ data: unknown; error: AuthError }>;
     resetPasswordForEmail(email: string, options?: { redirectTo?: string }): Promise<{ data: unknown; error: AuthError }>;
     updateUser(attrs: { password: string }): Promise<{ data: unknown; error: AuthError }>;
-    verifyOtp(args: { token_hash: string; type: "signup" | "email" | "recovery" | "email_change" }): Promise<{ data: unknown; error: AuthError }>;
+    verifyOtp(args: { token_hash: string; type: "signup" | "email" | "recovery" | "email_change" } | { email: string; token: string; type: "email" | "recovery" }): Promise<{ data: unknown; error: AuthError }>;
     exchangeCodeForSession(code: string): Promise<{ data: unknown; error: AuthError }>;
     getUser(): Promise<{ data: { user: { id: string; email?: string | null } | null }; error: AuthError }>;
   };
@@ -193,6 +193,38 @@ export async function resendConfirmationFlow(
   // Errors (unknown, already confirmed, provider limits) are deliberately hidden.
   await deps.client.auth.resend({ type: "signup", email, options: { emailRedirectTo: deps.emailRedirectTo } });
   return neutral;
+}
+
+// ------------------------------------------------------- verify email OTP
+export async function verifyEmailCodeFlow(
+  deps: { client: AuthClient; limiter: Limiter; ip: string | null; mode: "signup" | "recovery" },
+  raw: Raw,
+): Promise<ActionState> {
+  const emailError = validateEmail(raw.email);
+  if (emailError) return { status: "error", fieldErrors: { email: emailError } };
+  const email = normaliseEmail(raw.email);
+  const ipLimit = throttled(deps.limiter, ipKey("verify-" + deps.mode + "-ip", deps.ip), 10, 10 * 60_000);
+  if (ipLimit) return { ...ipLimit, values: { email } };
+
+  const token = typeof raw.token === "string" ? raw.token : "";
+  if (!/^\d{6}$/.test(token)) {
+    return { status: "error", fieldErrors: { token: "Enter the 6-digit code from your email." }, values: { email } };
+  }
+
+  const addressLimit = deps.limiter.hit("verify-" + deps.mode + "-email:" + email, 6, 10 * 60_000);
+  if (!addressLimit.ok) {
+    return { status: "error", message: TOO_MANY(addressLimit.retryAfterSec), cooldownSec: addressLimit.retryAfterSec, values: { email } };
+  }
+
+  const { error } = await deps.client.auth.verifyOtp({
+    email,
+    token,
+    type: deps.mode === "signup" ? "email" : "recovery",
+  });
+  if (error) {
+    return { status: "error", message: "The code is invalid or has expired. Request a new email and try again.", values: { email } };
+  }
+  return { status: "success", message: "Email verified.", redirectTo: deps.mode === "signup" ? "/profile/setup" : "/reset-password" };
 }
 
 // ----------------------------------------------------------- forgot password
