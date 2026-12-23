@@ -87,7 +87,7 @@ test("the cleanup queue stores only opaque error codes and is isolated by RLS an
   assert.match(migration, /lease_token = gen_random_uuid\(\)/);
   assert.match(migration, /lease_expires_at > statement_timestamp\(\)/);
   assert.match(migration, /security invoker/i);
-  assert.match(dbTest, /select plan\(25\)/);
+  assert.match(dbTest, /select plan\(26\)/);
 });
 
 test("rollback refuses to remove report metadata, queued work or stored temporary objects", () => {

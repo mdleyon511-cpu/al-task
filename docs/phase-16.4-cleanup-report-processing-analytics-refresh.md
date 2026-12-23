@@ -23,7 +23,7 @@ Only `tmp/<owner>/<filename>` keys in the new private `temporary-files` bucket c
 
 Private queue tables have RLS enabled and no direct client/service-role table grants. All public RPCs are SECURITY INVOKER wrappers granted only to `service_role`; private implementations use SECURITY DEFINER with an empty search path. No report triage path performs account enforcement.
 
-The rollback is guarded. It refuses to run after non-bootstrap job history, temporary objects, active cleanup entries, or persisted report triage metadata exist. It never deletes queued temporary data or report history as part of rollback.
+The rollback is guarded. It refuses to run after any Phase 16.4 job has executed, any temporary cleanup queue history or stored temporary object exists, or report triage metadata has been persisted. It never deletes queued temporary data or report history as part of rollback.
 
 ## Verification notes
 
