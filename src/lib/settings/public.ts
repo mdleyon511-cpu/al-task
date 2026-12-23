@@ -30,9 +30,10 @@ export const loadPublicWebsiteSettings = cache(async (): Promise<WebsiteSettings
 export async function loadDocumentPreferences(
   defaults: { defaultLanguage: Locale; timeZone: string },
 ): Promise<{ language: Locale; timeZone: string }> {
+  let cookieLanguage: unknown;
   try {
     const cookieStore = await cookies();
-    const cookieLanguage = cookieStore.get("al-task-language")?.value;
+    cookieLanguage = cookieStore.get("al-task-language")?.value;
     const supabase = await createSupabaseServerClient();
     const { data: authData, error: authError } = await supabase.auth.getUser();
     const user = authError ? null : authData.user;
@@ -60,6 +61,6 @@ export async function loadDocumentPreferences(
 
     return { language, timeZone };
   } catch {
-    return { language: defaults.defaultLanguage, timeZone: defaults.timeZone };
+    return { language: resolveLocale(null, cookieLanguage, defaults.defaultLanguage), timeZone: defaults.timeZone };
   }
 }
