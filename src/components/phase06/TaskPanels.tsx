@@ -71,7 +71,7 @@ export function ReportTaskForm({ campaignId }: { campaignId: string }) {
             <option value="" disabled>Choose…</option>
             {REPORT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <FieldError id={`${uid}-ce`} text={fe.category} />\n          <FieldError id={`${uid}-de`} text={fe.details} />
+          <FieldError id={`${uid}-ce`} text={fe.category} />
         </div>
         <div>
           <label htmlFor={`${uid}-d`} className="text-sm font-medium text-slate-800">Details (optional)</label>
