@@ -76,6 +76,7 @@ export function ReportTaskForm({ campaignId }: { campaignId: string }) {
         <div>
           <label htmlFor={`${uid}-d`} className="text-sm font-medium text-slate-800">Details (optional)</label>
           <textarea id={`${uid}-d`} name="details" rows={2} maxLength={1000} aria-invalid={!!fe.details} aria-describedby={fe.details ? `${uid}-de` : undefined} className={inputCls} />
+          <FieldError id={`${uid}-de`} text={fe.details} />
         </div>
         <SubmitButton tone="neutral" pending="Sending…">Send report</SubmitButton>
       </form>
