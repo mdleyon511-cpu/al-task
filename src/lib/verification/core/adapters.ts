@@ -24,7 +24,18 @@ export type AdapterOutcome =
   | { outcome: "unsupported" };
 
 export type FetchLike = (url: string, init: { headers: Record<string, string>; signal: AbortSignal; redirect: "error" }) => Promise<{ status: number; text(): Promise<string> }>;
-export type AdapterCtx = { fetch: FetchLike; env: { GITHUB_TOKEN?: string; YOUTUBE_API_KEY?: string }; timeoutMs?: number };
+export type AdapterFailure = {
+  provider: "bluesky" | "github" | "youtube" | "telegram";
+  failureCode: "timeout" | "network_error" | "http_retry_exhausted" | "http_rejected";
+  attempt: number;
+};
+export type AdapterCtx = {
+  fetch: FetchLike;
+  env: { GITHUB_TOKEN?: string; YOUTUBE_API_KEY?: string };
+  timeoutMs?: number;
+  wait?: (ms: number) => Promise<void>;
+  onFailure?: (failure: AdapterFailure) => void;
+};
 /** `hasCode` tests a text against the stored code HASH (the plain code is never kept), see code.ts codeMatchesHash. */
 export type AdapterInput = { identifier: string; hasCode: (text: string) => boolean };
 export type Adapter = (input: AdapterInput, ctx: AdapterCtx) => Promise<AdapterOutcome>;
@@ -32,18 +43,50 @@ export type Adapter = (input: AdapterInput, ctx: AdapterCtx) => Promise<AdapterO
 const MAX_BODY = 512 * 1024;
 const UA = "AL-Task-Verification/1.0 (+account ownership check)";
 
-async function getText(ctx: AdapterCtx, url: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string } | null> {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), ctx.timeoutMs ?? 8000);
-  try {
-    const r = await ctx.fetch(url, { headers: { "user-agent": UA, accept: "application/json, text/html;q=0.8", ...headers }, signal: ac.signal, redirect: "error" });
-    const body = (await r.text()).slice(0, MAX_BODY);
-    return { status: r.status, body };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(t);
+const RETRYABLE_HTTP = new Set([408, 425, 500, 502, 503, 504]);
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function getText(
+  ctx: AdapterCtx,
+  url: string,
+  headers: Record<string, string> = {},
+  provider: AdapterFailure["provider"] = "telegram",
+): Promise<{ status: number; body: string } | null> {
+  const timeoutMs = Math.min(10_000, Math.max(1_000, Math.trunc(ctx.timeoutMs ?? 8_000)));
+  const wait = ctx.wait ?? pause;
+  const report = (failure: AdapterFailure) => {
+    try { ctx.onFailure?.(failure); } catch { /* diagnostics must never change a verification result */ }
+  };
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const r = await ctx.fetch(url, {
+        headers: { "user-agent": UA, accept: "application/json, text/html;q=0.8", ...headers },
+        signal: ac.signal,
+        redirect: "error",
+      });
+      if (RETRYABLE_HTTP.has(r.status) && attempt < 2) {
+        await wait(200);
+        continue;
+      }
+      if (RETRYABLE_HTTP.has(r.status)) report({ provider, failureCode: "http_retry_exhausted", attempt });
+      else if (r.status >= 500 || r.status === 429) report({ provider, failureCode: "http_rejected", attempt });
+      const body = (await r.text()).slice(0, MAX_BODY);
+      return { status: r.status, body };
+    } catch {
+      if (attempt < 2) {
+        await wait(200);
+        continue;
+      }
+      report({ provider, failureCode: ac.signal.aborted ? "timeout" : "network_error", attempt });
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
   }
+  return null;
 }
 
 function decide(facts: ProfileFacts, hasCode: (t: string) => boolean): AdapterOutcome {
@@ -68,7 +111,7 @@ export function parseBluesky(body: string): ProfileFacts | null {
 export const blueskyAdapter: Adapter = async ({ identifier, hasCode }, ctx) => {
   const id = identifier.trim().toLowerCase();
   if (!BSKY_ID.test(id)) return { outcome: "mismatch", reason: "profile_not_found" };
-  const r = await getText(ctx, `https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${encodeURIComponent(id)}`);
+  const r = await getText(ctx, `https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${encodeURIComponent(id)}`, {}, "bluesky");
   if (!r) return { outcome: "unavailable", reason: "network_error" };
   if (r.status === 400 || r.status === 404) return { outcome: "mismatch", reason: "profile_not_found" };
   if (r.status !== 200) return { outcome: "unavailable", reason: `http_${r.status}` };
@@ -93,7 +136,7 @@ export const githubAdapter: Adapter = async ({ identifier, hasCode }, ctx) => {
   if (!GH_LOGIN.test(id)) return { outcome: "mismatch", reason: "profile_not_found" };
   const r = await getText(ctx, `https://api.github.com/users/${encodeURIComponent(id)}`, {
     accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(ctx.env.GITHUB_TOKEN ? { authorization: `Bearer ${ctx.env.GITHUB_TOKEN}` } : {}),
-  });
+  }, "github");
   if (!r) return { outcome: "unavailable", reason: "network_error" };
   if (r.status === 404) return { outcome: "mismatch", reason: "profile_not_found" };
   if (r.status !== 200) return { outcome: "unavailable", reason: `http_${r.status}` }; // includes 403/429 rate limits
@@ -150,7 +193,7 @@ export const youtubeAdapter: Adapter = async ({ identifier, hasCode }, ctx) => {
   if (!key) return { outcome: "unavailable", reason: "not_configured" };
   const id = identifier.trim().replace(/^@/, "");
   if (!id || id.length > 100) return { outcome: "mismatch", reason: "profile_not_found" };
-  const r = await getText(ctx, `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&forHandle=${encodeURIComponent("@" + id)}&key=${encodeURIComponent(key)}`);
+  const r = await getText(ctx, `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&forHandle=${encodeURIComponent("@" + id)}&key=${encodeURIComponent(key)}`, {}, "youtube");
   if (!r) return { outcome: "unavailable", reason: "network_error" };
   if (r.status !== 200) return { outcome: "unavailable", reason: `http_${r.status}` };
   const facts = parseYoutube(r.body);
@@ -159,7 +202,7 @@ export const youtubeAdapter: Adapter = async ({ identifier, hasCode }, ctx) => {
 };
 
 export const ADAPTERS: Readonly<Record<string, Adapter>> = {
-  bluesky: blueskyAdapter, github: githubAdapter, telegram: telegramAdapter, youtube: youtubeAdapter,
+  bluesky: blueskyAdapter, github: githubAdapter, youtube: youtubeAdapter,
 };
 
 /** Identity check used before trusting an adapter result: the observed identifier must equal what the worker linked. */

@@ -109,5 +109,7 @@ test("capability matrix: exactly the 20 approved networks in the approved order"
   for (const c of CAPABILITIES) assert.equal(c.mode === "manual", c.adapter === null, c.slug);
   assert.equal(capabilityFor("bluesky").mode, "automatic");
   assert.equal(capabilityFor("instagram").mode, "manual");
-  assert.equal(CAPABILITIES.filter((c) => c.mode !== "manual").length, 4);
+  assert.equal(CAPABILITIES.filter((c) => c.mode !== "manual").length, 3);
+  assert.equal(capabilityFor("telegram").mode, "manual");
+  assert.equal(capabilityFor("telegram").adapter, null);
 });

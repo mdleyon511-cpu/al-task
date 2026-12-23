@@ -13,7 +13,7 @@ export type TrxPriceFailure = {
 
 type PriceResponse = { ok: boolean; status: number; json(): Promise<unknown> };
 type Fetcher = (input: string, init: RequestInit) => Promise<PriceResponse>;
-const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUS = new Set([408, 425, 500, 502, 503, 504]);
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function fetchTrxUsdPrice(options: {

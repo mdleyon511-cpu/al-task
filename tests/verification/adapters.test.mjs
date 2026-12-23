@@ -4,7 +4,7 @@ import { blueskyAdapter, githubAdapter, telegramAdapter, youtubeAdapter, parseTe
 import { generateCode, hashCode, codeMatchesHash } from "../../src/lib/verification/core/code.ts";
 
 const code = generateCode(); const has = (t) => codeMatchesHash(t, hashCode(code));
-const ctxOf = (status, body, calls = []) => ({ fetch: async (url, init) => { calls.push({ url, init }); if (status === "throw") throw new Error("boom"); return { status, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) }; }, env: {} });
+const ctxOf = (status, body, calls = []) => ({ fetch: async (url, init) => { calls.push({ url, init }); if (status === "throw") throw new Error("boom"); return { status, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) }; }, env: {}, wait: async () => {} });
 const bsky = (o = {}) => ({ did: "did:plc:abcdefghijklmnopqrstuvwx", handle: "sam.bsky.social", description: `hi ${code}`, avatar: "https://a", postsCount: 4, ...o });
 
 test("bluesky: verified / code missing / 404 / 500 / network error / redirect refused", async () => {
@@ -62,5 +62,39 @@ test("identity comparison and adapter registry", () => {
   assert.ok(sameIdentity("telegram", "sam_dev", "@Sam_Dev"));
   assert.ok(!sameIdentity("github", "octo", "octocat"));
   assert.ok(!sameIdentity("github", "octo", ""));
-  assert.deepEqual(Object.keys(ADAPTERS).sort(), ["bluesky", "github", "telegram", "youtube"]);
+  assert.deepEqual(Object.keys(ADAPTERS).sort(), ["bluesky", "github", "youtube"]);
+});
+
+test("official network adapters retry transient failures once without logging recovered errors", async () => {
+  let calls = 0;
+  const failures = [];
+  const ctx = {
+    ...ctxOf(200, bsky()),
+    wait: async () => {},
+    onFailure: (failure) => failures.push(failure),
+    fetch: async () => {
+      calls += 1;
+      if (calls === 1) return { status: 503, text: async () => "temporary failure" };
+      return { status: 200, text: async () => JSON.stringify(bsky()) };
+    },
+  };
+  const result = await blueskyAdapter({ identifier: "sam.bsky.social", hasCode: has }, ctx);
+  assert.equal(result.outcome, "verified");
+  assert.equal(calls, 2);
+  assert.deepEqual(failures, []);
+});
+
+test("verification adapter retry exhaustion emits only a fixed provider code and attempt count", async () => {
+  const failures = [];
+  let calls = 0;
+  const ctx = {
+    ...ctxOf(500, "secret response"),
+    wait: async () => {},
+    onFailure: (failure) => failures.push(failure),
+    fetch: async () => { calls += 1; return { status: 503, text: async () => "private response body" }; },
+  };
+  const result = await blueskyAdapter({ identifier: "private-handle", hasCode: has }, ctx);
+  assert.equal(result.outcome, "unavailable");
+  assert.equal(calls, 2);
+  assert.deepEqual(failures, [{ provider: "bluesky", failureCode: "http_retry_exhausted", attempt: 2 }]);
 });
