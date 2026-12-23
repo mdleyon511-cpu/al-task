@@ -35,8 +35,8 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(files.includes("20261223041438_phase15_3_email_outbox_and_events.sql"), "Phase 15.3 outbox migration is present");
   assert.ok(files.includes("20261223061640_phase16_2_job_execution_retry_dead_letter.sql"), "Phase 16.2 execution engine migration is present");
   assert.ok(files.includes("20261223061729_phase16_2_claim_output_ambiguity_fix.sql"), "Phase 16.2 claim-return correction migration is present");
-  assert.ok(files.includes("20261223064200_phase16_3_notification_announcement_email_automation.sql"), "Phase 16.3 notification, announcement and email automation migration is present");
-  assert.equal(files[files.length - 1], "20261223064200_phase16_3_notification_announcement_email_automation.sql", "latest migration is the Phase 16.3 automation migration");
+  assert.ok(files.includes("20261223070424_phase16_3_notification_announcement_email_automation.sql"), "Phase 16.3 notification, announcement and email automation migration is present");
+  assert.equal(files[files.length - 1], "20261223070424_phase16_3_notification_announcement_email_automation.sql", "latest migration is the Phase 16.3 automation migration");
   const phase16_2 = noComments(read("supabase/migrations/20261223061640_phase16_2_job_execution_retry_dead_letter.sql"));
   assert.match(phase16_2, /create table private\.background_job_attempts/i);
   assert.match(phase16_2, /for update of r skip locked/i);
@@ -46,7 +46,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.doesNotMatch(phase16_2, /\bdrop\s+table\b|\btruncate\b|\bdelete\s+from\s+public\./i, "Phase 16.2 must not destructively modify existing public data");
   const phase16_2ClaimFix = noComments(read("supabase/migrations/20261223061729_phase16_2_claim_output_ambiguity_fix.sql"));
   assert.match(phase16_2ClaimFix, /returning attempt_row\.run_id, attempt_row\.attempt_number/i);
-  const phase16_3 = noComments(read("supabase/migrations/20261223064200_phase16_3_notification_announcement_email_automation.sql"));
+  const phase16_3 = noComments(read("supabase/migrations/20261223070424_phase16_3_notification_announcement_email_automation.sql"));
   assert.match(phase16_3, /alter table private\.email_outbox\s+add column available_at/i);
   assert.match(phase16_3, /create or replace function private\.email_outbox_claim_v2/i);
   assert.match(phase16_3, /for update skip locked/i);

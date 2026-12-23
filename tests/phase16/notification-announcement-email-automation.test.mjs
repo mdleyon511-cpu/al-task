@@ -7,8 +7,8 @@ const handlers = read("src/lib/background-jobs/handlers.ts");
 const worker = read("src/lib/background-jobs/worker.ts");
 const delivery = read("src/lib/email/delivery.ts");
 const failure = read("src/lib/email/core/failure.ts");
-const migration = read("supabase/migrations/20261223064200_phase16_3_notification_announcement_email_automation.sql");
-const rollback = read("supabase/rollback/20261223064200_phase16_3_notification_announcement_email_automation_rollback.sql");
+const migration = read("supabase/migrations/20261223070424_phase16_3_notification_announcement_email_automation.sql");
+const rollback = read("supabase/rollback/20261223070424_phase16_3_notification_announcement_email_automation_rollback.sql");
 
 test("Phase 16.3 registers only the three reviewed handlers", () => {
   assert.match(handlers, /"notifications\.delivery": notificationDelivery/);
