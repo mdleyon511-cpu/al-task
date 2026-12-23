@@ -36,7 +36,7 @@ export default async function CampaignsPage() {
             { key: "paid", label: "Paid", render: (row) => money(row.budget_total) },
             { key: "launched", label: "Launched", render: (row) => dt(row.launched_at) },
           ]}
-        />)}}
+        />)}
     </div>
   );
 }
