@@ -42,16 +42,13 @@ export function Field({
 }: { label: string; name: string; error?: string; hint?: string; children: (p: { id: string; describedBy?: string; invalid: boolean }) => ReactNode }) {
   const id = useId();
   const fid = `${id}-${name}`;
-  const describedBy = error ? `${fid}-err` : hint ? `${fid}-hint` : undefined;
+  const describedBy = [hint ? `${fid}-hint` : null, error ? `${fid}-err` : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="space-y-1.5">
       <label htmlFor={fid} className="block text-sm font-medium text-slate-800">{label}</label>
       {children({ id: fid, describedBy, invalid: !!error })}
-      {error ? (
-        <p id={`${fid}-err`} aria-live="polite" aria-atomic="true" className="text-sm text-red-700">{error}</p>
-      ) : hint ? (
-        <p id={`${fid}-hint`} className="text-xs text-slate-600">{hint}</p>
-      ) : null}
+      {hint ? <p id={`${fid}-hint`} className="text-xs text-slate-600">{hint}</p> : null}
+      {error ? <p id={`${fid}-err`} aria-live="polite" aria-atomic="true" className="text-sm text-red-700">{error}</p> : null}
     </div>
   );
 }
