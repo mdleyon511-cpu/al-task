@@ -9,7 +9,7 @@ export async function savePrivacyPreferencesFlow(
   deps: BaseDeps,
   raw: Record<string, unknown>,
 ): Promise<ActionState<undefined>> {
-  const blocked = gate(deps, "account-privacy-save", { max: 12, windowMs: 60_000 });
+  const blocked = await gate(deps, "account-privacy-save", { max: 12, windowMs: 60_000 });
   if (blocked) return blocked;
   const checked = validatePrivacyPreferences(raw);
   if (!checked.value) return fail("Review your privacy choices and try again.", checked.errors);

@@ -42,7 +42,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object"
 
 export type CreateRaw = { mode?: unknown; category?: unknown; subject?: unknown; description?: unknown; key?: unknown };
 export async function createTicketFlow(d: SupportDeps, raw: CreateRaw, files: readonly AttachmentInput[]): Promise<ActionState<{ ticketId: string; number: number }>> {
-  const b = gate(d, "support-create", { max: 5, windowMs: 60 * 60_000 }); if (b) return b;
+  const b = await gate(d, "support-create", { max: 5, windowMs: 60 * 60_000 }); if (b) return b;
   const fe: Record<string, string> = {};
   if (!isMode(raw.mode)) return fail("Open this page from your Worker or Advertiser mode.");
   if (!isKey(raw.key)) return fail("Please reload the page and try again.");
@@ -66,7 +66,7 @@ export async function createTicketFlow(d: SupportDeps, raw: CreateRaw, files: re
 export type ReplyRaw = { ticketId?: unknown; body?: unknown; key?: unknown };
 /** One reply flow for both sides. `side` only selects the database function; permissions are enforced by that function. */
 export async function replyFlow(d: SupportDeps, side: "owner" | "admin", raw: ReplyRaw, files: readonly AttachmentInput[]): Promise<ActionState<{ messageId: string; status: string }>> {
-  const b = gate(d, `support-reply-${side}`, { max: 20, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, `support-reply-${side}`, { max: 20, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.ticketId)) return fail("This ticket was not found.");
   if (!isKey(raw.key)) return fail("Please reload the page and try again.");
   const msg = validateMessage(raw.body); if (!msg.ok) return fail(msg.error, { body: msg.error });
@@ -94,7 +94,7 @@ export async function replyFlow(d: SupportDeps, side: "owner" | "admin", raw: Re
 }
 
 export async function closeTicketFlow(d: SupportDeps, raw: { ticketId?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "support-close", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "support-close", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.ticketId)) return fail("This ticket was not found.");
   try {
     const r = await d.client.rpc("support_close_ticket", { p_ticket_id: raw.ticketId });
@@ -105,7 +105,7 @@ export async function closeTicketFlow(d: SupportDeps, raw: { ticketId?: unknown 
 /** Admin single-step actions (status, priority, assignment, reopen, internal note). The database checks the permission for each. */
 export type AdminRaw = { kind?: unknown; ticketId?: unknown; value?: unknown; expected?: unknown };
 export async function adminTicketFlow(d: SupportDeps, raw: AdminRaw): Promise<ActionState<undefined>> {
-  const b = gate(d, "support-admin", { max: 60, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "support-admin", { max: 60, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.ticketId)) return fail("This ticket was not found.");
   const expected = typeof raw.expected === "string" && isStatus(raw.expected) ? raw.expected : null;
   let fn: string; let args: Record<string, unknown>; let done: string;

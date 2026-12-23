@@ -45,7 +45,7 @@ export function requiredAssetUnits(usdUnits: bigint, rateUnits: bigint): bigint 
 const fmt8 = (u: bigint) => `${u / 100_000_000n}.${(u % 100_000_000n).toString().padStart(8, "0")}`;
 
 export async function requestQuoteFlow(d: WalletDeps, raw: { methodId?: unknown; amount?: unknown }): Promise<ActionState<{ quoteId: string; asset: string; requiredAmount: string; rate: string; source: string; expiresAt: string }>> {
-  const b = gate(d, "wallet-quote", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "wallet-quote", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.methodId)) return fail("Choose a payment method.");
   if (!d.rates || !d.quotes) return fail("Live TRX pricing is not available right now. Please use USDT or try later.");
   try {
@@ -69,7 +69,7 @@ export async function requestQuoteFlow(d: WalletDeps, raw: { methodId?: unknown;
 }
 
 export async function addFundsFlow(d: WalletDeps, raw: { methodId?: unknown; amount?: unknown; txHash?: unknown; quoteId?: unknown; note?: unknown }): Promise<ActionState<{ requestId: string }>> {
-  const b = gate(d, "wallet-deposit", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "wallet-deposit", { max: 10, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.methodId)) return fail("Choose a payment method.");
   try {
     const m = await loadMethod(d, raw.methodId);
@@ -88,7 +88,7 @@ export async function addFundsFlow(d: WalletDeps, raw: { methodId?: unknown; amo
 }
 
 export async function withdrawFlow(d: WalletDeps, raw: { methodId?: unknown; amount?: unknown; address?: unknown; requestId?: unknown }): Promise<ActionState<{ requestId: string; net: string }>> {
-  const b = gate(d, "wallet-withdraw", { max: 6, windowMs: 10 * 60_000 }); if (b) return b;
+  const b = await gate(d, "wallet-withdraw", { max: 6, windowMs: 10 * 60_000 }); if (b) return b;
   if (!isUuid(raw.methodId)) return fail("Choose a withdrawal method.");
   if (!isUuid(raw.requestId)) return fail("Please reload the page and try again.");
   try {

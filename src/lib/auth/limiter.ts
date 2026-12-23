@@ -1,17 +1,23 @@
 import "server-only";
 import { headers } from "next/headers";
 import { isIP } from "node:net";
-import { createLimiter, type Limiter } from "./core/rate-limit";
-import { createConsumedStore, type ConsumedStore } from "./core/captcha";
+import { createSharedLimiter } from "./core/shared-rate-limit";
+import { createServiceClient } from "@/lib/supabase/service";
+import { logOperationalEvent } from "@/lib/observability/logger";
+import type { Limiter } from "./core/rate-limit";
 
-const g = globalThis as unknown as { __altaskLimiter?: Limiter; __altaskCaptchaStore?: ConsumedStore };
+const sharedRpc = async (name: "service_hit_rate_limit", args: Record<string, unknown>) => {
+  const { data, error } = await createServiceClient().rpc(name, args);
+  if (error) throw new Error("shared_rate_limit_rpc_failed");
+  return data;
+};
 
-// Process-local singletons (survive hot reload). They are NOT shared between
-// server instances: limits are best-effort and CAPTCHA consumption is not
-// globally strict. Supabase Auth's own rate limits stay enabled and remain the
-// real protection. See docs/phase-03-plan.md ("Trust model").
-export const limiter: Limiter = (g.__altaskLimiter ??= createLimiter());
-export const captchaStore: ConsumedStore = (g.__altaskCaptchaStore ??= createConsumedStore());
+/** Production rate limits are atomic and shared by all application instances. */
+export const limiter: Limiter = createSharedLimiter(
+  sharedRpc,
+  () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  () => logOperationalEvent("warn", "shared_rate_limit_unavailable"),
+);
 
 /**
  * Client IP for IP-keyed rate limits, or null when no trustworthy source is configured.

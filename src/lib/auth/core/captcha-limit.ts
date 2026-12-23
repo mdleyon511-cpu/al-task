@@ -12,11 +12,11 @@ import type { Limiter } from "./rate-limit.ts";
 export const CAPTCHA_ISSUE_LIMIT = 30;
 export const CAPTCHA_ISSUE_WINDOW_MS = 10 * 60_000;
 
-export function limitCaptchaIssue(
+export async function limitCaptchaIssue(
   limiter: Limiter,
   ip: string | null | undefined,
   now?: number,
-): { ok: boolean; retryAfterSec: number } {
+): Promise<{ ok: boolean; retryAfterSec: number }> {
   if (typeof ip !== "string" || ip.length === 0) return { ok: true, retryAfterSec: 0 };
-  return limiter.hit(`captcha:${ip}`, CAPTCHA_ISSUE_LIMIT, CAPTCHA_ISSUE_WINDOW_MS, now);
+  return await limiter.hit(`captcha:${ip}`, CAPTCHA_ISSUE_LIMIT, CAPTCHA_ISSUE_WINDOW_MS, now);
 }

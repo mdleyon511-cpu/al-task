@@ -5,11 +5,9 @@
 // opaque HttpOnly cookie value. The browser receives the QUESTION TEXT only,
 // never the answer. Verification happens on the server.
 //
-// Consumption: the cookie is deleted on every verification attempt and the nonce
-// is recorded in a PROCESS-LOCAL store (never evicting an unexpired nonce; failing
-// closed when full). This is NOT globally strict one-use: other server instances
-// do not share the store. A persistent shared store is required before a
-// multi-instance production deployment (see docs/phase-03-plan.md).
+// Production consumes the nonce through verifyChallengeWithStore and a shared
+// database RPC. The synchronous createConsumedStore/verifyChallenge helpers are
+// retained for isolated unit tests; production does not use process-local state.
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 export const CAPTCHA_TTL_MS = 5 * 60 * 1000;
@@ -128,4 +126,41 @@ export function verifyChallenge(
 export function __peekAnswerForTests(secret: string, sealed: string): number | null {
   const p = open(secret, sealed);
   return p && typeof p.ans === "number" ? p.ans : null;
+}
+
+
+export type SharedConsumedStore = {
+  /** Atomic and globally shared. Returns unavailable rather than accepting without replay protection. */
+  consume(nonce: string, expiresAt: number, now?: number): Promise<"consumed" | "replayed" | "unavailable">;
+};
+
+/** Verifies a CAPTCHA using a persistent, atomic nonce store shared by all server instances. */
+export async function verifyChallengeWithStore(
+  secret: string,
+  sealed: string | undefined | null,
+  answerRaw: unknown,
+  store: SharedConsumedStore,
+  now: number = Date.now(),
+): Promise<VerifyResult> {
+  if (!sealed) return { ok: false, reason: "missing" };
+  const p = open(secret, sealed);
+  if (!p || typeof p.ans !== "number" || typeof p.exp !== "number" || typeof p.n !== "string")
+    return { ok: false, reason: "malformed" };
+  if (now >= p.exp) return { ok: false, reason: "expired" };
+
+  let consumed: "consumed" | "replayed" | "unavailable";
+  try {
+    consumed = await store.consume(p.n, p.exp, now);
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+  if (consumed === "unavailable") return { ok: false, reason: "unavailable" };
+  if (consumed === "replayed") return { ok: false, reason: "replayed" };
+
+  const given = typeof answerRaw === "string" ? answerRaw.trim() : "";
+  if (!/^-?\d{1,4}$/.test(given)) return { ok: false, reason: "wrong" };
+  const a = Buffer.from(String(parseInt(given, 10)));
+  const b = Buffer.from(String(p.ans));
+  const equal = a.length === b.length && timingSafeEqual(a, b);
+  return equal ? { ok: true } : { ok: false, reason: "wrong" };
 }

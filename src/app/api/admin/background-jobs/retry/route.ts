@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       return reply({ message: "You do not have permission to retry background jobs." }, 403);
     }
 
-    const accountLimit = limiter.hit("background-job-retry:" + user.id, 3, 5 * 60_000);
+    const accountLimit = await limiter.hit("background-job-retry:" + user.id, 3, 5 * 60_000);
     if (!accountLimit.ok) {
       return reply(
         { message: "Too many retry requests. Please wait before trying again." },
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     }
     const ip = await clientIp();
     if (ip) {
-      const ipLimit = limiter.hit("background-job-retry-ip:" + ip, 10, 5 * 60_000);
+      const ipLimit = await limiter.hit("background-job-retry-ip:" + ip, 10, 5 * 60_000);
       if (!ipLimit.ok) {
         return reply(
           { message: "Too many retry requests. Please wait before trying again." },

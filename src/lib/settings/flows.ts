@@ -11,7 +11,7 @@ export async function saveUserSettingsFlow(
   deps: BaseDeps,
   raw: Record<string, unknown>,
 ): Promise<ActionState<undefined>> {
-  const blocked = gate(deps, "account-settings-save", { max: 20, windowMs: 60_000 });
+  const blocked = await gate(deps, "account-settings-save", { max: 20, windowMs: 60_000 });
   if (blocked) return blocked;
 
   const checked = validateUserSettings(raw);

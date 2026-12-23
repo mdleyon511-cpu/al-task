@@ -31,7 +31,7 @@ const flag = (v: unknown) => v === "on" || v === "true" || v === "1";
 
 // ---------------------------------------------------------------- user
 export async function markReadFlow(d: BaseDeps, raw: { id?: unknown; read?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "notif-read", { max: 120, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "notif-read", { max: 120, windowMs: 60_000 }); if (b) return b;
   if (!isUuid(raw.id)) return fail("This notification was not found.");
   try {
     const r = await d.client.rpc("my_notification_set_read", { p_id: raw.id, p_read: raw.read !== "false" });
@@ -39,7 +39,7 @@ export async function markReadFlow(d: BaseDeps, raw: { id?: unknown; read?: unkn
   } catch (e) { d.onError?.(e); return fail(GENERIC); }
 }
 export async function markAllReadFlow(d: BaseDeps, raw: { category?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "notif-all", { max: 20, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "notif-all", { max: 20, windowMs: 60_000 }); if (b) return b;
   const cat = raw.category === undefined || raw.category === "" ? null : raw.category;
   if (cat !== null && !isCategory(cat)) return fail("Choose a valid category.");
   try {
@@ -49,7 +49,7 @@ export async function markAllReadFlow(d: BaseDeps, raw: { category?: unknown }):
 }
 /** The form posts one checkbox per category named `pref_<category>`; an unchecked box is simply absent, so every category is sent explicitly. */
 export async function setPreferencesFlow(d: BaseDeps, raw: Record<string, unknown>, categories: readonly string[]): Promise<ActionState<undefined>> {
-  const b = gate(d, "notif-prefs", { max: 20, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "notif-prefs", { max: 20, windowMs: 60_000 }); if (b) return b;
   const changes = categories.map((c) => ({ category: c, enabled: flag(raw[`pref_${c}`]) }));
   try {
     const r = await d.client.rpc("my_set_notification_preferences", { p_changes: changes });
@@ -59,7 +59,7 @@ export async function setPreferencesFlow(d: BaseDeps, raw: Record<string, unknow
 
 // ---------------------------------------------------------------- admin
 export async function saveAnnouncementFlow(d: BaseDeps, raw: Record<string, unknown>): Promise<ActionState<{ id: string }>> {
-  const b = gate(d, "ann-save", { max: 60, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "ann-save", { max: 60, windowMs: 60_000 }); if (b) return b;
   const id = raw.id === undefined || raw.id === "" ? null : raw.id;
   if (id !== null && !isUuid(id)) return fail("This announcement was not found.");
   const fe: Record<string, string> = {};
@@ -95,7 +95,7 @@ const KIND_OK: Record<AnnouncementKind, string> = {
   archive: "The announcement was archived.", retry: "Failed deliveries were queued for another attempt.", process: "A delivery batch was processed.", schedule: "The announcement was scheduled.",
 };
 export async function announcementActionFlow(d: BaseDeps, raw: { kind?: unknown; id?: unknown; scheduledFor?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "ann-act", { max: 60, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "ann-act", { max: 60, windowMs: 60_000 }); if (b) return b;
   if (typeof raw.kind !== "string" || !(ANNOUNCEMENT_KINDS as readonly string[]).includes(raw.kind)) return fail(GENERIC);
   if (!isUuid(raw.id)) return fail("This announcement was not found.");
   const kind = raw.kind as AnnouncementKind;
@@ -111,7 +111,7 @@ export async function announcementActionFlow(d: BaseDeps, raw: { kind?: unknown;
 }
 
 export async function saveGroupFlow(d: BaseDeps, raw: { id?: unknown; name?: unknown; description?: unknown }): Promise<ActionState<undefined>> {
-  const b = gate(d, "grp-save", { max: 30, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "grp-save", { max: 30, windowMs: 60_000 }); if (b) return b;
   const id = raw.id === undefined || raw.id === "" ? null : raw.id;
   if (id !== null && !isUuid(id)) return fail("This group was not found.");
   const n = validateGroupName(raw.name), ds = validateDescription(raw.description);
@@ -122,7 +122,7 @@ export async function saveGroupFlow(d: BaseDeps, raw: { id?: unknown; name?: unk
   } catch (e) { d.onError?.(e); return fail(GENERIC); }
 }
 export async function groupMembersFlow(d: BaseDeps, raw: { kind?: unknown; groupId?: unknown; usernames?: unknown; userId?: unknown }): Promise<ActionState<{ unknown?: string[] }>> {
-  const b = gate(d, "grp-members", { max: 30, windowMs: 60_000 }); if (b) return b;
+  const b = await gate(d, "grp-members", { max: 30, windowMs: 60_000 }); if (b) return b;
   if (!isUuid(raw.groupId)) return fail("This group was not found.");
   try {
     if (raw.kind === "add") {
