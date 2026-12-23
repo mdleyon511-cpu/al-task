@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(28);
 select has_table('private', 'rate_limit_buckets', 'shared rate-limit table exists');
 select has_table('private', 'captcha_consumed_nonces', 'shared CAPTCHA nonce table exists');
 select has_table('private', 'platform_error_events', 'aggregated error event table exists');
@@ -27,5 +27,13 @@ select ok(not (select prosecdef from pg_proc where oid='public.service_consume_c
 select ok(not (select prosecdef from pg_proc where oid='public.service_record_platform_error(text,text,text,text,text,text)'::regprocedure), 'public error wrapper is SECURITY INVOKER');
 select ok((select pg_get_functiondef('private.shared_rate_limit_hit(text,integer,integer)'::regprocedure) ilike '%pg_advisory_xact_lock%'), 'shared rate limiter serializes hits per bucket');
 select ok((select pg_get_functiondef('private.captcha_nonce_consume(text,timestamptz)'::regprocedure) ilike '%on conflict (nonce_hash) do nothing%'), 'CAPTCHA replay prevention is based on unique atomic insert');
+select ok('/api/admin/[route]' ~ '^/([A-Za-z0-9_./]|\\[|\\])+
+select * from finish();
+rollback;
+, 'route template brackets are accepted for structured error events');
+select ok(not ('/api/a?token=private' ~ '^/([A-Za-z0-9_./]|\\[|\\])+
+select * from finish();
+rollback;
+), 'query strings are excluded from structured error route paths');
 select * from finish();
 rollback;
