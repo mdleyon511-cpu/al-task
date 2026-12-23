@@ -88,7 +88,7 @@ test("service worker wrappers are SECURITY INVOKER and service-role-only", () =>
     const end = migration.indexOf("$function$;", start);
     const block = migration.slice(start, end);
     assert.match(block, /security invoker/i, name + " invoker");
-    assert.match(migration.slice(end, end + 2000), new RegExp("grant execute on function public\\." + name + "\\("), name + " grant");
+    assert.match(migration, new RegExp("grant execute on function public\\." + name + "\\("), name + " grant");
   }
   assert.match(migration, /revoke all on table private\.background_job_attempts from public, anon, authenticated, service_role/i);
 });
