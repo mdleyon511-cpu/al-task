@@ -39,7 +39,7 @@ export function AdminActionForm({ action: a, rowId, requestId }: { action: Actio
                   ) : f.kind === "textarea" || f.kind === "json" ? (
                     <textarea id={id} name={f.name} rows={3} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} aria-invalid={!!fe[f.name]} aria-describedby={fe[f.name] ? `${id}-e` : undefined} className={inputCls} />
                   ) : (
-                    <input id={id} name={f.name} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} className={inputCls} />
+                    <input id={id} name={f.name} required={f.required} maxLength={f.max} defaultValue={f.defaultValue ?? ""} inputMode={f.kind === "int" || f.kind === "decimal" ? "decimal" : undefined} aria-invalid={!!fe[f.name]} aria-describedby={fe[f.name] ? `${id}-e` : undefined} className={inputCls} />
                   )}
                 </>
               )}
