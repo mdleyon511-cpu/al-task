@@ -34,7 +34,10 @@ where schemaname = 'public'
     'notification_user_groups_created_by_idx',
     'notifications_category_idx',
     'platform_rule_versions_published_by_idx',
-    'platform_rule_versions_updated_by_idx'
+    'platform_rule_versions_updated_by_idx',
+    'guides_published_version_fk_idx',
+    'platform_rules_published_version_fk_idx',
+    'rule_acknowledgements_version_rule_fk_idx'
   )
 order by tablename, indexname;
 
