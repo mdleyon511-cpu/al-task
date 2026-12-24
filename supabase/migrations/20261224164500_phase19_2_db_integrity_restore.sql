@@ -3,6 +3,14 @@
 -- campaign-event or screenshot-evidence objects superseded by later phases.
 begin;
 
+-- The Phase 06 Pro categories never reached the live enum; restore the exact historical values additively.
+alter type public.pro_campaign_category add value if not exists 'instagram';
+alter type public.pro_campaign_category add value if not exists 'tiktok';
+alter type public.pro_campaign_category add value if not exists 'facebook';
+alter type public.pro_campaign_category add value if not exists 'telegram';
+alter type public.pro_campaign_category add value if not exists 'threads';
+alter type public.pro_campaign_category add value if not exists 'android_app_download';
+
 -- ---------------------------------------------------------------------------
 -- 1. Pro campaign requests (current UI reads total_price; expose it as a derived
 --    value so the browser never supplies or stores a second price value).
