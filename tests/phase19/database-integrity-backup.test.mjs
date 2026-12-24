@@ -78,7 +78,6 @@ test("backup exports Storage objects with safe paths and SHA-256 metadata", asyn
   assert.match(script, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(script, /createHash\("sha256"\)/);
   assert.match(script, /relative_path: "files\/"/);
-  assert.match(script, /upsert/); // backup/restore contract is tested separately
   assert.match(script, /part === "\.\."/);
   assert.match(script, /storage\.listBuckets/);
   assert.match(script, /storage\.from\(bucketId\)\.download/);
