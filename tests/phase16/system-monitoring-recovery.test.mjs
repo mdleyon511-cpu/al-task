@@ -91,13 +91,13 @@ test("backup export produces separate role, schema and data dumps and a SHA-256 
   assert.match(backup, /"--data-only", "--use-copy"/);
   assert.match(backup, /"schema\.sql"/);
   assert.match(backup, /Get-FileHash .*SHA256|Get-FileHash .*SHA-256/i);
-  assert.match(backup, /created_not_restore_verified/);
+  assert.match(backup, /created_checksums_verified_restore_not_verified/);
   assert.match(backup, /restore_drill = "not_performed"/);
 });
 test("backup output is ignored and the runbook states platform export limitations", () => {
   assert.match(gitignore, /^\/backups\//m);
   assert.match(docs, /Free projects do not receive automatic daily database backups/i);
-  assert.match(docs, /Auth users and Storage files require their own separately protected export process/i);
+  assert.match(docs, /Auth records are exported in data\.sql[\s\S]*Storage object bytes/i);
   assert.match(docs, /Never test restore against the live production project/i);
   assert.match(docs, /written in plaintext/i);
   assert.match(page, /plaintext locally/i);
