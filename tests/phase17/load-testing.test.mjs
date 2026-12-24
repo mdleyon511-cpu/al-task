@@ -193,7 +193,7 @@ test("concurrent rate-limit calls preserve one shared bucket identity under an a
 test("database and application retain the shared login limiter and its advisory-lock boundary", () => {
   const authFlows = read("src/lib/auth/core/flows.ts");
   const limiter = read("src/lib/auth/limiter.ts");
-  const migration = read("supabase/migrations/20261223100000_phase17_3_shared_security_infrastructure.sql");
+  const migration = read("supabase/migrations/20261223133925_phase17_3_shared_security_infrastructure.sql");
 
   assert.match(authFlows, /await deps\.limiter\.hit/);
   assert.match(limiter, /createSharedLimiter/);

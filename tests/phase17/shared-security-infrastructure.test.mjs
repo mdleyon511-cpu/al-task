@@ -159,7 +159,7 @@ test("production limiter no longer keeps process-local global state", () => {
 test("Next.js request-error instrumentation records only the safe metadata contract", () => {
   const instrumentation = read("src/instrumentation.ts");
   const server = read("src/lib/observability/server.ts");
-  const migration = read("supabase/migrations/20261223100000_phase17_3_shared_security_infrastructure.sql");
+  const migration = read("supabase/migrations/20261223133925_phase17_3_shared_security_infrastructure.sql");
   assert.match(instrumentation, /onRequestError/);
   assert.match(server, /service_record_platform_error/);
   assert.match(server, /context\.routePath/);
@@ -170,7 +170,7 @@ test("Next.js request-error instrumentation records only the safe metadata contr
 });
 
 test("database migration isolates all shared security state behind service-only RPCs", () => {
-  const migration = read("supabase/migrations/20261223100000_phase17_3_shared_security_infrastructure.sql");
+  const migration = read("supabase/migrations/20261223133925_phase17_3_shared_security_infrastructure.sql");
   for (const table of ["rate_limit_buckets", "captcha_consumed_nonces", "platform_error_events"]) {
     assert.match(migration, new RegExp("alter table private\\." + table + " enable row level security"));
     assert.match(migration, new RegExp("revoke all on table private\\." + table + " from public, anon, authenticated, service_role"));

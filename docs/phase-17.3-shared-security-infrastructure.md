@@ -1,6 +1,6 @@
 # Phase 17.3 — Shared Security Infrastructure & Error Tracking
 
-**Status:** implemented behind server-only Supabase RPCs; production migration and CI verification are tracked with this part.
+**Status:** deployed and verified in Supabase. The migration ledger version is `20261223133925`, and the repository filename is aligned to that exact version.
 
 ## Existing infrastructure reused
 
@@ -51,4 +51,4 @@ Phase 16 background-job lease coordination remains the authoritative worker mech
 
 ### Rollback
 
-Revert the application code before running supabase/rollback/20261223100000_phase17_3_shared_security_infrastructure_rollback.sql. This drops transient rate-limit buckets, nonce records and aggregated error events; it does not alter users, balances, campaigns, reservations, jobs, roles or permissions.
+Revert the application code before running supabase/rollback/20261223133925_phase17_3_shared_security_infrastructure_rollback.sql. This drops transient rate-limit buckets, nonce records and aggregated error events; it does not alter users, balances, campaigns, reservations, jobs, roles or permissions.
