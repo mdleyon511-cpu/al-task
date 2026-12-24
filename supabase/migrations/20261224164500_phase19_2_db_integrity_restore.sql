@@ -626,7 +626,7 @@ declare
   v_req public.network_account_verification_requests%rowtype;
   v_evidence_id uuid;
 begin
-  if p_decision not in ('approve', 'reject', 'keep') then
+  if p_decision is null or p_decision not in ('approve', 'reject', 'keep') then
     raise exception 'invalid_decision' using errcode = 'check_violation';
   end if;
 
@@ -878,7 +878,10 @@ begin
     ('network-evidence', 'network-evidence', false, 5242880, array['image/png', 'image/jpeg', 'image/webp']),
     ('task-proofs', 'task-proofs', false, 5242880, array['image/png', 'image/jpeg', 'image/webp']),
     ('deposit-proofs', 'deposit-proofs', false, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
-  on conflict (id) do nothing;
+  on conflict (id) do update
+    set public = false,
+        file_size_limit = excluded.file_size_limit,
+        allowed_mime_types = excluded.allowed_mime_types;
 
   drop policy if exists al_evidence_read_own on storage.objects;
   drop policy if exists al_evidence_read_admin on storage.objects;
