@@ -1,6 +1,6 @@
 # Phase 19.2 — Database Integrity, Migration & Backup/Restore
 
-**Implementation status:** targeted migration, precheck, pgTAP and backup/restore tooling are committed on the Phase 19.2 branch. Production migration and CI verification are tracked separately in the PR/phase close-out. A full non-production database restore drill has not been performed.
+**Implementation status:** merged to `main` in PR #57 and applied to the production Supabase project on 24 December 2026. GitHub validation passed; live RPC, permission, RLS, bucket, constraint and integrity checks passed. The migration ledger version is `20261224164549`. A full non-production database restore drill has not been performed.
 
 ## Why this is a targeted repair
 
@@ -8,7 +8,7 @@ The live migration ledger has no records for the historical Phase 05 network-acc
 
 For that reason this phase does **not** replay or mark the four old migration versions as applied. It adds one new reconciliation migration:
 
-- \`supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql\`
+- \`supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql\`
 
 The migration is written to be replay-safe where earlier Phase 06 files may have created the same objects on a clean database. It does not drop business tables, rewrite historical migration records, delete application rows or change user/Admin assignments.
 
