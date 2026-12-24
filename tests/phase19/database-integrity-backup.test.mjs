@@ -38,6 +38,9 @@ test("Phase 19.2 migration uses the current append-only Phase 10 evidence guard"
 
 test("Pro requests derive price in Postgres and remain owner/Admin read-only from the browser", async () => {
   const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  for (const category of ["instagram", "tiktok", "facebook", "telegram", "threads", "android_app_download"]) {
+    assert.match(sql, new RegExp("alter type public\\.pro_campaign_category add value if not exists '" + category + "'", "i"));
+  }
   assert.match(sql, /total_price\s+numeric\(20,8\)\s+generated always as \(quantity::numeric \* 0\.05::numeric\) stored/i);
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /grant select on table public\.pro_campaign_requests to authenticated, service_role/i);
