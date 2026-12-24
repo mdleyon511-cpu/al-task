@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(50);
 
 select ok(to_regprocedure('public.search_available_tasks(text,text,text,integer,integer)') is not null,'worker search RPC exists');
 select ok(to_regprocedure('private.available_tasks_for(uuid)') is not null,'private eligibility helper exists');
@@ -43,6 +43,9 @@ select ok(exists(select 1 from storage.buckets where id='task-proofs' and public
 select ok(exists(select 1 from storage.buckets where id='deposit-proofs' and public=false),'deposit proof bucket exists and is private');
 select ok((select count(*)=6 from pg_policies where schemaname='storage' and tablename='objects' and policyname in ('al_evidence_read_own','al_evidence_read_admin','al_proofs_read_own','al_proofs_read_admin','al_deposit_read_own','al_deposit_read_admin')),'only six explicit read policies back the three Phase 06 upload buckets');
 
+select ok((select count(*)=6 from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace
+  where n.nspname='public' and t.typname='pro_campaign_category'
+    and e.enumlabel in ('instagram','tiktok','facebook','telegram','threads','android_app_download')),'all six historical Phase 06 Pro categories exist');
 select ok(exists(select 1 from public.admin_permissions where code='pro_campaigns.review'),'Pro review permission exists');
 select ok(exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where r.code='super_admin' and p.code='pro_campaigns.review'),'Super Admin has the Pro review permission');
 select ok(exists(select 1 from public.admin_role_permissions rp join public.admin_roles r on r.id=rp.role_id join public.admin_permissions p on p.id=rp.permission_id where r.code='moderator' and p.code='pro_campaigns.review'),'Moderator retains the historical Pro review permission');
