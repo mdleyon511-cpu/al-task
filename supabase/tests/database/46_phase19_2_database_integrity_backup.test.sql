@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(49);
 
 select ok(to_regprocedure('public.search_available_tasks(text,text,text,integer,integer)') is not null,'worker search RPC exists');
 select ok(to_regprocedure('private.available_tasks_for(uuid)') is not null,'private eligibility helper exists');
