@@ -97,7 +97,7 @@ test("backup export produces separate role, schema and data dumps and a SHA-256 
 test("backup output is ignored and the runbook states platform export limitations", () => {
   assert.match(gitignore, /^\/backups\//m);
   assert.match(docs, /Free projects do not receive automatic daily database backups/i);
-  assert.match(docs, /Auth records are exported in data\.sql[\s\S]*Storage object bytes/i);
+  assert.match(docs, /separate data export includes Auth user\/session\/MFA records[\s\S]*database export includes Storage metadata, but not Storage file bytes/i);
   assert.match(docs, /Never test restore against the live production project/i);
   assert.match(docs, /written in plaintext/i);
   assert.match(page, /plaintext locally/i);
