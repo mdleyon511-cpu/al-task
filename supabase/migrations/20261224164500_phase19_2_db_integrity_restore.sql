@@ -7,7 +7,7 @@ begin;
 -- 1. Pro campaign requests (current UI reads total_price; expose it as a derived
 --    value so the browser never supplies or stores a second price value).
 -- ---------------------------------------------------------------------------
-create table public.pro_campaign_requests (
+create table if not exists public.pro_campaign_requests (
   id                 uuid primary key default gen_random_uuid(),
   request_code       text not null default private.generate_code('PRQ'),
   advertiser_id      uuid not null references public.profiles (id) on delete restrict,
@@ -39,20 +39,26 @@ create table public.pro_campaign_requests (
   constraint pcr_pending_clean check (status <> 'pending' or (campaign_id is null and reviewed_at is null)),
   constraint pcr_no_self_review check (reviewed_by is null or reviewed_by <> advertiser_id)
 );
-create unique index pcr_campaign_key on public.pro_campaign_requests (campaign_id) where campaign_id is not null;
-create index pcr_advertiser_idx on public.pro_campaign_requests (advertiser_id, created_at desc);
-create index pcr_status_idx on public.pro_campaign_requests (status, created_at);
-create index pcr_network_idx on public.pro_campaign_requests (network_id) where network_id is not null;
-create index pcr_reviewed_by_idx on public.pro_campaign_requests (reviewed_by) where reviewed_by is not null;
+alter table public.pro_campaign_requests
+  add column if not exists total_price numeric(20,8) generated always as (quantity::numeric * 0.05::numeric) stored;
+create unique index if not exists pcr_campaign_key on public.pro_campaign_requests (campaign_id) where campaign_id is not null;
+create index if not exists pcr_advertiser_idx on public.pro_campaign_requests (advertiser_id, created_at desc);
+create index if not exists pcr_status_idx on public.pro_campaign_requests (status, created_at);
+create index if not exists pcr_network_idx on public.pro_campaign_requests (network_id) where network_id is not null;
+create index if not exists pcr_reviewed_by_idx on public.pro_campaign_requests (reviewed_by) where reviewed_by is not null;
+drop trigger if exists pcr_set_updated_at on public.pro_campaign_requests;
 create trigger pcr_set_updated_at before update on public.pro_campaign_requests
   for each row execute function private.set_updated_at();
+drop trigger if exists pcr_no_delete on public.pro_campaign_requests;
 create trigger pcr_no_delete before delete on public.pro_campaign_requests
   for each row execute function private.prevent_mutation();
 alter table public.pro_campaign_requests enable row level security;
 revoke all on table public.pro_campaign_requests from public, anon, authenticated, service_role;
 grant select on table public.pro_campaign_requests to authenticated, service_role;
+drop policy if exists pcr_select_own on public.pro_campaign_requests;
 create policy pcr_select_own on public.pro_campaign_requests
   for select to authenticated using (advertiser_id = (select auth.uid()));
+drop policy if exists pcr_select_admin on public.pro_campaign_requests;
 create policy pcr_select_admin on public.pro_campaign_requests
   for select to authenticated
   using ((select private.has_any_admin_permission(array['pro_campaigns.view', 'pro_campaigns.review'])));
