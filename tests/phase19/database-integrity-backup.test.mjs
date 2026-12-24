@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (file) => readFile(new URL("../../" + file, import.meta.url), "utf8");
 
 test("Phase 19.2 migration restores the current UI RPC contracts", async () => {
-  const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  const sql = await read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
   for (const signature of [
     "public.search_available_tasks(",
     "private.available_tasks_for(",
@@ -26,7 +26,7 @@ test("Phase 19.2 migration restores the current UI RPC contracts", async () => {
 });
 
 test("Phase 19.2 migration uses the current append-only Phase 10 evidence guard", async () => {
-  const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  const sql = await read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
   assert.match(sql, /public\.record_network_account_evidence\(/);
   assert.match(sql, /public\.admin_review_verification\(/);
   assert.match(sql, /e\.meets_requirements/);
@@ -37,7 +37,7 @@ test("Phase 19.2 migration uses the current append-only Phase 10 evidence guard"
 });
 
 test("Pro requests derive price in Postgres and remain owner/Admin read-only from the browser", async () => {
-  const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  const sql = await read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
   for (const category of ["instagram", "tiktok", "facebook", "telegram", "threads", "android_app_download"]) {
     assert.match(sql, new RegExp("alter type public\\.pro_campaign_category add value if not exists '" + category + "'", "i"));
   }
@@ -52,7 +52,7 @@ test("Pro requests derive price in Postgres and remain owner/Admin read-only fro
 });
 
 test("all restored privileged RPCs pin an empty search_path and explicitly revoke anon", async () => {
-  const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  const sql = await read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
   const functionBlocks = [...sql.matchAll(/create or replace function ([\w.]+)\([\s\S]*?\n\$function\$/gi)];
   assert.ok(functionBlocks.length >= 14, "expected a substantial RPC restoration set");
   for (const block of functionBlocks) {
@@ -66,7 +66,7 @@ test("all restored privileged RPCs pin an empty search_path and explicitly revok
 });
 
 test("Phase 19.2 restores only private Phase 06 storage buckets and read policies", async () => {
-  const sql = await read("supabase/migrations/20261224164500_phase19_2_db_integrity_restore.sql");
+  const sql = await read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
   for (const bucket of ["network-evidence", "task-proofs", "deposit-proofs"]) {
     assert.match(sql, new RegExp("\\('" + bucket + "', '" + bucket + "', false, 5242880"));
     assert.match(sql, new RegExp("bucket_id = '" + bucket + "'"));
