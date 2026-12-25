@@ -54,7 +54,10 @@ test("production smoke starts the built app only on loopback and checks public/a
   assert.match(script, /checkRoute\("\/api\/cron\/background-jobs", 503\)/);
   assert.match(script, /checkRoute\("\/api\/cron\/email-delivery", 503\)/);
   assert.match(script, /no-store/);
-  assert.doesNotMatch(script, /SUPABASE_SERVICE_ROLE_KEY|CRON_SECRET\s*:/);
+  assert.match(script, /delete serverEnv\.CRON_SECRET/);
+  assert.match(script, /delete serverEnv\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(script, /delete serverEnv\.SUPABASE_ACCESS_TOKEN/);
+  assert.doesNotMatch(script, /SUPABASE_SERVICE_ROLE_KEY\s*:/);
 });
 
 test("production smoke uses the existing bounded GET-only runner with an explicit local p95 and error budget", async () => {
