@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const codeql = readFileSync(new URL("../../.github/workflows/codeql.yml", import.meta.url), "utf8");
 const dependabot = readFileSync(new URL("../../.github/dependabot.yml", import.meta.url), "utf8");
+const qualityWorkflow = readFileSync(new URL("../../.github/workflows/phase10-checks.yml", import.meta.url), "utf8");
 
 test("CodeQL runs for main pushes, main pull requests and a weekly schedule", () => {
   assert.match(codeql, /^  push:\s*\n    branches: \[main\]/m);
@@ -33,4 +34,10 @@ test("Dependabot monitors npm and GitHub Actions with weekly schedules", () => {
   assert.match(dependabot, /package-ecosystem:\s*github-actions/);
   assert.equal((dependabot.match(/interval:\s*weekly/g) ?? []).length, 2);
   assert.match(dependabot, /timezone:\s*Asia\/Dhaka/);
+});
+
+
+test("quality workflow concurrency is isolated per branch and ref", () => {
+  assert.match(qualityWorkflow, /group:\s*\$\{\{\s*github\.workflow\s*\}\}-\$\{\{\s*github\.ref\s*\}\}/);
+  assert.match(qualityWorkflow, /cancel-in-progress:\s*true/);
 });
