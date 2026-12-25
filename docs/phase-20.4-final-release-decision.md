@@ -23,7 +23,7 @@ This is a positive handover of the repository evidence and remaining actions, no
 | 20.1 — Final Platform Review & Workflow Verification | [#73](https://github.com/mdleyon511-cpu/al-task/pull/73) | `2121a265f84fe888f774207fa6e17b8d235eda49` | Public homepage review/repair, bilingual content and regression contracts |
 | 20.2 — Production Environment & Launch Preparation | [#74](https://github.com/mdleyon511-cpu/al-task/pull/74) | `6957cfcc7f40abe84b0ce041178850ebf76c65e8` | Canonical origin, sitemap/robots, support route and runtime instrumentation preparation |
 | 20.3 — Controlled Beta & Operational Readiness | [#75](https://github.com/mdleyon511-cpu/al-task/pull/75) | `b58b27775c6e770f5a61ec6b00de9cdddd98d70a` | Eight readiness gates, operator runbook, 20-case synthetic matrix and privacy-safe feedback template |
-| 20.4 — Final Release Decision & Operations Handover | This change | Pending merge | Final NO-GO record, operator handover and sign-off template |
+| 20.4 — Final Release Decision & Operations Handover | This change | Recorded in Git history | Final NO-GO record, operator handover and sign-off template |
 
 The reviewed `main` baseline before this phase was `b58b27775c6e770f5a61ec6b00de9cdddd98d70a`.
 
