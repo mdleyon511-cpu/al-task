@@ -38,7 +38,7 @@ The production-build smoke then runs the existing `scripts/load-test/run.mjs` ag
 - 1 MiB response cap;
 - zero-error budget and 5,000 ms p95 ceiling.
 
-The output is metadata-only: request count, throughput, status/error counts, p50/p95/p99, response bytes and threshold result. It never records response bodies, cookies or raw request headers. The 5-second p95 is a CI smoke ceiling for this isolated local process, **not** an advertised user-facing SLO or a measurement of the deployed host. The successful CI run completed 40/40 requests with 0 errors, p95 48.59 ms, p99 52.25 ms and 57.89 requests/second.
+The output is metadata-only: request count, throughput, status/error counts, p50/p95/p99, response bytes and threshold result. It never records response bodies, cookies or raw request headers. The 5-second p95 is a CI smoke ceiling for this isolated local process, **not** an advertised user-facing SLO or a measurement of the deployed host. The latest verified CI run completed 40/40 requests with 0 errors, p50 27.08 ms, p95 42.71 ms, p99 45.25 ms and 69.41 requests/second.
 
 The load runner's separate remote mode remains locked to an explicitly confirmed HTTPS staging hostname and bounded workload. Production mode is rejected. No staging URL is allow-listed or contacted in this phase.
 
@@ -83,6 +83,7 @@ The browser job follows Playwright's CI guidance to install browser dependencies
 
 ## CI result (25 December 2026)
 
+- GitHub Actions runners: updated to Node 24-compatible `actions/checkout@v7` and `actions/setup-node@v7`.
 - Dependency audit: passed.
 - Node regression suite: 915 total; 841 passed, 0 failed, 74 skipped.
 - Integration-helper suite: 211 total; 172 passed, 0 failed, 39 skipped.
