@@ -136,7 +136,6 @@ async function checkRoute(path, expectedStatus) {
   return result;
 }
 
-let serverExit;
 try {
   await waitForServer();
 
