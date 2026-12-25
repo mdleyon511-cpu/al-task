@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { LocalizedText } from "@/components/i18n/LocalizedText";
 
 export const metadata = {
@@ -7,7 +8,7 @@ export const metadata = {
     "AL Task brings workers and advertisers together with clear social task workflows, campaign tools and human-reviewed submissions.",
 };
 
-function CheckItem({ children }: { children: React.ReactNode }) {
+function CheckItem({ children }: { children: ReactNode }) {
   return (
     <li className="flex items-start gap-3 text-sm leading-6 text-slate-600">
       <span
@@ -88,7 +89,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-xl">
+          <div role="group" aria-label="Illustrative task workflow" className="relative mx-auto w-full max-w-xl">
             <div aria-hidden="true" className="absolute -inset-5 -z-10 rounded-[2.5rem] bg-gradient-to-br from-indigo-200/60 via-white to-cyan-100/70 blur-xl" />
             <div className="rounded-[1.75rem] border border-slate-200/90 bg-white p-5 shadow-[0_28px_90px_-38px_rgba(15,23,42,0.35)] sm:p-7">
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-5">
