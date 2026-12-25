@@ -20,8 +20,8 @@ test("CI installs pinned Playwright tooling, Chromium and fails instead of silen
   assert.match(workflow, /node scripts\/qa\/assert-browser-dependencies\.mjs/);
   assert.match(workflow, /npm run test:browser/);
   const guard = await read("scripts/qa/assert-browser-dependencies.mjs");
-  assert.match(guard, /require\("playwright"\)/);
-  assert.match(guard, /require\("esbuild"\)/);
+  assert.match(guard, /\["esbuild", "playwright", "react-dom\/client"\]/);
+  assert.match(guard, /require\.resolve\(name\)/);
   assert.match(guard, /chromium\.executablePath\(\)/);
   assert.match(guard, /await access\(executable/);
 });
