@@ -57,11 +57,16 @@ export function auditReleaseWorkflow(source) {
     checks.push("Release job is scoped to the selected GitHub Environment.");
   }
 
+  const targetBlockMatch = normalized.match(/^[ ]{6}target:[ \t]*\n([\s\S]*?)(?=^[ ]{6}[A-Za-z_][\w-]*:[ \t]*$|^[^ \t#])/m);
+  const targetBlock = targetBlockMatch?.[1] ?? "";
+  const targetChoices = [...targetBlock.matchAll(/^[ ]{10}-[ ]+([A-Za-z0-9_-]+)[ ]*$/gm)].map((match) => match[1]);
   if (
-    !/^\s{8}target:\s*$/m.test(normalized) ||
-    !/^\s{10}type:\s*choice\s*$/m.test(normalized) ||
-    !/^\s{10}- staging\s*$/m.test(normalized) ||
-    !/^\s{10}- production\s*$/m.test(normalized)
+    !targetBlockMatch ||
+    !/^[ ]{8}type:[ \t]*choice[ \t]*$/m.test(targetBlock) ||
+    !/^[ ]{8}required:[ \t]*true[ \t]*$/m.test(targetBlock) ||
+    targetChoices.length !== 2 ||
+    targetChoices[0] !== "staging" ||
+    targetChoices[1] !== "production"
   ) {
     issues.push("Release target must be a required choice limited to staging or production.");
   } else {
