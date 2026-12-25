@@ -1,0 +1,85 @@
+name: AL Task — Controlled Release Preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to validate
+        type: choice
+        required: true
+        options:
+          - staging
+          - production
+      release_confirmation:
+        description: Type I_CONFIRM_ISOLATED_STAGING or I_APPROVE_PRODUCTION_PREFLIGHT
+        type: string
+        required: true
+      migrations_pending:
+        description: Does this release include a database migration?
+        type: boolean
+        required: true
+        default: false
+      migration_approval:
+        description: Type I_REVIEWED_PRECHECK_AND_ROLLBACK when migrations are pending
+        type: string
+        required: false
+      migration_precheck:
+        description: Repository path to reviewed SQL precheck under supabase/prechecks/
+        type: string
+        required: false
+      migration_rollback:
+        description: Repository path to reviewed SQL rollback under supabase/rollback/
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-preflight-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ inputs.target }}
+      url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - name: Checkout approved main commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate environment separation and release approvals
+        run: npm run qa:release-preflight -- --target "$AL_TASK_RELEASE_TARGET"
+        env:
+          AL_TASK_RELEASE_TARGET: ${{ inputs.target }}
+          AL_TASK_RELEASE_CONFIRMATION: ${{ inputs.release_confirmation }}
+          AL_TASK_MIGRATION_PENDING: ${{ inputs.migrations_pending }}
+          AL_TASK_MIGRATION_APPROVAL: ${{ inputs.migration_approval }}
+          AL_TASK_MIGRATION_PRECHECK_FILE: ${{ inputs.migration_precheck }}
+          AL_TASK_MIGRATION_ROLLBACK_FILE: ${{ inputs.migration_rollback }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          AL_TASK_DEPLOY_HOST: ${{ vars.AL_TASK_DEPLOY_HOST }}
+          AL_TASK_SUPABASE_PROJECT_REF: ${{ vars.AL_TASK_SUPABASE_PROJECT_REF }}
+          AL_TASK_PRODUCTION_DEPLOY_HOST: ${{ vars.AL_TASK_PRODUCTION_DEPLOY_HOST }}
+          AL_TASK_PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.AL_TASK_PRODUCTION_SUPABASE_PROJECT_REF }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CAPTCHA_SECRET: ${{ secrets.CAPTCHA_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM_EMAIL: ${{ vars.SMTP_FROM_EMAIL }}
