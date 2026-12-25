@@ -10,7 +10,7 @@ The normal quality workflow continues to run:
 - ESLint, TypeScript and production build;
 - Phase 19.3 static safety contracts.
 
-Two previously optional Chromium suites are now executed by a dedicated CI job after the main validation job. The browser job installs pinned test-only tooling (\`playwright@1.66.1\`, \`esbuild@0.28.2\`), installs Chromium, checks that the browser executable exists, and then runs \`npm run test:browser\`. The dependency preflight prevents missing Playwright/Chromium from turning the browser suite into a successful all-skipped run.
+Two previously optional Chromium suites are now executed by a dedicated CI job after the main validation job. The browser job installs pinned test-only tooling (`playwright@1.66.1`, `esbuild@0.28.2`), installs Chromium, checks that the browser executable exists, and then runs `npm run test:browser`. The dependency preflight prevents missing Playwright/Chromium from turning the browser suite into a successful all-skipped run.
 
 Browser tests exercise the actual React components in local harness pages:
 - mobile navigation: focus entry/return, Tab/Shift+Tab trap, Escape/backdrop close, expanded state and desktop behavior;
@@ -20,16 +20,16 @@ These are real Chromium interactions, but they are not a full authenticated end-
 
 ## Production-build route smoke
 
-After \`next build\`, CI starts the built Next.js application on \`127.0.0.1\` and checks:
-- \`GET /login\` and \`GET /signup\` return HTML successfully;
-- unauthenticated \`GET /api/cron/background-jobs\` and \`GET /api/cron/email-delivery\` fail closed with HTTP 503 because the smoke job deliberately provides no \`CRON_SECRET\`;
-- protected cron responses retain \`Cache-Control: no-store\`.
+After `next build`, CI starts the built Next.js application on `127.0.0.1` and checks:
+- `GET /login` and `GET /signup` return HTML successfully;
+- unauthenticated `GET /api/cron/background-jobs` and `GET /api/cron/email-delivery` fail closed with HTTP 503 because the smoke job deliberately provides no `CRON_SECRET`;
+- protected cron responses retain `Cache-Control: no-store`.
 
-The CI build/runtime use a local placeholder Supabase URL at \`127.0.0.1:54321\`. No Supabase project is contacted and no secret, cookie, production user, or business mutation is involved.
+The CI build/runtime use a local placeholder Supabase URL at `127.0.0.1:54321`. No Supabase project is contacted and no secret, cookie, production user, or business mutation is involved.
 
 ## Bounded local performance smoke
 
-The production-build smoke then runs the existing \`scripts/load-test/run.mjs\` against only \`/login\` and \`/signup\` on loopback:
+The production-build smoke then runs the existing `scripts/load-test/run.mjs` against only `/login` and `/signup` on loopback:
 - GET only;
 - 2 concurrent workers;
 - maximum 40 requests;
@@ -46,24 +46,24 @@ The load runner's separate remote mode remains locked to an explicitly confirmed
 
 Install the browser-only test tools locally when you need to run Chromium coverage:
 
-\`\`\`powershell
+```powershell
 npm ci
 npm install --no-save --package-lock=false esbuild@0.28.2 playwright@1.66.1
 npx playwright install chromium
 node scripts/qa/assert-browser-dependencies.mjs
 npm run test:browser
-\`\`\`
+```
 
 For the production smoke, first build using non-production/local placeholder Supabase settings, then run the script:
 
-\`\`\`powershell
+```powershell
 $env:NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321"
 $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "example-publishable-key"
 npm run build
 npm run qa:production-smoke
 Remove-Item Env:NEXT_PUBLIC_SUPABASE_URL
 Remove-Item Env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-\`\`\`
+```
 
 The production smoke script starts and stops its own local Next.js process on port 4179. It does not need a database migration, service-role key, cron secret or browser cookie.
 
