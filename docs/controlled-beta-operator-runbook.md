@@ -12,7 +12,7 @@ Required before a test window:
 - Staging has distinct credentials and cannot reach production data or storage.
 - Main governance, independent review, legal/eligibility review, support ownership, recovery drill and monitoring evidence are complete.
 - The candidate commit is on `main`, reviewed, and has green required CI, browser, and security checks.
-- A private incident contact and an adult operator are available for the entire window.
+- A private incident contact and an adult operator are available for the entire window. Do not invite minors or under-age participants; eligibility must be approved before any participant program.
 - Test scope is written down and excludes live campaigns, real social actions, money, wallet, deposits, withdrawals, crypto and payment activity.
 
 Do not schedule while any gate is unknown or blocked.
