@@ -64,7 +64,9 @@ test("Next.js Cache Components and Partial Prefetching remain enabled", () => {
 
 test("bundle analysis is available through the installed Next.js CLI without an extra runtime dependency", () => {
   const pkg = JSON.parse(read("package.json"));
-  assert.equal(pkg.dependencies.next, "16.4.5");
+  const lock = JSON.parse(read("package-lock.json"));
+  assert.match(pkg.dependencies.next, /^\\d+\\.\\d+\\.\\d+$/);
+  assert.equal(lock.packages["node_modules/next"]?.version, pkg.dependencies.next);
   assert.equal(pkg.scripts.analyze, "next analyze");
 });
 
