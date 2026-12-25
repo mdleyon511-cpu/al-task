@@ -100,6 +100,8 @@ Stop the affected work immediately if any of the following is observed:
 - A secret, session token, private account data or real proof media is exposed.
 - Unexpected destructive data change or loss occurs.
 - A test attempts to create a real transaction, financial obligation, wallet movement, payment or live social action.
+- Do not use or copy production data, production credentials, production SMTP, CAPTCHA, cron secrets or production storage in a staging exercise.
+- Do not invite minors or under-age participants to any future participant program; eligibility must be established and reviewed before any program is considered.
 - A serious legal, privacy, eligibility or user-safety concern is identified.
 
 The operator must stop, notify the privately designated incident lead, restrict affected test access when authorized, preserve only the minimum safe audit evidence and avoid copying sensitive payloads into GitHub. Resume only after an independently reviewed correction and explicit clearance. For suspected production impact, use the separate production incident authority; this staging packet does not authorize self-directed production repair.
