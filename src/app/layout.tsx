@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -6,6 +7,7 @@ import { loadDocumentPreferences, loadPublicWebsiteSettings } from "@/lib/settin
 import { updatePreferredLanguageAction } from "@/app/(protected)/account/settings/actions";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { PublicSiteAnnouncement, PublicSiteFooter } from "@/components/site/PublicSiteChrome";
+import { getCanonicalSiteOrigin } from "@/lib/seo/core";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,12 +20,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata = {
+const canonicalSiteOrigin = getCanonicalSiteOrigin();
+
+export const metadata: Metadata = {
+  metadataBase: canonicalSiteOrigin ? new URL(canonicalSiteOrigin) : undefined,
   title: {
     default: "AL Task",
     template: "%s | AL Task",
   },
   description: "AL Task is a human-reviewed social media task marketplace for workers and advertisers.",
+  ...(canonicalSiteOrigin ? { alternates: { canonical: "/" } } : {}),
+  openGraph: {
+    type: "website",
+    siteName: "AL Task",
+    title: "AL Task",
+    description: "AL Task is a human-reviewed social media task marketplace for workers and advertisers.",
+    ...(canonicalSiteOrigin ? { url: canonicalSiteOrigin } : {}),
+    locale: "en_US",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
