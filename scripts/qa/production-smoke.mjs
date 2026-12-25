@@ -95,8 +95,13 @@ async function checkRoute(path, expectedStatus) {
     }
   }
 
-  // Consume but never record the response body.
-  await response.body?.cancel();
+  // Fully consume the route-smoke body so cold-start rendering is completed
+  // before the separate performance sample begins. Never retain or log body data.
+  const body = Buffer.from(await response.arrayBuffer());
+  if (body.byteLength > 1024 * 1024) {
+    throw new Error(path + " exceeded the 1 MiB route-smoke response cap.");
+  }
+  result.bytes = body.byteLength;
   return result;
 }
 
@@ -118,7 +123,7 @@ try {
     AL_TASK_LOAD_BASE_URL: origin,
     AL_TASK_LOAD_PATHS: "/login,/signup",
     AL_TASK_LOAD_CONCURRENCY: "2",
-    AL_TASK_LOAD_DURATION_SECONDS: "8",
+    AL_TASK_LOAD_DURATION_SECONDS: "15",
     AL_TASK_LOAD_MAX_REQUESTS: "40",
     AL_TASK_LOAD_TIMEOUT_MS: "10000",
     AL_TASK_LOAD_MAX_RESPONSE_BYTES: String(1024 * 1024),
