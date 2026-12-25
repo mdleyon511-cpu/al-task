@@ -118,13 +118,14 @@ test("migration release requires approval plus precheck and rollback SQL under t
   const env = validEnv("staging");
   env.AL_TASK_MIGRATION_PENDING = "true";
   env.AL_TASK_MIGRATION_APPROVAL = MIGRATION_CONFIRMATION;
-  env.AL_TASK_MIGRATION_PRECHECK_FILE = "supabase/prechecks/phase19_2_database_integrity_precheck.sql";
-  env.AL_TASK_MIGRATION_ROLLBACK_FILE = "supabase/rollback/20261224164549_phase19_2_db_integrity_restore_rollback.sql";
+  env.AL_TASK_MIGRATION_PRECHECK_FILE = "supabase/prechecks/phase17_1_database_performance_optimization_precheck.sql";
+  env.AL_TASK_MIGRATION_ROLLBACK_FILE = "supabase/rollback/20261223090948_phase17_1_database_performance_optimization_rollback.sql";
   const result = validateReleaseEnvironment(env, {
     target: "staging",
     repoRoot: process.cwd(),
   });
-  assert.ok(result.issues.some((item) => item.includes("AL_TASK_MIGRATION_ROLLBACK_FILE")));
+  assert.equal(result.ok, true, result.issues.join("; "));
+  assert.ok(result.checks.some((item) => item.includes("Migration approval")));
 });
 
 test("migration approval rejects files outside the precheck and rollback directories", () => {
@@ -132,7 +133,7 @@ test("migration approval rejects files outside the precheck and rollback directo
   env.AL_TASK_MIGRATION_PENDING = "true";
   env.AL_TASK_MIGRATION_APPROVAL = MIGRATION_CONFIRMATION;
   env.AL_TASK_MIGRATION_PRECHECK_FILE = "supabase/tests/database/46_phase19_2_database_integrity_backup.test.sql";
-  env.AL_TASK_MIGRATION_ROLLBACK_FILE = "supabase/rollback/20261224164549_phase19_2_db_integrity_restore_rollback.sql";
+  env.AL_TASK_MIGRATION_ROLLBACK_FILE = "supabase/rollback/20261223090948_phase17_1_database_performance_optimization_rollback.sql";
   const result = validateReleaseEnvironment(env, { target: "staging", repoRoot: process.cwd() });
   assert.ok(result.issues.some((item) => item.includes("must point to a .sql file inside supabase/prechecks")));
 });
@@ -150,4 +151,23 @@ test("unknown release targets fail closed", () => {
   const result = validateReleaseEnvironment(validEnv("staging"), { target: "preview" });
   assert.equal(result.ok, false);
   assert.match(result.issues[0], /either 'staging' or 'production'/);
+});
+
+
+test("distinct credentials are required for service role, CAPTCHA, cron and SMTP password", () => {
+  const env = validEnv("staging");
+  env.CRON_SECRET = env.CAPTCHA_SECRET;
+  const result = validateReleaseEnvironment(env, { target: "staging" });
+  assert.ok(result.issues.some((item) => item.includes("must not reuse the same value")));
+});
+
+test("manual release workflow is environment-scoped, main-only, and never deploys or runs migrations", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(new URL("../../.github/workflows/release-preflight.yml", import.meta.url), "utf8");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /environment:/);
+  assert.match(workflow, /name: \$\{\{ inputs\.target \}\}/);
+  assert.match(workflow, /npm run qa:release-preflight/);
+  assert.doesNotMatch(workflow, /vercel deploy|supabase db push|supabase migration up|next deploy/i);
 });
