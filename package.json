@@ -13,7 +13,8 @@
     "analyze": "next analyze",
     "test:browser": "node --test tests/dashboard/browser/*.browser.test.mjs tests/networks/browser/*.browser.test.mjs",
     "qa:production-smoke": "node scripts/qa/production-smoke.mjs",
-    "qa:release-preflight": "node scripts/release/preflight.mjs"
+    "qa:release-preflight": "node scripts/release/preflight.mjs",
+    "qa:production-safety": "node scripts/release/production-safety.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
