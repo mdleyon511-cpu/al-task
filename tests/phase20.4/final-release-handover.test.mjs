@@ -8,9 +8,9 @@ test("Phase 20.4 records the merged Phase 20 baseline and a final NO-GO decision
   const decision = await read("docs/phase-20.4-final-release-decision.md");
   assert.match(decision, /Final public-production decision:\*\* \*\*NO-GO/);
   assert.match(decision, /b58b27775c6e770f5a61ec6b00de9cdddd98d70a/);
-  assert.match(decision, /PR #73/);
-  assert.match(decision, /PR #74/);
-  assert.match(decision, /PR #75/);
+  assert.match(decision, /\\[#73\\]/);
+  assert.match(decision, /\\[#74\\]/);
+  assert.match(decision, /\\[#75\\]/);
   assert.match(decision, /public launch and real beta remain NO-GO/i);
   assert.match(decision, /Issue #72 remains open/);
 });
