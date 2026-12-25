@@ -12,7 +12,8 @@
     "test:integration-helper": "node --test tests/integration-helper/*.test.mjs",
     "analyze": "next analyze",
     "test:browser": "node --test tests/dashboard/browser/*.browser.test.mjs tests/networks/browser/*.browser.test.mjs",
-    "qa:production-smoke": "node scripts/qa/production-smoke.mjs"
+    "qa:production-smoke": "node scripts/qa/production-smoke.mjs",
+    "qa:release-preflight": "node scripts/release/preflight.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

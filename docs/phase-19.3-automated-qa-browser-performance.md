@@ -89,7 +89,7 @@ The browser job follows Playwright's CI guidance to install browser dependencies
 - Integration-helper suite: 211 total; 172 passed, 0 failed, 39 skipped.
 - ESLint: 0 errors, 28 existing warnings.
 - TypeScript and production build: passed.
-- Production route/performance smoke: passed (40/40 GETs, zero errors, p95 48.59 ms, p99 52.25 ms in isolated CI).
+- Production route/performance smoke: passed (40/40 GETs, zero errors, p50 27.08 ms, p95 42.71 ms, p99 45.25 ms, 69.41 requests/second in isolated CI).
 - Chromium browser suites: 21 passed, 0 failed, 0 skipped.
 - Supabase Preview job: skipped because database branching is not enabled; Phase 19.3 does not require a database migration.
 
