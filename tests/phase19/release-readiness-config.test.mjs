@@ -21,7 +21,7 @@ test("CodeQL uses v4 and analyzes JavaScript/TypeScript with the extended suite"
 });
 
 test("CodeQL token permissions are explicitly least-privilege", () => {
-  const permissions = codeql.match(/^permissions:\n([\s\S]*?)(?=^[A-Za-z_][\w-]*:|$)/m)?.[1] ?? "";
+  const permissions = codeql.split("permissions:\n")[1]?.split("\n\n")[0] ?? "";
   const entries = permissions.split("\n").map((line) => line.trim()).filter(Boolean);
   assert.deepEqual(entries.sort(), ["actions: read", "contents: read", "security-events: write"].sort());
   assert.doesNotMatch(permissions, /write-all|contents:\s*write/);
