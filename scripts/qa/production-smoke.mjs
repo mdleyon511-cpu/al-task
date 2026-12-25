@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { resolve } from "node:path";
@@ -13,18 +14,48 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 }
 
 const origin = "http://127.0.0.1:" + port;
+const supabaseMockPort = 54321;
+const supabaseMock = createServer((request, response) => {
+  response.setHeader("Cache-Control", "no-store");
+  response.setHeader("Content-Type", "application/json; charset=utf-8");
+  response.setHeader("Access-Control-Allow-Origin", "*");
+  response.setHeader("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info");
+  response.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+  if (request.method === "OPTIONS") {
+    response.writeHead(204).end();
+    return;
+  }
+  const pathname = new URL(request.url || "/", "http://127.0.0.1").pathname;
+  if (pathname === "/rest/v1/site_settings" && (request.method === "GET" || request.method === "HEAD")) {
+    response.writeHead(200).end(request.method === "HEAD" ? undefined : "[]");
+    return;
+  }
+  if (pathname === "/auth/v1/user" && (request.method === "GET" || request.method === "HEAD")) {
+    response.writeHead(401).end(request.method === "HEAD" ? undefined : JSON.stringify({
+      code: "invalid_token",
+      message: "No signed-in QA user",
+    }));
+    return;
+  }
+  response.writeHead(404).end(JSON.stringify({ code: "qa_stub_not_found" }));
+});
 const nextCli = resolve(root, "node_modules", "next", "dist", "bin", "next");
 const serverEnv = {
   ...process.env,
   HOSTNAME: "127.0.0.1",
   PORT: String(port),
-  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + supabaseMockPort,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "example-publishable-key",
 };
 // The smoke server never inherits privileged credentials from the invoking shell.
 delete serverEnv.CRON_SECRET;
 delete serverEnv.SUPABASE_SERVICE_ROLE_KEY;
 delete serverEnv.SUPABASE_ACCESS_TOKEN;
+
+await new Promise((resolveListen, reject) => {
+  supabaseMock.once("error", reject);
+  supabaseMock.listen(supabaseMockPort, "127.0.0.1", resolveListen);
+});
 
 const child = spawn(
   process.execPath,
@@ -171,4 +202,5 @@ try {
     await Promise.race([exited, delay(5000)]);
     if (child.exitCode === null) child.kill("SIGKILL");
   }
+  await new Promise((resolveClose) => supabaseMock.close(() => resolveClose()));
 }
