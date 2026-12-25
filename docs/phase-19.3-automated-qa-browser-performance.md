@@ -1,6 +1,6 @@
 # Phase 19.3 — Automated QA, Browser & Performance Validation
 
-**Status:** implemented on the Phase 19.3 branch; CI execution results are recorded in the PR and final close-out. The validation targets are isolated local harnesses and a locally started production build only. No production website, production account, or live user data is used.
+**Status:** merged to `main` in PR #59 (merge commit `b26b981489e26057aaa377545325d0b8209f9edd`). Full CI validation passed on the PR head. The validation targets are isolated local harnesses and a locally started production build only. No production website, production account, or live user data is used.
 
 ## Automated QA baseline
 
@@ -16,7 +16,7 @@ Browser tests exercise the actual React components in local harness pages:
 - mobile navigation: focus entry/return, Tab/Shift+Tab trap, Escape/backdrop close, expanded state and desktop behavior;
 - add-account screen: dialog semantics, keyboard navigation, client validation, allow-listed submit fields, search behavior and no horizontal overflow at 320/390/768/1280 CSS-pixel widths.
 
-These are real Chromium interactions, but they are not a full authenticated end-to-end run against the hosted Supabase project.
+These are real Chromium interactions. The CI run completed **21 browser tests: 21 passed, 0 failed, 0 skipped**. They are not a full authenticated end-to-end run against the hosted Supabase project.
 
 ## Production-build route smoke
 
@@ -38,7 +38,7 @@ The production-build smoke then runs the existing `scripts/load-test/run.mjs` ag
 - 1 MiB response cap;
 - zero-error budget and 5,000 ms p95 ceiling.
 
-The output is metadata-only: request count, throughput, status/error counts, p50/p95/p99, response bytes and threshold result. It never records response bodies, cookies or raw request headers. The 5-second p95 is a CI smoke ceiling for this isolated local process, **not** an advertised user-facing SLO or a measurement of the deployed host.
+The output is metadata-only: request count, throughput, status/error counts, p50/p95/p99, response bytes and threshold result. It never records response bodies, cookies or raw request headers. The 5-second p95 is a CI smoke ceiling for this isolated local process, **not** an advertised user-facing SLO or a measurement of the deployed host. The successful CI run completed 40/40 requests with 0 errors, p95 48.59 ms, p99 52.25 ms and 57.89 requests/second.
 
 The load runner's separate remote mode remains locked to an explicitly confirmed HTTPS staging hostname and bounded workload. Production mode is rejected. No staging URL is allow-listed or contacted in this phase.
 
@@ -81,4 +81,15 @@ The browser job follows Playwright's CI guidance to install browser dependencies
 - https://playwright.dev/docs/ci
 - https://playwright.dev/docs/browsers
 
-**Phase 19.3 completion gate:** main QA checks, non-skipped Chromium harness tests, and local production smoke/performance checks must all pass before merge.
+## CI result (25 December 2026)
+
+- Dependency audit: passed.
+- Node regression suite: 915 total; 841 passed, 0 failed, 74 skipped.
+- Integration-helper suite: 211 total; 172 passed, 0 failed, 39 skipped.
+- ESLint: 0 errors, 28 existing warnings.
+- TypeScript and production build: passed.
+- Production route/performance smoke: passed (40/40 GETs, zero errors, p95 48.59 ms, p99 52.25 ms in isolated CI).
+- Chromium browser suites: 21 passed, 0 failed, 0 skipped.
+- Supabase Preview job: skipped because database branching is not enabled; Phase 19.3 does not require a database migration.
+
+**Phase 19.3 completion gate:** passed in PR #59. The GitHub merge commit is `b26b981489e26057aaa377545325d0b8209f9edd`.
