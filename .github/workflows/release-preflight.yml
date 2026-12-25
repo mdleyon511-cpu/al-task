@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 10
     environment:
       name: ${{ inputs.target }}
-      url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
     steps:
       - name: Checkout approved main commit
         uses: actions/checkout@v7
