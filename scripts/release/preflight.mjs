@@ -27,7 +27,7 @@ const REQUIRED_VALUES = [
 ];
 
 const PROJECT_REF = /^[a-z0-9]{20}$/;
-const PLACEHOLDER = /^(?:<[^>]+>|your[-_]|replace[-_]?me|change[-_]?me|example(?:[-_].*)?|placeholder|changeme|todo)$/i;
+const PLACEHOLDER = /^(?:<[^>]+>|your[-_].+|replace[-_]?me.*|change[-_]?me.*|example(?:[-_].*)?|placeholder|changeme|todo)$/i;
 const PUBLIC_SECRET_NAME = /(?:SERVICE_ROLE|CAPTCHA_SECRET|CRON_SECRET|SMTP_PASSWORD|SMTP_USER|DATABASE_URL|ACCESS_TOKEN)/i;
 
 function clean(value) {
