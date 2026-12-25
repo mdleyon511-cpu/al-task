@@ -25,7 +25,7 @@ After `next build`, CI starts the built Next.js application on `127.0.0.1` and c
 - unauthenticated `GET /api/cron/background-jobs` and `GET /api/cron/email-delivery` fail closed with HTTP 503 because the smoke job deliberately provides no `CRON_SECRET`;
 - protected cron responses retain `Cache-Control: no-store`.
 
-The CI build/runtime use a local placeholder Supabase URL at `127.0.0.1:54321`. No Supabase project is contacted and no secret, cookie, production user, or business mutation is involved.
+The CI build/runtime use a lightweight Supabase HTTP stub on `127.0.0.1:54321`: public site settings return an empty list and Auth returns a signed-out response. The stub is local, read-only and does not proxy requests. No Supabase project is contacted and no secret, cookie, production user, or business mutation is involved.
 
 ## Bounded local performance smoke
 
@@ -65,7 +65,7 @@ Remove-Item Env:NEXT_PUBLIC_SUPABASE_URL
 Remove-Item Env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ```
 
-The production smoke script starts and stops its own local Next.js process on port 4179. It does not need a database migration, service-role key, cron secret or browser cookie.
+The production smoke script starts and stops its own local Supabase stub on port 54321 and Next.js process on port 4179. It does not need a database migration, service-role key, cron secret or browser cookie.
 
 ## Boundaries and deferred validation
 
