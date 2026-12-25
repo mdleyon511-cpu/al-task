@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { LocalizedText } from "@/components/i18n/LocalizedText";
 import type { WebsiteSettings } from "@/lib/settings/website";
 
 export function PublicSiteAnnouncement({ settings }: { settings: WebsiteSettings }) {
@@ -38,11 +39,14 @@ export function PublicSiteFooter({ settings }: { settings: WebsiteSettings }) {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-xs text-slate-600">
           <LanguageSwitcher />
-          {support.email ? <a className="transition-colors hover:text-indigo-700" href={`mailto:${support.email}`}>Contact support</a> : null}
+          <Link href="/support" className="transition-colors hover:text-indigo-700">
+            <LocalizedText id="supportNav" />
+          </Link>
+          {support.email ? <a className="transition-colors hover:text-indigo-700" href={`mailto:${support.email}`}><LocalizedText id="supportEmailLink" /></a> : null}
           {support.website ? (
             support.website.startsWith("https://")
-              ? <a className="transition-colors hover:text-indigo-700" href={support.website} target="_blank" rel="noopener noreferrer nofollow">Help & support</a>
-              : <Link className="transition-colors hover:text-indigo-700" href={support.website}>Help & support</Link>
+              ? <a className="transition-colors hover:text-indigo-700" href={support.website} target="_blank" rel="noopener noreferrer nofollow"><LocalizedText id="supportExternalLink" /></a>
+              : <Link className="transition-colors hover:text-indigo-700" href={support.website}><LocalizedText id="supportExternalLink" /></Link>
           ) : null}
           {support.message ? <span className="max-w-sm">{support.message}</span> : null}
         </div>
