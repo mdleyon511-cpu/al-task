@@ -192,6 +192,19 @@ export function validateReleaseEnvironment(env = process.env, options = {}) {
     issues.push("CRON_SECRET must contain at least 32 characters.");
   }
 
+  const sensitiveValues = [
+    ["SUPABASE_SERVICE_ROLE_KEY", clean(env.SUPABASE_SERVICE_ROLE_KEY)],
+    ["CAPTCHA_SECRET", captcha],
+    ["CRON_SECRET", cron],
+    ["SMTP_PASSWORD", clean(env.SMTP_PASSWORD)],
+  ].filter(([, value]) => value && !isPlaceholder(value));
+  const seenSensitive = new Map();
+  for (const [name, value] of sensitiveValues) {
+    const prior = seenSensitive.get(value);
+    if (prior) issues.push("Sensitive credentials must not reuse the same value: " + prior + " and " + name + ".");
+    else seenSensitive.set(value, name);
+  }
+
   const smtpPort = clean(env.SMTP_PORT);
   if (smtpPort && !["465", "587"].includes(smtpPort)) {
     issues.push("SMTP_PORT must use TLS port 465 or STARTTLS port 587.");
