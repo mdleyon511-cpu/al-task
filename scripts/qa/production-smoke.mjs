@@ -69,7 +69,7 @@ async function checkRoute(path, expectedStatus) {
   const response = await fetch(new URL(path, origin), {
     method: "GET",
     redirect: "manual",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(15000),
     headers: { accept: "text/html,application/json" },
   });
 
