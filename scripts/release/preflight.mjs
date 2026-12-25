@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -112,8 +112,28 @@ function safeSqlPath(value, folder, name, repoRoot, issues) {
     issues.push(name + " must point to a .sql file inside " + folder + ".");
     return false;
   }
-  if (!existsSync(resolved)) {
-    issues.push(name + " does not exist in the checked-out repository.");
+  let canonicalRoot;
+  let canonicalTarget;
+  try {
+    canonicalRoot = realpathSync(allowedRoot);
+    canonicalTarget = realpathSync(resolved);
+    if (!statSync(canonicalTarget).isFile()) {
+      issues.push(name + " must resolve to a regular SQL file inside " + folder + ".");
+      return false;
+    }
+  } catch {
+    issues.push(name + " does not exist or cannot be resolved in the checked-out repository.");
+    return false;
+  }
+
+  const canonicalRelative = path.relative(canonicalRoot, canonicalTarget);
+  if (
+    canonicalRelative === "" ||
+    canonicalRelative === ".." ||
+    canonicalRelative.startsWith(".." + path.sep) ||
+    path.isAbsolute(canonicalRelative)
+  ) {
+    issues.push(name + " resolves outside the approved folder " + folder + ".");
     return false;
   }
   return true;
