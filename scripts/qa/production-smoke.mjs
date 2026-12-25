@@ -14,18 +14,24 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 
 const origin = "http://127.0.0.1:" + port;
 const nextCli = resolve(root, "node_modules", "next", "dist", "bin", "next");
+const serverEnv = {
+  ...process.env,
+  HOSTNAME: "127.0.0.1",
+  PORT: String(port),
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "example-publishable-key",
+};
+// The smoke server never inherits privileged credentials from the invoking shell.
+delete serverEnv.CRON_SECRET;
+delete serverEnv.SUPABASE_SERVICE_ROLE_KEY;
+delete serverEnv.SUPABASE_ACCESS_TOKEN;
+
 const child = spawn(
   process.execPath,
   [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)],
   {
     cwd: root,
-    env: {
-      ...process.env,
-      HOSTNAME: "127.0.0.1",
-      PORT: String(port),
-      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "example-publishable-key",
-    },
+    env: serverEnv,
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
