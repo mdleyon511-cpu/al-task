@@ -51,7 +51,7 @@ test("the final evidence distinguishes automated CI from hosted or database cert
   assert.match(decision, /51736246199/);
   assert.match(decision, /Skipped tests are not evidence/);
   assert.match(decision, /No AL Task Vercel project/);
-  assert.match(decision, /dedicated staging database\/project was not verified/);
+  assert.match(decision, /no dedicated staging database\/project was verified/);
 });
 
 test("the operational packet makes role acceptance and unresolved infrastructure explicit", async () => {
