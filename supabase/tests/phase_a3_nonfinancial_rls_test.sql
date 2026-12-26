@@ -185,8 +185,8 @@ begin
     raise exception 'A3.2 test: a sensitive column has an unexpected grant';
   end if;
 
-  if (select count(*) from pg_policies where schemaname='public' and tablename=any(v_target)) <> 21 then
-    raise exception 'A3.2 test: expected 21 non-financial policies';
+  if (select count(*) from pg_policies where schemaname='public' and tablename=any(v_target)) <> 14 then
+    raise exception 'A3.2 test: expected 14 consolidated non-financial policies';
   end if;
 
   if exists (
