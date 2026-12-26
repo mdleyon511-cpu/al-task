@@ -167,6 +167,12 @@ begin
   if not found then
     raise exception 'network_account_not_found' using errcode = 'no_data_found';
   end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_acc.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
   if v_acc.status <> 'pending' then
     raise exception 'network_account_not_pending' using errcode = 'check_violation';
   end if;
@@ -215,6 +221,12 @@ begin
   select * into v_req from public.network_account_verification_requests r where r.id = p_request_id for update;
   if not found then
     raise exception 'verification_request_not_found' using errcode = 'no_data_found';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
   end if;
   if v_req.status <> 'pending' then
     raise exception 'verification_request_not_open' using errcode = 'check_violation';
@@ -269,6 +281,12 @@ begin
   select * into v_req from public.network_account_verification_requests r where r.id = p_request_id;
   if not found then
     raise exception 'verification_request_not_found' using errcode = 'no_data_found';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
   end if;
   -- Owner-scoped path: <user_id>/<request_id>/<file>
   if p_storage_path is null or left(p_storage_path, char_length(v_req.user_id::text || '/' || v_req.id::text || '/'))
