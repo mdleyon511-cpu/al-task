@@ -102,6 +102,13 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const evidenceTrigger = networkAccountSql.slice(networkAccountSql.indexOf("create or replace function private.network_account_evidence_before_insert("));
   assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf("$;")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   assert.match(a33Test, /account_status/);
+  const taskRpcMigration = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
+  const submitTaskRpc = taskRpcMigration.slice(taskRpcMigration.indexOf("create or replace function public.submit_task("));
+  assert.match(submitTaskRpc.slice(0, submitTaskRpc.indexOf("$;")), /private\.require_active_user\(\)/);
+  assert.match(phase06VerificationSql, /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
+  assert.match(phase06VerificationSql, /p\.id = v_req\.user_id and p\.account_status = 'active'/);
+  assert.match(businessVerificationSql, /p\.id = v_owner and p\.account_status = 'active'/);
+  assert.match(networkAccountSql, /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   const a33Migration = noComments(read("supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql"));
   const a33Test = read("supabase/tests/phase_a3_admin_authorization_test.sql");
   const businessFunctions = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
