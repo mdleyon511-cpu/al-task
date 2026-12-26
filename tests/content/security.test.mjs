@@ -110,6 +110,12 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(phase06VerificationSql, /p\.id = v_req\.user_id and p\.account_status = 'active'/);
   assert.match(businessVerificationSql, /p\.id = v_owner and p\.account_status = 'active'/);
   assert.match(networkAccountSql, /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
+  const attemptTrigger = businessVerificationSql.slice(businessVerificationSql.indexOf("create or replace function private.verification_attempt_before_insert("));
+  assert.match(attemptTrigger.slice(0, attemptTrigger.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_req\.user_id and p\.account_status = 'active'/);
+  const adminReviewVerification = businessVerificationSql.slice(businessVerificationSql.indexOf("create or replace function public.admin_review_verification("));
+  assert.match(adminReviewVerification.slice(0, adminReviewVerification.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_req\.user_id and p\.account_status = 'active'/);
+  const adminDecideVerification = phase06VerificationSql.slice(phase06VerificationSql.indexOf("create or replace function public.admin_decide_verification("));
+  assert.match(adminDecideVerification.slice(0, adminDecideVerification.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   const a33Migration = noComments(read("supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql"));
   const a33Test = read("supabase/tests/phase_a3_admin_authorization_test.sql");
   const businessFunctions = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
