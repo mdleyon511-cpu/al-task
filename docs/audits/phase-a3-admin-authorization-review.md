@@ -55,13 +55,16 @@ The broad Phase 02 business-function and RLS/grants migrations were not applied 
 
 ## 3. Admin RPC source review
 
-The source review covered the repository's Admin SECURITY DEFINER functions and later Admin governance wrappers across the base business-function migration, Phase 06, Phase 09, Phase 14, and Phase 19.2.
+The source review covered the repository's Admin SECURITY DEFINER functions and later Admin governance wrappers across the base business-function migration, Phase 06, Phase 09, Phase 13, Phase 14, and Phase 19.2.
 
 The key authorization patterns verified in the reviewed source are:
 
 - Admin mutation RPCs use the central require_admin_permission() guard or an equivalent exact has_admin_permission()/has_any_admin_permission() check.
 - Actor identity is derived from auth.uid() inside the trusted function/helper; the browser does not supply the Admin actor identity.
 - The functions inspected pin search_path to the empty string and use schema-qualified objects.
+
+- The Phase 13 platform-analytics aggregate helper was a second custom authorization path: it checked membership/permission tables directly rather than using the shared helper. The PR branch now updates supabase/migrations/20261221105853_phase13_admin_analytics.sql so the helper calls private.require_active_user() and private.has_admin_permission('analytics.view'). It remains SECURITY DEFINER with an empty search_path, and its existing execute grant is still protected by the in-function check.
+
 - Role assignment in the Phase 14.4 governance source checks the actor's admin_security.manage permission, rejects self-assignment, requires the target profile to be active, and restricts Super Admin assignment to an active Super Admin.
 - Role permission changes and custom role creation/deletion in the Phase 14.4 source require the Super Admin check, reject changes to the Super Admin role's permission set, and require a change reason.
 - Super Admin revocation protects the final Super Admin and prevents self-revocation.
