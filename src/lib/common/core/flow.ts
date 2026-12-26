@@ -5,7 +5,7 @@ export type DbError = { message?: string; code?: string } | null;
 export type QueryResult = { data: unknown; error: DbError };
 export interface RpcClient { rpc(fn: string, args: Record<string, unknown>): PromiseLike<QueryResult> }
 export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
-export type FlowUser = { id: string; emailConfirmed: boolean; accountActive?: boolean } | null;
+export type FlowUser = { id: string; emailConfirmed: boolean; accountActive: boolean } | null;
 export type BaseDeps = { client: RpcClient; user: FlowUser; limiter: Limiter; ip: string | null; onError?: (e: unknown) => void; uuid?: () => string };
 
 export type ActionState<T = undefined> =
