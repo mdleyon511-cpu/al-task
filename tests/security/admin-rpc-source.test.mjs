@@ -130,7 +130,7 @@ test("A.3.7.1 uses a minimal service-only profile status RPC, never direct servi
   assert.doesNotMatch(migration, /\bgrant\s+(select|insert|update|delete|all)[^;]*public\.profiles\b/i,
     "A.3.7.1 must not grant direct profile-table access");
 
-  assert.match(uploader, /service\.rpc\("service_is_account_active"/);
+  assert.match(uploader, /service\.rpc\(\s*"service_is_account_active"/);
   assert.match(uploader, /accountIsActive !== true/);
   assert.doesNotMatch(uploader, /\.from\("profiles"\)/,
     "service-role upload path must not directly SELECT profile rows");
