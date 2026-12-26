@@ -138,6 +138,7 @@ declare
   v_attempt jsonb;
   v_count integer;
   v_attempt_number smallint;
+  v_message text;
 begin
   v_request := public.service_get_verification_request('f3000000-0000-4000-8000-000000007372');
 
@@ -211,7 +212,13 @@ begin
     raise exception 'A3.7.2 test: expired request returned a verification code hash';
   end if;
 
-  -- Suspended owners must not receive a code hash or create another attempt.
+  -- Restore a pending/unexpired request, then prove the BEFORE INSERT
+  -- state-machine trigger (not just the RPC prefilter) blocks a suspended owner.
+  update public.network_account_verification_requests
+     set created_at=now()-interval '1 minute',
+         expires_at=now()+interval '1 day'
+   where id='f3000000-0000-4000-8000-000000007372';
+
   update public.profiles
      set account_status='suspended'
    where id='f0000000-0000-4000-8000-000000007372';
@@ -229,7 +236,10 @@ begin
     );
     raise exception 'A3.7.2 test: suspended owner was allowed to create an attempt';
   exception when insufficient_privilege then
-    null;
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'account_not_active' then
+      raise exception 'A3.7.2 test: expected trigger account_not_active denial, got %',v_message;
+    end if;
   end;
 end;
 $service_checks$;
