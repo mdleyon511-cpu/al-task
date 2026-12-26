@@ -273,6 +273,12 @@ begin
   if not found then
     raise exception 'verification_request_not_found' using errcode = 'no_data_found';
   end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
   if v_req.user_id = v_admin then
     raise exception 'cannot_review_own_request' using errcode = '42501';
   end if;
