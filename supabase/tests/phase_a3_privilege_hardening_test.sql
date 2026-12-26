@@ -72,3 +72,28 @@ begin
   end if;
 end;
 $a3_test$;
+
+
+-- Verify effective default privileges, not only pg_default_acl metadata.
+-- Dynamic CREATE/DROP executes inside this transaction and leaves no probe function.
+do $a3_default_function_test$
+begin
+  execute 'create function public.__a3_default_function_acl_test() returns integer language sql as $$ select 1 $$';
+  execute 'create function private.__a3_default_function_acl_test() returns integer language sql as $$ select 1 $$';
+
+  if has_function_privilege('anon','public.__a3_default_function_acl_test()','EXECUTE')
+     or has_function_privilege('authenticated','public.__a3_default_function_acl_test()','EXECUTE')
+     or has_function_privilege('service_role','public.__a3_default_function_acl_test()','EXECUTE') then
+    raise exception 'A3 regression: newly created public function inherits API EXECUTE';
+  end if;
+
+  if has_function_privilege('anon','private.__a3_default_function_acl_test()','EXECUTE')
+     or has_function_privilege('authenticated','private.__a3_default_function_acl_test()','EXECUTE')
+     or has_function_privilege('service_role','private.__a3_default_function_acl_test()','EXECUTE') then
+    raise exception 'A3 regression: newly created private function inherits API EXECUTE';
+  end if;
+
+  execute 'drop function public.__a3_default_function_acl_test()';
+  execute 'drop function private.__a3_default_function_acl_test()';
+end;
+$a3_default_function_test$;
