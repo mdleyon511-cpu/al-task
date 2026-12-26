@@ -112,3 +112,31 @@ test("A.3.6 keeps all Admin RPC execution closed and guards sensitive dashboard/
   assert.match(a36Test, /pro_campaigns\.review/);
   assert.match(a36Test, /rollback;\s*$/i);
 });
+
+
+test("A.3.7.1 uses a minimal service-only profile status RPC, never direct service_role profile SELECT", () => {
+  const migration = read("supabase/migrations/20261226155000_phase_a3_service_profile_status_rpc.sql");
+  const server = read("src/lib/phase06/server.ts");
+  const sqlTest = read("supabase/tests/phase_a3_service_profile_status_rpc_test.sql");
+  const uploader = server.slice(
+    server.indexOf("export function storageFor("),
+    server.indexOf("export function verifyServiceClient("),
+  );
+
+  assert.match(migration, /create function public\.service_is_account_active\(p_user_id uuid\)/i);
+  assert.match(migration, /auth\.role\(\)\) is distinct from 'service_role'/i);
+  assert.match(migration, /returns boolean/i);
+  assert.match(migration, /grant execute on function public\.service_is_account_active\(uuid\) to service_role/i);
+  assert.doesNotMatch(migration, /\bgrant\s+(select|insert|update|delete|all)[^;]*public\.profiles\b/i,
+    "A.3.7.1 must not grant direct profile-table access");
+
+  assert.match(uploader, /service\.rpc\("service_is_account_active"/);
+  assert.match(uploader, /accountIsActive !== true/);
+  assert.doesNotMatch(uploader, /\.from\("profiles"\)/,
+    "service-role upload path must not directly SELECT profile rows");
+
+  assert.match(sqlTest, /active profile did not return true/);
+  assert.match(sqlTest, /suspended profile did not return false/);
+  assert.match(sqlTest, /non-service JWT passed/);
+  assert.match(sqlTest, /rollback;\s*$/i);
+});
