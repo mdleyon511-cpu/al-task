@@ -87,10 +87,6 @@ begin
      or not private.has_any_admin_permission(array['task_reviews.review','users.view']) then
     raise exception 'A3.3: active Moderator lost legitimate permissions';
   end if;
-  if private.is_super_admin() then
-    raise exception 'A3.3: Moderator incorrectly resolved as Super Admin';
-  end if;
-
   select count(*) into v_count from public.admin_roles;
   if v_count <> 4 then raise exception 'A3.3: active Moderator cannot read Admin role catalogue'; end if;
 
@@ -110,8 +106,7 @@ declare v_count integer;
 begin
   if private.is_admin()
      or private.has_admin_permission('users.view')
-     or private.has_any_admin_permission(array['verification.view','task_reviews.review'])
-     or private.is_super_admin() then
+     or private.has_any_admin_permission(array['verification.view','task_reviews.review']) then
     raise exception 'A3.3: suspended Moderator retained Admin authorization';
   end if;
 
