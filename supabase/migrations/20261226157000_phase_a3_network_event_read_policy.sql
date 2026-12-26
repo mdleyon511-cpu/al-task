@@ -114,16 +114,28 @@ create policy nae2_select_own_or_admin
     or (select private.has_admin_permission('verification.view'))
   );
 
--- Phase05 introduced an admin-only RPC that returns actor_id. Keep it closed
--- until that specific function has completed the separate EXECUTE grant audit.
-do $revoke_admin_history_rpc$
+-- Re-assert the A3.1/A3.6 default-deny rule after Phase05's explicit
+-- function grants. No Admin RPC is reopened by this migration; each future
+-- API grant requires its own reviewed permission-specific migration.
+do $revoke_admin_rpcs$
+declare
+  v_proc record;
 begin
-  if to_regprocedure('public.admin_list_network_account_events(uuid)') is not null then
-    revoke all on function public.admin_list_network_account_events(uuid)
-      from public, anon, authenticated, service_role;
-  end if;
+  for v_proc in
+    select p.oid::regprocedure::text as signature
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('public','private')
+      and p.prokind='f'
+      and p.proname like 'admin\_%' escape '\\'
+  loop
+    execute format(
+      'revoke all on function %s from public, anon, authenticated, service_role',
+      v_proc.signature
+    );
+  end loop;
 end;
-$revoke_admin_history_rpc$;
+$revoke_admin_rpcs$;
 
 do $verify$
 declare
@@ -186,13 +198,20 @@ begin
     raise exception 'A3.7.3 verification: event-history write policy unexpectedly exists';
   end if;
 
-  if to_regprocedure('public.admin_list_network_account_events(uuid)') is not null
-     and (
-       has_function_privilege('anon','public.admin_list_network_account_events(uuid)','EXECUTE')
-       or has_function_privilege('authenticated','public.admin_list_network_account_events(uuid)','EXECUTE')
-       or has_function_privilege('service_role','public.admin_list_network_account_events(uuid)','EXECUTE')
-     ) then
-    raise exception 'A3.7.3 verification: actor-id Admin history RPC remains API-executable';
+  select count(*) into v_policy_count
+  from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','private')
+    and p.prokind='f'
+    and p.proname like 'admin\_%' escape '\\'
+    and (
+      has_function_privilege('anon',p.oid,'EXECUTE')
+      or has_function_privilege('authenticated',p.oid,'EXECUTE')
+      or has_function_privilege('service_role',p.oid,'EXECUTE')
+    );
+
+  if v_policy_count <> 0 then
+    raise exception 'A3.7.3 verification: % Admin RPCs remain API-executable after Phase05 policy rollout',v_policy_count;
   end if;
 end;
 $verify$;
