@@ -57,6 +57,14 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const businessFunctions = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
   const requireAdminGuard = businessFunctions.slice(businessFunctions.indexOf("create or replace function private.require_admin_permission("));
   const superAdminGuard = businessFunctions.slice(businessFunctions.indexOf("create or replace function private.is_super_admin("));
+  const phase13AdminAnalytics = noComments(read("supabase/migrations/20261221105853_phase13_admin_analytics.sql"));
+  const phase13AnalyticsHelper = phase13AdminAnalytics.slice(
+    phase13AdminAnalytics.indexOf("create or replace function private.get_admin_platform_analytics_internal("),
+  );
+  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /private\.require_active_user\(\)/);
+  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /private\.has_admin_permission\('analytics\.view'\)/);
+  assert.doesNotMatch(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /from public\.admin_user_roles/i, "Phase 13 analytics must use the shared active-account permission helper");
+
   assert.match(a33Migration, /create or replace function private\.is_admin/);
   assert.match(a33Migration, /create or replace function private\.has_admin_permission/);
   assert.match(a33Migration, /create or replace function private\.has_any_admin_permission/);
