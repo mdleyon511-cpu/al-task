@@ -74,7 +74,6 @@ begin
       if has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'SELECT')
          or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'INSERT')
          or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'UPDATE')
-         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'DELETE')
          or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'REFERENCES') then
         raise exception 'A3.7.2 test: service_role has direct column access to public.%.%',
           v_table,v_column.column_name;
