@@ -219,9 +219,13 @@ begin
          expires_at=now()+interval '1 day'
    where id='f3000000-0000-4000-8000-000000007372';
 
+  -- Bypass user-facing profile mutation guards only for this synthetic
+  -- fixture, then restore normal triggers before invoking the attempt RPC.
+  set local session_replication_role=replica;
   update public.profiles
      set account_status='suspended'
    where id='f0000000-0000-4000-8000-000000007372';
+  set local session_replication_role=origin;
 
   if public.service_get_verification_request('f3000000-0000-4000-8000-000000007372') is not null then
     raise exception 'A3.7.2 test: suspended owner received a verification code hash';
