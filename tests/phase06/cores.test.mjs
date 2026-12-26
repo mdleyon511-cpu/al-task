@@ -70,6 +70,27 @@ test("submit flow: proof is validated, stored under the SESSION user's folder, r
   assert.equal((await submitTaskFlow({ ...base({ storage }), client: good.client }, { reservationId: R, file: null })).status, "error");
 });
 
+test("submit flow: suspended account is denied before the service-role proof upload or submit RPC", async () => {
+  let uploads = 0;
+  const calls = rec();
+  const storage = {
+    upload: async () => { uploads++; return true; },
+    remove: async () => {},
+  };
+  const suspended = base({
+    user: { id: U, emailConfirmed: true, accountActive: false },
+    storage,
+  });
+  const result = await submitTaskFlow({ ...suspended, client: calls.client }, {
+    reservationId: R,
+    file: { bytes: png(300, 300) },
+  });
+  assert.equal(result.status, "error");
+  assert.match(result.message, /account cannot do this right now/i);
+  assert.equal(uploads, 0, "inactive account must not call the service-role Storage uploader");
+  assert.equal(calls.calls.length, 0, "inactive account must not call submit_task");
+});
+
 // ---- campaigns ----
 const NET = (slug, enabled = true) => ({ id: "net-" + slug, slug, name: slug, is_enabled: enabled });
 const SV = (slug, name, extra = {}) => ({ id: `${slug}-${name}`, network_id: "net-" + slug, service_name: name, service_slug: name.toLowerCase(), service_category: name.toLowerCase(), advertiser_price_per_1000: "4.0000", worker_reward_per_1000: "2.0000", platform_commission_per_1000: "2.0000", is_enabled: true, ...extra });
