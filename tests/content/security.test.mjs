@@ -49,6 +49,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const phaseA3StorageIndex = files.indexOf("20261226153000_phase_a3_storage_ownership_policies.sql");
   const phaseA3AdminRpcIndex = files.indexOf("20261226154000_phase_a3_admin_rpc_authorization.sql");
   const phaseA3ServiceStatusIndex = files.indexOf("20261226155000_phase_a3_service_profile_status_rpc.sql");
+  const phaseA3ServiceVerificationIndex = files.indexOf("20261226156000_phase_a3_service_verification_rpcs.sql");
   assert.ok(phase19_2Index >= 0, "Phase 19.2 database reconciliation migration remains present");
   assert.ok(phaseA3PrivilegeIndex > phase19_2Index, "A.3 privilege hardening follows Phase 19.2 in timestamp order");
   assert.ok(phaseA3DefaultAclIndex > phaseA3PrivilegeIndex, "A.3 global default ACL follow-up follows privilege hardening");
@@ -58,6 +59,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(phaseA3StorageIndex > phaseA3AdminAuthorizationIndex, "A.3.4 private Storage ownership policies follow Admin authorization hardening");
   assert.ok(phaseA3AdminRpcIndex > phaseA3StorageIndex, "A.3.6 Admin RPC audit follows the completed Storage and upload source hardening");
   assert.ok(phaseA3ServiceStatusIndex > phaseA3AdminRpcIndex, "A.3.7.1 service-role profile status RPC follows Admin RPC review");
+  assert.ok(phaseA3ServiceVerificationIndex > phaseA3ServiceStatusIndex, "A.3.7.2 service verification RPCs follow the active-profile status RPC");
   const a36Migration = noComments(read("supabase/migrations/20261226154000_phase_a3_admin_rpc_authorization.sql"));
   const a36Test = read("supabase/tests/phase_a3_admin_rpc_authorization_test.sql");
   const phase19AdminSource = noComments(read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql"));
