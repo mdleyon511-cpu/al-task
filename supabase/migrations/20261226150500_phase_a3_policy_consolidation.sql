@@ -24,8 +24,8 @@ begin
   end loop;
 
   if (select count(*) from pg_policies where schemaname='public'
-      and tablename=any(v_expected)) <> 14 then
-    raise exception 'A3.2 consolidation preflight: expected 14 policies on seven target tables before consolidation';
+      and tablename=any(v_expected)) <> 15 then
+    raise exception 'A3.2 consolidation preflight: expected 15 policies on seven target tables before consolidation';
   end if;
 end;
 $preflight$;
