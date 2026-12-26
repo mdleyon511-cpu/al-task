@@ -253,3 +253,16 @@ The fixture uses a synthetic Auth profile, network, linked account and pending v
 - Validate application behaviour against the RPC adapter with mocked responses and the full synthetic trigger test before any broader Staging schema rollout.
 
 **A.3.7.2 status:** source adapter and strict migration are prepared; combined synthetic rollback-only test passed. Migration intentionally unapplied to current partial Staging. Production remains untouched.
+
+
+### A.3.7.2 verification boundary refinements
+
+The combined synthetic test was strengthened after the first pass:
+
+- The read RPC now uses VOLATILE semantics and keeps its explicit active-profile predicate, so every call checks the current row/state rather than relying on a statement-stable snapshot.
+- The attempt RPC derives the request owner from the request row and verifies the first screenshot storage-path segment matches that owner.
+- The attempt RPC does not short-circuit the active-account check before the INSERT. It allows the authoritative BEFORE INSERT trigger to perform and surface its account_not_active denial. This preserves one canonical state-machine guard.
+- The synthetic test explicitly expires a request while preserving the expires_at > created_at check constraint, proves an expired request returns no code hash, then restores the request and suspends the synthetic profile inside the rollback-only transaction. The attempt insert must fail specifically with the trigger's account_not_active exception.
+- Postconditions and tests iterate every column on both verification tables to assert service_role has no SELECT/INSERT/UPDATE/DELETE/REFERENCES column ACL; DELETE remains separately checked at table level (PostgreSQL does not define a column-level DELETE privilege).
+
+The combined dry-run using the exact Phase02 trigger source, A.3.7.2 migration, and expanded synthetic SQL test passed with no errors. All temporary fixture data, trigger DDL and RPC DDL were rolled back.
