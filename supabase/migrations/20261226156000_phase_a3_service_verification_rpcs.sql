@@ -106,6 +106,7 @@ begin
   from public.network_account_verification_requests r
   join public.profiles p on p.id=r.user_id
   where r.id=p_request_id
+    and p.account_status='active'
     and r.status='pending'
     and r.expires_at > now()
     and r.attempts_used < 3;
@@ -167,7 +168,6 @@ begin
   from public.network_account_verification_requests r
   join public.profiles p on p.id=r.user_id
   where r.id=p_request_id
-    and p.account_status='active'
     and r.status='pending'
     and r.expires_at>now()
     and r.attempts_used<3;
