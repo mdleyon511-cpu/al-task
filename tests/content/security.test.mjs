@@ -74,7 +74,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(a34Test, /a34-support-admin/);
   assert.match(a34Test, /a34-finance-admin/);
   assert.match(a34Test, /browser upload was not denied/);
-  assert.match(a34Test, /finance-only deposit-proofs bucket was created/);
+  assert.match(a34Test, /legacy full-schema/);
   assert.match(a34Test, /rollback;\s*$/i);
   const a33Migration = noComments(read("supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql"));
   const a33Test = read("supabase/tests/phase_a3_admin_authorization_test.sql");
