@@ -142,3 +142,65 @@ Evidence:
 - A.3.2 non-financial policy matrix: docs/audits/phase-a3-nonfinancial-rls-policy-matrix.md
 
 **A.3.3 status:** active-account Admin authorization fix applied and both Staging SQL regression suites pass. **Full A.3:** still in progress. **Production/public launch:** NO-GO.
+
+
+## 7. A.3.6 — Admin RPC, Analytics & Finance Data Exposure Audit
+
+**Date:** 26 December 2026  
+**Scope:** GitHub migration source plus rollback-only synthetic database verification. No Production changes.
+
+### Source inventory
+
+- Reviewed 53 public Admin RPC definitions across the base business-function migration, Phase 09, Phase 13, Phase 14.1–14.5 and Phase 19.2.
+- Every inspected SECURITY DEFINER Admin RPC has an explicit permission helper/check in its function body.
+- SECURITY INVOKER Admin wrappers delegate to private implementations that perform the permission check. The website configuration wrapper delegates to private.write_website_configuration, which checks settings.manage.
+- All reviewed Admin functions pin search_path to the empty string and use schema-qualified objects.
+- The connected partial Staging database still has zero API-callable Admin RPCs because A.3.1 revoked those grants. No grant is restored by A.3.6.
+
+### Three concrete source risks corrected in the A.3.6 migration
+
+1. **Phase 13 Admin analytics:** the older aggregate helper manually checked role/permission mapping without reusing the central active-account guard. A.3.6 replaces that check with private.require_admin_permission('analytics.view'), preserving the active-profile requirement.
+2. **Phase 19.2 Admin dashboard:** dashboard.view is assigned to roles that do not automatically hold finance-view permissions. The dashboard previously returned pending-deposit, pending-withdrawal, available-wallet and reserved-wallet aggregates to every dashboard viewer. A.3.6 returns zero for each financial aggregate unless its matching deposits.view, withdrawals.view or wallets.view permission is held.
+3. **Pro campaign approval:** Phase 19.2's admin_review_pro_campaign_request invokes private.apply_wallet_transaction(..., 'campaign_charge', ...). The pro_campaigns.review permission was linked to Moderator as well as Super Admin. A.3.6 removes the Moderator permission link and revokes EXECUTE on the Pro approval RPC. No campaign or wallet action was invoked.
+
+### Fail-closed RPC policy
+
+The A.3.6 migration dynamically revokes EXECUTE on every installed public.admin_* and private.admin_* function from PUBLIC, anon, authenticated and service_role. It also revokes EXECUTE on the Phase 13 analytics wrapper/helper and the sensitive campaign, deposit, withdrawal, network-account and evidence entry points. It intentionally contains no EXECUTE grant.
+
+### Migration dependency guard / why not applied to current Staging
+
+The current Staging project is deliberately a partial base schema and does not contain the Phase 13 analytics helper/wrapper or Phase 19.2 dashboard/Pro approval functions. The A.3.6 migration has a strict preflight requiring all four function signatures and the permission/role catalogue before it can run. This prevents a successful-but-skipped migration from being recorded on partial Staging and then silently missing the fixes when those functions arrive later.
+
+The migration is stored in the PR branch as:
+
+- supabase/migrations/20261226154000_phase_a3_admin_rpc_authorization.sql
+
+A combined dry-run created the exact Phase 13 analytics helper/wrapper and Phase 19.2 dashboard definition in a synthetic transaction, seeded only a temporary pro_campaigns.review permission link for Moderator, and created a temporary wallet-charging RPC stub with an authenticated EXECUTE grant. A.3.6 then:
+- replaced the analytics role-map query with the central active-account permission guard;
+- added the three per-metric finance permission gates to the dashboard;
+- deleted the temporary Moderator permission link;
+- revoked the synthetic Pro-approval RPC grant and all Admin/finance-related API EXECUTE paths;
+- passed postcondition assertions;
+- rolled the entire fixture and DDL transaction back.
+
+The A.3.6 migration was **not** applied to partial Staging because its preflight dependencies are genuinely absent. The separate supabase/tests/phase_a3_admin_rpc_authorization_test.sql was run directly on Staging and passed with no errors.
+
+### Current Staging evidence
+
+| Check | Result |
+|---|---:|
+| API-callable public/private Admin functions | 0 |
+| Unexpected private helper EXECUTE grants to authenticated | 0 |
+| Auth users | 0 |
+| Persistent Admin assignments | 0 |
+| A.3.6 partial-schema SQL regression | Passed |
+
+The source-contract suite now statically inspects the 53 Admin RPC definitions, pinned search paths and private delegated guards, and checks the A.3.6 permission/data-exposure patches. GitHub Quality & Security and CodeQL workflows have been triggered for the latest branch head; their final conclusions are recorded after completion.
+
+### Remaining
+
+- Apply A.3.6 only after the finance-excluded Phase 13/19.2 prerequisites are safely reconciled and byte-compared on a disposable PostgreSQL 17.12 scratch database.
+- Keep all Admin RPC EXECUTE grants closed until per-function application integration and permission-specific negative/positive tests are completed.
+- Independent human review, broad scratch replay and A.1/A.2 owner-controlled release gates remain open.
+
+**A.3.6 status:** source authorization/data-exposure fixes and synthetic rollback-only verification are complete in the PR. The live partial Staging schema remains fail-closed and the dependency-bound migration is intentionally unapplied there. Production/public launch remains NO-GO.
