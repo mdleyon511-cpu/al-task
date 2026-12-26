@@ -17,6 +17,7 @@ do $preflight$
 declare
   v_trigger_enabled text;
   v_trigger_function oid;
+  v_trigger_definition text;
 begin
   if to_regclass('public.network_account_verification_requests') is null
      or to_regclass('public.network_account_verification_attempts') is null
@@ -58,6 +59,14 @@ begin
       )
   ) then
     raise exception 'A3.7.2 preflight: verification attempt trigger must be SECURITY DEFINER with a pinned empty search_path';
+  end if;
+  v_trigger_definition := pg_get_functiondef('private.verification_attempt_before_insert()'::regprocedure);
+
+  if position('FOR UPDATE' in upper(v_trigger_definition))=0
+     or position('ACCOUNT_STATUS' in upper(v_trigger_definition))=0
+     or position('EXPIRES_AT' in upper(v_trigger_definition))=0
+     or position('ATTEMPTS_USED' in upper(v_trigger_definition))=0 then
+    raise exception 'A3.7.2 preflight: authoritative trigger no longer contains the reviewed request-lock, active-profile, expiry and attempt-limit checks';
   end if;
 
   if to_regprocedure('public.service_get_verification_request(uuid)') is not null
@@ -184,11 +193,29 @@ declare
     'network_account_verification_attempts'
   ];
   v_table text;
+  v_column record;
 begin
   foreach v_table in array v_tables loop
     if has_table_privilege('service_role',format('public.%I',v_table),'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
       raise exception 'A3.7.2 verification: service_role has direct table privileges on public.%',v_table;
     end if;
+  end loop;
+  foreach v_table in array v_tables loop
+    for v_column in
+      select a.attname as column_name
+      from pg_attribute a
+      where a.attrelid=to_regclass(format('public.%I',v_table))
+        and a.attnum>0 and not a.attisdropped
+    loop
+      if has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'SELECT')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'INSERT')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'UPDATE')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'DELETE')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'REFERENCES') then
+        raise exception 'A3.7.2 verification: service_role has direct column privileges on public.%.%',
+          v_table,v_column.column_name;
+      end if;
+    end loop;
   end loop;
 
   if has_column_privilege('service_role','public.network_account_verification_requests','code_hash','SELECT')
