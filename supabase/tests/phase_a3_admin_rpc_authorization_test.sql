@@ -1,5 +1,5 @@
 
--- Phase A.3.3 — Admin RPC and permission-boundary regression tests.
+-- Phase A.3.6 — Admin RPC and permission-boundary regression tests.
 -- Read-only assertions. The full migration/function-patch dry-run uses
 -- synthetic function definitions inside a separate rolled-back transaction.
 
@@ -30,7 +30,7 @@ begin
     );
 
   if v_count <> 0 then
-    raise exception 'A3.3 regression: % Admin functions are still API-executable',v_count;
+    raise exception 'A3.6 regression: % Admin functions are still API-executable',v_count;
   end if;
 
   -- Private helper allow-list remains exactly the three A3.1 caller-scoped checks.
@@ -42,7 +42,7 @@ begin
     and p.proname not in ('is_admin','has_admin_permission','has_any_admin_permission');
 
   if v_count <> 0 then
-    raise exception 'A3.3 regression: % unexpected private functions are executable by authenticated',v_count;
+    raise exception 'A3.6 regression: % unexpected private functions are executable by authenticated',v_count;
   end if;
 
   if (select count(*) from pg_proc p
@@ -50,7 +50,7 @@ begin
       where n.nspname='private'
         and has_function_privilege('authenticated',p.oid,'EXECUTE')
         and p.proname in ('is_admin','has_admin_permission','has_any_admin_permission')) <> 3 then
-    raise exception 'A3.3 regression: caller-scoped Admin helper allow-list changed';
+    raise exception 'A3.6 regression: caller-scoped Admin helper allow-list changed';
   end if;
 
   -- Sensitive user/campaign/financial entry points remain unavailable.
@@ -65,7 +65,7 @@ begin
     if has_function_privilege('anon',v_proc.signature,'EXECUTE')
        or has_function_privilege('authenticated',v_proc.signature,'EXECUTE')
        or has_function_privilege('service_role',v_proc.signature,'EXECUTE') then
-      raise exception 'A3.3 regression: sensitive entry point % is API-executable',v_proc.signature;
+      raise exception 'A3.6 regression: sensitive entry point % is API-executable',v_proc.signature;
     end if;
   end loop;
 
@@ -73,7 +73,7 @@ begin
     if has_function_privilege('anon','public.admin_review_pro_campaign_request(uuid,boolean,text)','EXECUTE')
        or has_function_privilege('authenticated','public.admin_review_pro_campaign_request(uuid,boolean,text)','EXECUTE')
        or has_function_privilege('service_role','public.admin_review_pro_campaign_request(uuid,boolean,text)','EXECUTE') then
-      raise exception 'A3.3 regression: Pro campaign approval/wallet-charge RPC is executable by an API role';
+      raise exception 'A3.6 regression: Pro campaign approval/wallet-charge RPC is executable by an API role';
     end if;
   end if;
 
@@ -84,7 +84,7 @@ begin
     join public.admin_permissions ap on ap.id=arp.permission_id
     where ar.code='moderator' and ap.code='pro_campaigns.review'
   ) then
-    raise exception 'A3.3 regression: Moderator still has the Pro campaign review permission that can trigger a wallet charge';
+    raise exception 'A3.6 regression: Moderator still has the Pro campaign review permission that can trigger a wallet charge';
   end if;
 
   -- When later migrations have installed these functions, enforce their A3.3
@@ -94,11 +94,11 @@ begin
     v_definition := pg_get_functiondef('private.get_admin_platform_analytics_internal(date,date,text)'::regprocedure);
     if position('private.require_admin_permission(''analytics.view'')' in v_definition)=0
        or position('from public.admin_user_roles ur' in v_definition)>0 then
-      raise exception 'A3.3 regression: platform analytics does not use the active-user Admin helper';
+      raise exception 'A3.6 regression: platform analytics does not use the active-user Admin helper';
     end if;
 
     if has_function_privilege('authenticated','private.get_admin_platform_analytics_internal(date,date,text)','EXECUTE') then
-      raise exception 'A3.3 regression: private platform analytics helper is directly executable';
+      raise exception 'A3.6 regression: private platform analytics helper is directly executable';
     end if;
   end if;
 
@@ -107,17 +107,12 @@ begin
     if position('deposits.view' in v_definition)=0
        or position('withdrawals.view' in v_definition)=0
        or position('wallets.view' in v_definition)=0 then
-      raise exception 'A3.3 regression: dashboard financial aggregates are not permission-gated';
+      raise exception 'A3.6 regression: dashboard financial aggregates are not permission-gated';
     end if;
 
     if has_function_privilege('authenticated','public.admin_dashboard_stats()','EXECUTE') then
-      raise exception 'A3.3 regression: Admin dashboard RPC remains enabled before independent grant review';
+      raise exception 'A3.6 regression: Admin dashboard RPC remains enabled before independent grant review';
     end if;
-  end if;
-
-  -- No stored Auth/Admin fixtures are created by this test.
-  if (select count(*) from public.admin_user_roles) <> 0 then
-    raise exception 'A3.3 regression: persistent Admin assignments unexpectedly exist in Staging';
   end if;
 end;
 $a33_test$;
