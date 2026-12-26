@@ -106,7 +106,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(sessionServer, /select\("account_status"\)/);
   assert.match(sessionServer, /accountActive = !profileError && profile\?\.account_status === "active"/);
   const serviceStorageUploader = sessionServer.slice(sessionServer.indexOf("export function storageFor("));
-  assert.match(serviceStorageUploader, /service\.rpc\("service_is_account_active"/);
+  assert.match(serviceStorageUploader, /service\.rpc\(\s*"service_is_account_active"/);
   assert.match(serviceStorageUploader, /accountIsActive !== true\) return false/);
   assert.doesNotMatch(serviceStorageUploader.slice(0, serviceStorageUploader.indexOf("export function verifyServiceClient")), /\.from\("profiles"\)/,
     "service-role upload must use the boolean RPC, not a direct profile-table SELECT");
