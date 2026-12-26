@@ -62,7 +62,7 @@ const err = (message: string) => ({ status: "error" as const, message, stamp: Da
 async function gate(d: VerifyDeps, key: string, lim: { max: number; windowMs: number }): Promise<ReturnType<typeof err> | null> {
   if (!d.user) return err(SIGN_IN);
   if (!d.user.emailConfirmed) return err("Please confirm your e-mail address first.");
-  if (d.user.accountActive === false) return err("Your AL Task account cannot do this right now.");
+  if (d.user.accountActive !== true) return err("Your AL Task account cannot do this right now.");
   const r = await d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
   if (!r.ok) return err(`Too many attempts. Please wait ${r.retryAfterSec} seconds and try again.`);
   if (d.ip) {
