@@ -61,12 +61,11 @@ export function storageFor(bucket: "network-evidence" | "task-proofs" | "deposit
       const ownerId = path.split("/")[0];
       if (!ownerId) return false;
       const service = createServiceClient();
-      const { data: profile, error: profileError } = await service
-        .from("profiles")
-        .select("account_status")
-        .eq("id", ownerId)
-        .maybeSingle();
-      if (profileError || profile?.account_status !== "active") return false;
+      const { data: accountIsActive, error: profileError } = await service.rpc(
+        "service_is_account_active",
+        { p_user_id: ownerId },
+      );
+      if (profileError || accountIsActive !== true) return false;
       const { error } = await service.storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "private, max-age=0" });
       return !error;
     },
