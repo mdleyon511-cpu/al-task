@@ -50,7 +50,6 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const phaseA3AdminRpcIndex = files.indexOf("20261226154000_phase_a3_admin_rpc_authorization.sql");
   const phaseA3ServiceStatusIndex = files.indexOf("20261226155000_phase_a3_service_profile_status_rpc.sql");
   const phaseA3ServiceVerificationIndex = files.indexOf("20261226156000_phase_a3_service_verification_rpcs.sql");
-  const phaseA3ServiceVerificationIndex = files.indexOf("20261226156000_phase_a3_service_verification_rpcs.sql");
   assert.ok(phase19_2Index >= 0, "Phase 19.2 database reconciliation migration remains present");
   assert.ok(phaseA3PrivilegeIndex > phase19_2Index, "A.3 privilege hardening follows Phase 19.2 in timestamp order");
   assert.ok(phaseA3DefaultAclIndex > phaseA3PrivilegeIndex, "A.3 global default ACL follow-up follows privilege hardening");
