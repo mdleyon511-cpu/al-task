@@ -66,7 +66,7 @@ export async function submitTaskFlow(d: TaskDeps, raw: SubmitRaw): Promise<Actio
   const b = await gate(d, "task-submit", LIMIT); if (b) return b;
   // Do not let a suspended account reach the service-role proof uploader.
   // The database submit_task RPC independently enforces require_active_user().
-  if (d.user?.accountActive === false) return fail("Your AL Task account cannot do this right now.");
+  if (d.user?.accountActive !== true) return fail("Your AL Task account cannot do this right now.");
   if (!isUuid(raw.reservationId)) return fail("This task was not found.");
   if (!raw.file) return fail("Upload a screenshot as proof.", { file: "Choose a screenshot." });
   const note = typeof raw.note === "string" ? raw.note.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";
