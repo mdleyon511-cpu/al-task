@@ -127,6 +127,17 @@ begin
     raise exception 'A3.4 verification: expected 3 authenticated SELECT policies, found %',v_policy_count;
   end if;
 
+  if (
+    select count(*) from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and (
+        coalesce(qual,'') ilike any(array['%network-evidence%','%task-proofs%','%support-attachments%'])
+        or coalesce(with_check,'') ilike any(array['%network-evidence%','%task-proofs%','%support-attachments%'])
+      )
+  ) <> 3 then
+    raise exception 'A3.4 verification: an unexpected or duplicate policy targets a protected evidence bucket';
+  end if;
+
   if exists (
     select 1
     from pg_policies
@@ -148,11 +159,10 @@ begin
     where schemaname='storage'
       and tablename='objects'
       and roles && array['anon']::name[]
-      and qual ilike '%network-evidence%'
-         or roles && array['anon']::name[]
-      and qual ilike '%task-proofs%'
-         or roles && array['anon']::name[]
-      and qual ilike '%support-attachments%'
+      and (
+        coalesce(qual,'') ilike any(array['%network-evidence%','%task-proofs%','%support-attachments%'])
+        or coalesce(with_check,'') ilike any(array['%network-evidence%','%task-proofs%','%support-attachments%'])
+      )
   ) then
     raise exception 'A3.4 verification: an anonymous Storage read policy exists for a private evidence bucket';
   end if;
