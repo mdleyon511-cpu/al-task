@@ -93,6 +93,7 @@ test("A.3.6 keeps all Admin RPC execution closed and guards sensitive dashboard/
   const phase19 = read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql");
 
   assert.match(migration, /to_regprocedure\('private\.get_admin_platform_analytics_internal\(date,date,text\)'\)/);
+  assert.match(migration, /to_regprocedure\('public\.get_admin_platform_analytics\(date,date,text\)'\)/);
   assert.match(migration, /to_regprocedure\('public\.admin_dashboard_stats\(\)'\)/);
   assert.match(migration, /to_regprocedure\('public\.admin_review_pro_campaign_request\(uuid,boolean,text\)'\)/);
   assert.match(migration, /private\.require_admin_permission\(''analytics\.view''\)/);
