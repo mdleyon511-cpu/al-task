@@ -130,3 +130,52 @@ No wallet, payment, deposit, withdrawal, payout, cryptocurrency or campaign-char
 4. Complete the broader Admin RPC application-integration audit, independent human review, and A.1/A.2 owner-controlled environment/reviewer gates.
 
 **A.3.5 status:** active-account checks now block inactive users before verification/task service-role upload, and future verification RPC/trigger source guards enforce the same state at the database layer. CI is green. Full Phase 06/07 deployment and physical file-flow integration are still open. Production/public launch remains NO-GO.
+
+
+## 8. A.3.7.1 — Minimal service-role active-profile lookup (26 December 2026)
+
+The A.3.5 Storage uploader needed to re-check that the path owner profile remained active immediately before a service-role upload. A3.1 deliberately removed direct Data API table access from service_role, so the earlier direct service.from("profiles").select("account_status") call was incompatible with the least-privilege database policy.
+
+### Applied migration
+
+- Repository file: supabase/migrations/20261226155000_phase_a3_service_profile_status_rpc.sql
+- Staging migration version/name: 20261226155000 — phase_a3_service_profile_status_rpc
+- The migration creates public.service_is_account_active(uuid), a SECURITY DEFINER function with an empty pinned search_path.
+- The function rejects any JWT whose auth.role() is not exactly service_role and returns only a boolean. It does not return profile fields.
+- EXECUTE is explicitly granted only to service_role; PUBLIC, anon, authenticated and service_role defaults are revoked first.
+- No direct table/column, Storage, wallet, payment, deposit, withdrawal or campaign privilege is added.
+
+The migration SQL stored in Staging was byte-compared with the GitHub migration file (3,159 bytes; exact match). A guarded metadata-only transaction aligned the generated migration version to 20261226155000 while preserving the stored name and SQL statement.
+
+### Application change
+
+src/lib/phase06/server.ts — storageFor().upload() now calls service_is_account_active({ p_user_id: ownerId }) immediately before Storage upload. Any RPC error, missing profile or result other than true denies upload. The service-role upload path no longer runs a direct profiles SELECT.
+
+The session-bound profile read in sessionDeps() remains on the authenticated session client and is allowed by the A.3.2 own-profile SELECT policy. The common flow gate still deliberately does not block Support/appeals for suspended users.
+
+### Rollback-only regression test
+
+Added supabase/tests/phase_a3_service_profile_status_rpc_test.sql. It creates one synthetic Auth user/profile inside a transaction, checks:
+- active profile returns true;
+- suspended profile returns false;
+- missing profile returns false;
+- authenticated cannot execute the service-only RPC;
+- service_role has the RPC grant but no direct public.profiles table/column SELECT.
+
+The Auth trigger is suppressed only inside the transaction; the test ends with ROLLBACK. Staging run passed with no SQL errors.
+
+### Final Staging evidence
+
+| Check | Result |
+|---|---:|
+| anon can execute service_is_account_active | No |
+| authenticated can execute service_is_account_active | No |
+| service_role can execute service_is_account_active | Yes |
+| service_role direct profiles SELECT | No |
+| service_role profiles.account_status SELECT | No |
+| Auth users after test | 0 |
+| Profiles after test | 0 |
+| Admin assignments after test | 0 |
+| Wallets after test | 0 |
+
+The static source contract is covered by tests/security/admin-rpc-source.test.mjs. The wider A.3.7 audit remains open for the verification request/attempt service-role reads/writes and the Phase05 network-account event history grants.
