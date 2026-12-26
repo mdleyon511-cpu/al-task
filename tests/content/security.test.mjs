@@ -103,6 +103,10 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   }
   const evidenceFn = businessVerificationSql.slice(businessVerificationSql.indexOf("create or replace function public.record_network_account_evidence("));
   assert.match(evidenceFn.slice(0, evidenceFn.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_owner and p\.account_status = 'active'/);
+  assert.ok(
+    evidenceFn.indexOf("perform private.require_admin_permission('verification.review')") < evidenceFn.indexOf("select a.user_id into v_owner"),
+    "record_network_account_evidence must authorize before resolving target account state",
+  );
   const evidenceTrigger = networkAccountSql.slice(networkAccountSql.indexOf("create or replace function private.network_account_evidence_before_insert("));
   assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   const a35AdminTest = read("supabase/tests/phase_a3_admin_authorization_test.sql");
