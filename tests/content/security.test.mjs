@@ -65,9 +65,9 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.doesNotMatch(a33Migration, /\bgrant\s+execute\b/i, "A.3.3 must not add API EXECUTE grants");
   assert.doesNotMatch(a33Migration, /\bcreate\s+policy\b/i, "A.3.3 does not alter the A.3.2 RLS matrix");
   assert.match(requireAdminGuard.slice(0, requireAdminGuard.indexOf("$;")), /private\.require_active_user\(\)/);
-  assert.match(superAdminGuard.slice(0, superAdminGuard.indexOf("$;")), /private\.is_account_active/);
+  assert.match(superAdminGuard.slice(0, superAdminGuard.indexOf("$;")), /p\.account_status = 'active'/);
   assert.match(a33Test, /a33_suspended_moderator/);
-  assert.match(a33Test, /account_status.*suspended/);
+  assert.match(a33Test, /'suspended'/);
   assert.match(a33Test, /suspended Moderator retained Admin authorization/);
   assert.match(a33Test, /require_admin_permission/);
   assert.match(a33Test, /rollback;\s*$/i);
