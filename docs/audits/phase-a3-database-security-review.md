@@ -4,7 +4,7 @@
 **Repository:** `mdleyon511-cpu/al-task`  
 **Staging project:** `al-task-staging` (`hxidwconbmcspqvjxhti`)  
 **Scope:** Staging only. Production was not changed.  
-**Status:** A.3.1 privilege hardening, A.3.2 non-financial RLS/grant coverage, and A.3.3 active-account Admin authorization hardening are applied and verified on Staging. Full A.3 and release readiness remain open.
+**Status:** A.3.1 privilege hardening, A.3.2 non-financial RLS/grant coverage, A.3.3 active-account Admin authorization hardening, and A.3.4 Storage ownership policies are applied and verified on Staging. Full A.3 and release readiness remain open.
 
 ## 1. Executive summary
 
@@ -217,3 +217,23 @@ Regression file supabase/tests/phase_a3_admin_authorization_test.sql covers an a
 A separate Admin authorization report is available at docs/audits/phase-a3-admin-authorization-review.md.
 
 **A.3.3 status:** active-account Admin authorization fix applied and verified on Staging. **Full A.3:** still open for complete deployed Admin RPC/app integration review, independent review, and disposable scratch replay. **Production/public launch:** NO-GO.
+
+
+## 10. A.3.4 — Storage & Screenshot Ownership Security (26 December 2026)
+
+Applied to Staging:
+
+- Repository migration: supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql
+- Staging version/name: 20261226153000 — phase_a3_storage_ownership_policies
+- Three private, image-only buckets: network-evidence, task-proofs, support-attachments (5 MiB; PNG/JPEG/WebP).
+- Exactly one authenticated SELECT policy per bucket: own first path segment via auth.uid(), OR the exact active-account-aware Admin permission (verification.view, task_reviews.view, support.view).
+- No anon read policy, no browser INSERT/UPDATE/DELETE policy. Only the three known legacy non-financial bucket read policies were replaced with single combined predicates. Deposit-related bucket/policy and all unrelated Supabase Storage policies were left untouched.
+- Supabase-managed Storage table grants, service_role access, Storage function ACLs, and Storage default privileges were not modified.
+- Three synthetic SQL test suites now pass on Staging: A.3.4 Storage owner/Admin isolation, A.3.3 active-account Admin checks, and A.3.2 non-financial table RLS. The A.3.4 suite inserts metadata-only test rows inside a transaction, tests owner A/B, Moderator, Support Admin, Finance Admin, anon and upload denial, then rolls back. No actual file bytes are uploaded.
+- Post-test Storage object count: 0; persistent Auth users, profiles and Admin assignments: 0. Current partial Staging has 3 private buckets, 0 public buckets, 3 SELECT policies, 0 Storage write policies and no deposit-proofs bucket.
+- The repository's signed-evidence and support-download source was inspected. Both routes require a verified session, database registration/ownership or permission checks before issuing a 60-second signed URL. However, later Phase06/07 screenshot/task/support application tables are not yet present on this partial Staging database. Physical object upload/download/expiry and full route retrieval were not claimed or tested.
+- Migration history version is aligned to 20261226153000. Stored SQL was byte-compared against the GitHub migration file (6,666 characters; exact match) and the migration name/SQL statement were preserved.
+
+Evidence: docs/audits/phase-a3-storage-ownership-review.md and supabase/tests/phase_a3_storage_ownership_test.sql.
+
+**A.3.4 status:** Storage privacy/owner/Admin read policies and browser write denial are applied and verified with synthetic rollback-only tests. Full A.3 remains open for broader deployed application RPC/table integration, real signed-route validation after the non-financial schema is deployed, independent review and wider scratch replay. Production/public launch remains NO-GO.
