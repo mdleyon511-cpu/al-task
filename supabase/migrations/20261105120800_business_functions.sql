@@ -38,19 +38,16 @@ returns uuid
 language plpgsql
 stable
 set search_path = ''
-as $$
+as $
 declare
-  v_uid uuid := (select auth.uid());
+  v_uid uuid := private.require_active_user();
 begin
-  if v_uid is null then
-    raise exception 'not_authenticated' using errcode = '28000';
-  end if;
   if not private.has_admin_permission(p_permission) then
     raise exception 'missing_admin_permission:%', p_permission using errcode = '42501';
   end if;
   return v_uid;
 end;
-$$;
+$;
 
 create or replace function private.is_super_admin()
 returns boolean
@@ -58,14 +55,17 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1
     from public.admin_user_roles aur
     join public.admin_roles ar on ar.id = aur.role_id
-    where aur.user_id = (select auth.uid()) and ar.code = 'super_admin'
+    join public.profiles p on p.id = aur.user_id
+    where aur.user_id = (select auth.uid())
+      and p.account_status = 'active'
+      and ar.code = 'super_admin'
   );
-$$;
+$;
 
 -- -----------------------------------------------------------------------------
 -- Notifications on account restriction (fires for any code path)
