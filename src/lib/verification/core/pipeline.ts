@@ -26,7 +26,7 @@ export interface ServiceClient {
 }
 export interface EvidenceStorage { upload(path: string, bytes: Uint8Array, mime: string): Promise<boolean>; remove(path: string): Promise<void> }
 export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
-export type FlowUser = { id: string; emailConfirmed: boolean; accountActive: boolean } | null;
+export type FlowUser = { id: string; emailConfirmed: boolean; accountActive?: boolean } | null;
 
 export type VerifyDeps = {
   user: FlowUser; client: UserClient; service: ServiceClient; storage: EvidenceStorage; limiter: Limiter; ip: string | null;
