@@ -85,6 +85,10 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const networkAccountSql = noComments(read("supabase/migrations/20261105120400_network_accounts.sql"));
   assert.match(sessionServer, /select\("account_status"\)/);
   assert.match(sessionServer, /accountActive = !profileError && profile\?\.account_status === "active"/);
+  const serviceStorageUploader = sessionServer.slice(sessionServer.indexOf("export function storageFor("));
+  assert.match(serviceStorageUploader, /from\("profiles"\)/);
+  assert.match(serviceStorageUploader, /profile\?\.account_status !== "active"\) return false/);
+  assert.match(serviceStorageUploader, /path\.split\("\/"\)\[0\]/);
   assert.match(verificationPipeline, /accountActive !== true/);
   assert.match(taskFlowSource, /accountActive !== true/);
   const commonGate = sharedFlow.slice(sharedFlow.indexOf("export async function gate("));
