@@ -16,11 +16,23 @@ export async function sessionDeps(): Promise<{ supabase: SB; base: BaseDeps }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
   const user = error ? null : data.user;
+  // Fail closed when the own-profile status cannot be read. RLS permits the
+  // authenticated user to read their own account_status; this is deliberately
+  // not part of the shared gate because suspended users must still reach Support.
+  let accountActive = false;
+  if (user) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("account_status")
+      .eq("id", user.id)
+      .maybeSingle();
+    accountActive = !profileError && profile?.account_status === "active";
+  }
   return {
     supabase,
     base: {
       client: supabase as unknown as RpcClient,
-      user: user ? { id: user.id, emailConfirmed: !!user.email_confirmed_at } : null,
+      user: user ? { id: user.id, emailConfirmed: !!user.email_confirmed_at, accountActive } : null,
       limiter,
       ip: await clientIp(),
       onError: (e) => console.error("[altask] unexpected failure:", e instanceof Error ? e.message : "unknown"),
