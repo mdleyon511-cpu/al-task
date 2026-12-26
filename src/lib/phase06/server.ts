@@ -56,7 +56,18 @@ export async function readImageField(fd: FormData, key: string): Promise<{ bytes
 export function storageFor(bucket: "network-evidence" | "task-proofs" | "deposit-proofs"): EvidenceStorage {
   return {
     async upload(path, bytes, mime) {
-      const { error } = await createServiceClient().storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "private, max-age=0" });
+      // Service-role Storage bypasses RLS. Re-check the owner immediately before
+      // upload so a profile suspension after sessionDeps() cannot reuse stale state.
+      const ownerId = path.split("/")[0];
+      if (!ownerId) return false;
+      const service = createServiceClient();
+      const { data: profile, error: profileError } = await service
+        .from("profiles")
+        .select("account_status")
+        .eq("id", ownerId)
+        .maybeSingle();
+      if (profileError || profile?.account_status !== "active") return false;
+      const { error } = await service.storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "private, max-age=0" });
       return !error;
     },
     async remove(path) { await createServiceClient().storage.from(bucket).remove([path]); },
