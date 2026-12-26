@@ -179,3 +179,77 @@ The Auth trigger is suppressed only inside the transaction; the test ends with R
 | Wallets after test | 0 |
 
 The static source contract is covered by tests/security/admin-rpc-source.test.mjs. The wider A.3.7 audit remains open for the verification request/attempt service-role reads/writes and the Phase05 network-account event history grants.
+
+
+## 9. A.3.7.2 — Verification service-role request/read and attempt/write RPCs
+
+**Date:** 26 December 2026  
+**Scope:** GitHub source and rollback-only synthetic Staging verification. The current partial Staging schema does not yet include the Phase 02 navat_before_insert trigger, so this dependency-bound migration is prepared but intentionally unapplied there.
+
+### Problem corrected
+
+The verification service adapter previously used the service-role Supabase client for:
+- direct SELECT of id, user_id and code_hash from public.network_account_verification_requests;
+- direct INSERT into public.network_account_verification_attempts, then SELECT of attempt_number.
+
+A3.1 deliberately removes service_role direct table privileges. Restoring them would expose more of the verification tables than this server flow needs and would bypass the desired narrow API boundary.
+
+### New migration
+
+Repository file: supabase/migrations/20261226156000_phase_a3_service_verification_rpcs.sql
+
+It defines two SECURITY DEFINER functions with an empty pinned search_path:
+
+1. public.service_get_verification_request(uuid)
+   - Requires auth.role() = service_role.
+   - Returns only a JSON object with id, user_id and code_hash.
+   - Returns NULL for missing, suspended-owner, non-pending, expired or exhausted requests.
+2. public.service_record_verification_attempt(uuid,text,verification_attempt_result,text)
+   - Requires auth.role() = service_role.
+   - Inserts only request_id, screenshot_path, result and failure_reason.
+   - The existing BEFORE INSERT trigger derives user_id and attempt_number, locks the request and enforces active-account, pending/expiry/attempt-limit and evidence state-machine rules.
+   - Returns only attempt_number.
+
+Both functions revoke default EXECUTE from PUBLIC/anon/authenticated/service_role first, then explicitly grant EXECUTE to service_role. No direct SELECT/INSERT/UPDATE/DELETE table or column grants are restored.
+
+### Dependency guard
+
+The migration refuses to run unless:
+- the request and attempt tables and profiles table exist;
+- private.verification_attempt_before_insert() exists and is SECURITY DEFINER with pinned empty search_path;
+- the normal-origin navat_before_insert trigger exists, is enabled, and is bound to that exact function;
+- both service RPC signatures do not already exist.
+
+This makes the migration fail closed on the current partial Staging project, which has not applied the Phase02/Phase06 verification state-machine trigger. It must not be recorded as applied until the correct schema prerequisites are installed.
+
+### Server adapter change
+
+src/lib/phase06/server.ts — verifyServiceClient() now calls the two narrow RPCs. Direct service-role queries against network_account_verification_requests and network_account_verification_attempts have been removed from this adapter.
+
+src/lib/verification/core/pipeline.ts now documents the server-only RPC contract. The pipeline still consumes the same minimal request fields and attempt_number result, so its existing decision flow remains unchanged.
+
+The unrelated exchange_rate_quotes quoteWriter remains disabled by A3.1; this migration grants no financial table or quote RPC access.
+
+### Synthetic dry-run test
+
+supabase/tests/phase_a3_service_verification_rpcs_test.sql was combined with the migration in one rollback-only transaction. The exact private.verification_attempt_before_insert() function was temporarily loaded from the reviewed Phase02 source and bound to navat_before_insert for the test transaction only.
+
+The synthetic test asserted:
+- service request lookup returns exactly id/user_id/code_hash for an active pending request;
+- the lookup returns NULL once the profile is suspended;
+- attempt 1 and attempt 2 receive trigger-derived attempt numbers;
+- the trigger sets user_id and advances requests.attempts_used to 2;
+- suspended profile cannot create another attempt;
+- authenticated caller is denied both RPCs;
+- anon/authenticated lack EXECUTE, service_role has only the two explicit function EXECUTE grants;
+- service_role has no direct table/column privileges on either verification table.
+
+The fixture uses a synthetic Auth profile, network, linked account and pending verification request, no real social account, no uploaded bytes, and no external request. The entire transaction was rolled back; no user, profile, network, linked account, request, attempt, Admin assignment or wallet row was committed.
+
+### Remaining
+
+- Apply the migration only after the matching Phase02/Phase06 source/schema and trigger are reconciled on disposable PostgreSQL 17.12 scratch and exact migration history is verified.
+- Keep service_role table/column access closed; never restore broad SELECT/INSERT.
+- Validate application behaviour against the RPC adapter with mocked responses and the full synthetic trigger test before any broader Staging schema rollout.
+
+**A.3.7.2 status:** source adapter and strict migration are prepared; combined synthetic rollback-only test passed. Migration intentionally unapplied to current partial Staging. Production remains untouched.
