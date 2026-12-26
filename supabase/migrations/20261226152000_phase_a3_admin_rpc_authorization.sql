@@ -215,30 +215,23 @@ begin
 
   -- Keep the non-Admin-named user entry points associated with financial
   -- actions and sensitive account mutation unavailable until separately audited.
-  if to_regprocedure('public.launch_campaign(uuid)') is not null then
-    revoke all on function public.launch_campaign(uuid) from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.create_deposit_request(numeric,uuid,text)') is not null then
-    revoke all on function public.create_deposit_request(numeric,uuid,text) from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.request_withdrawal(numeric,uuid,text)') is not null then
-    revoke all on function public.request_withdrawal(numeric,uuid,text) from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.create_pro_campaign_request(public.pro_campaign_category,text,text,text,text,integer,uuid)') is not null then
-    revoke all on function public.create_pro_campaign_request(public.pro_campaign_category,text,text,text,text,integer,uuid)
-      from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.record_network_account_evidence(uuid,boolean,boolean,integer,text,text)') is not null then
-    revoke all on function public.record_network_account_evidence(uuid,boolean,boolean,integer,text,text)
-      from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.submit_network_account(uuid,text,text,boolean,boolean)') is not null then
-    revoke all on function public.submit_network_account(uuid,text,text,boolean,boolean)
-      from public, anon, authenticated, service_role;
-  end if;
-  if to_regprocedure('public.unlink_network_account(uuid)') is not null then
-    revoke all on function public.unlink_network_account(uuid) from public, anon, authenticated, service_role;
-  end if;
+  for v_proc in
+    select p.oid::regprocedure::text as signature
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.prokind='f'
+      and p.proname = any(array[
+        'launch_campaign','create_deposit_request','request_withdrawal',
+        'create_pro_campaign_request','record_network_account_evidence',
+        'submit_network_account','unlink_network_account'
+      ])
+  loop
+    execute format(
+      'revoke all on function %s from public, anon, authenticated, service_role',
+      v_proc.signature
+    );
+  end loop;
 end;
 $revoke_admin_rpc$;
 
@@ -248,6 +241,7 @@ $revoke_admin_rpc$;
 do $verify$
 declare
   v_count integer;
+  v_proc text;
   v_financial text[] := array[
     'launch_campaign','create_deposit_request','request_withdrawal',
     'create_pro_campaign_request','record_network_account_evidence',
