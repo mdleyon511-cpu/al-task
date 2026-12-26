@@ -26,7 +26,7 @@ export interface ServiceClient {
 }
 export interface EvidenceStorage { upload(path: string, bytes: Uint8Array, mime: string): Promise<boolean>; remove(path: string): Promise<void> }
 export type Limiter = { hit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfterSec: number } | Promise<{ ok: boolean; retryAfterSec: number }> };
-export type FlowUser = { id: string; emailConfirmed: boolean } | null;
+export type FlowUser = { id: string; emailConfirmed: boolean; accountActive?: boolean } | null;
 
 export type VerifyDeps = {
   user: FlowUser; client: UserClient; service: ServiceClient; storage: EvidenceStorage; limiter: Limiter; ip: string | null;
@@ -62,6 +62,7 @@ const err = (message: string) => ({ status: "error" as const, message, stamp: Da
 async function gate(d: VerifyDeps, key: string, lim: { max: number; windowMs: number }): Promise<ReturnType<typeof err> | null> {
   if (!d.user) return err(SIGN_IN);
   if (!d.user.emailConfirmed) return err("Please confirm your e-mail address first.");
+  if (d.user.accountActive === false) return err("Your AL Task account cannot do this right now.");
   const r = await d.limiter.hit(`${key}:${d.user.id}`, lim.max, lim.windowMs);
   if (!r.ok) return err(`Too many attempts. Please wait ${r.retryAfterSec} seconds and try again.`);
   if (d.ip) {
