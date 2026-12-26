@@ -35,7 +35,7 @@
 - Vercel SSO protection is now set to **all deployment targets**. Password protection remains disabled. The staging site should therefore be treated as private to authorized Vercel team members, not as a public beta URL.
 - Project function default region is configured as `sin1` (Singapore), consistent with the staging database region. The fresh READY redeployment above confirms the new deployment uses `sin1`.
 - The project reports Node.js `26.x`. Its previous build succeeded; retain this setting only while the deployment build/runtime remains green.
-- The fork-protection update was requested, but the subsequent project read did not return a confirming field; treat that setting as unverified.
+- A later Vercel project update submitted `gitForkProtection: true` successfully. The connected project read response does not expose this setting, so the final effective value still needs Dashboard verification.
 - Vercel's recent one-hour error aggregation reported no runtime errors; a 30-minute error/fatal log query returned no matching records. Hobby log retention is limited, so this is a narrow observation, not long-term monitoring evidence.
 
 ## 4. Vercel environment-variable inventory
