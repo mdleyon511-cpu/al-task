@@ -93,18 +93,18 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
     const start = phase06VerificationSql.indexOf("create or replace function public." + name + "(");
     assert.ok(start >= 0, name + " source function exists");
     const tail = phase06VerificationSql.slice(start);
-    const end = tail.indexOf("$;");
+    const end = tail.indexOf(String.fromCharCode(36, 36) + ";");
     assert.ok(end > 0, name + " SQL body exists");
     assert.match(tail.slice(0, end), /p\.account_status = 'active'/, name + " must check target profile active status");
   }
   const evidenceFn = businessVerificationSql.slice(businessVerificationSql.indexOf("create or replace function public.record_network_account_evidence("));
-  assert.match(evidenceFn.slice(0, evidenceFn.indexOf("$;")), /p\.id = v_owner and p\.account_status = 'active'/);
+  assert.match(evidenceFn.slice(0, evidenceFn.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_owner and p\.account_status = 'active'/);
   const evidenceTrigger = networkAccountSql.slice(networkAccountSql.indexOf("create or replace function private.network_account_evidence_before_insert("));
-  assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf("$;")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
+  assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   assert.match(a33Test, /account_status/);
   const taskRpcMigration = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
   const submitTaskRpc = taskRpcMigration.slice(taskRpcMigration.indexOf("create or replace function public.submit_task("));
-  assert.match(submitTaskRpc.slice(0, submitTaskRpc.indexOf("$;")), /private\.require_active_user\(\)/);
+  assert.match(submitTaskRpc.slice(0, submitTaskRpc.indexOf(String.fromCharCode(36, 36) + ";")), /private\.require_active_user\(\)/);
   assert.match(phase06VerificationSql, /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
   assert.match(phase06VerificationSql, /p\.id = v_req\.user_id and p\.account_status = 'active'/);
   assert.match(businessVerificationSql, /p\.id = v_owner and p\.account_status = 'active'/);
@@ -118,9 +118,9 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const phase13AnalyticsHelper = phase13AdminAnalytics.slice(
     phase13AdminAnalytics.indexOf("create or replace function private.get_admin_platform_analytics_internal("),
   );
-  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /private\.require_active_user\(\)/);
-  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /private\.has_admin_permission\('analytics\.view'\)/);
-  assert.doesNotMatch(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf("$;")), /from public\.admin_user_roles/i, "Phase 13 analytics must use the shared active-account permission helper");
+  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf(String.fromCharCode(36, 36) + ";")), /private\.require_active_user\(\)/);
+  assert.match(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf(String.fromCharCode(36, 36) + ";")), /private\.has_admin_permission\('analytics\.view'\)/);
+  assert.doesNotMatch(phase13AnalyticsHelper.slice(0, phase13AnalyticsHelper.indexOf(String.fromCharCode(36, 36) + ";")), /from public\.admin_user_roles/i, "Phase 13 analytics must use the shared active-account permission helper");
 
   assert.match(a33Migration, /create or replace function private\.is_admin/);
   assert.match(a33Migration, /create or replace function private\.has_admin_permission/);
@@ -129,8 +129,8 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(a33Migration, /private\.require_active_user\(\)/);
   assert.doesNotMatch(a33Migration, /\bgrant\s+execute\b/i, "A.3.3 must not add API EXECUTE grants");
   assert.doesNotMatch(a33Migration, /\bcreate\s+policy\b/i, "A.3.3 does not alter the A.3.2 RLS matrix");
-  assert.match(requireAdminGuard.slice(0, requireAdminGuard.indexOf("$;")), /private\.require_active_user\(\)/);
-  assert.match(superAdminGuard.slice(0, superAdminGuard.indexOf("$;")), /p\.account_status = 'active'/);
+  assert.match(requireAdminGuard.slice(0, requireAdminGuard.indexOf(String.fromCharCode(36, 36) + ";")), /private\.require_active_user\(\)/);
+  assert.match(superAdminGuard.slice(0, superAdminGuard.indexOf(String.fromCharCode(36, 36) + ";")), /p\.account_status = 'active'/);
   assert.match(a33Test, /a33_suspended_mod/);
   assert.match(a33Test, /'suspended'/);
   assert.match(a33Test, /suspended Moderator retained Admin authorization/);
