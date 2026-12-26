@@ -82,7 +82,7 @@ $preflight$;
 create function public.service_get_verification_request(p_request_id uuid)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $function$
