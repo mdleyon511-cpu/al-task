@@ -337,8 +337,20 @@ declare
   v_source public.verification_method;
   v_id     uuid;
 begin
-  -- The trusted service role bypasses RLS, so target ownership/account state
-  -- must be checked explicitly before either automatic or manual evidence writes.
+  -- Authorize the trusted writer before resolving the target account id.
+  -- This prevents unauthorized callers from probing another account's state.
+  if v_uid is null then
+    if (select auth.role()) is distinct from 'service_role' then
+      raise exception 'not_authorised' using errcode = '42501';
+    end if;
+    v_source := 'automatic';
+  else
+    perform private.require_admin_permission('verification.review');
+    v_source := 'manual';
+  end if;
+
+  -- service_role bypasses RLS, so target ownership/account state must be checked
+  -- explicitly before any automatic or manual evidence write.
   select a.user_id into v_owner
   from public.user_network_accounts a
   where a.id = p_account_id;
@@ -354,17 +366,8 @@ begin
     raise exception 'account_not_active' using errcode = '42501';
   end if;
 
-  if v_uid is null then
-    if (select auth.role()) is distinct from 'service_role' then
-      raise exception 'not_authorised' using errcode = '42501';
-    end if;
-    v_source := 'automatic';
-  else
-    perform private.require_admin_permission('verification.review');
-    if v_owner = v_uid then
-      raise exception 'cannot_review_own_request' using errcode = '42501';
-    end if;
-    v_source := 'manual';
+  if v_uid is not null and v_owner = v_uid then
+    raise exception 'cannot_review_own_request' using errcode = '42501';
   end if;
   if p_profile_photo_present is null or p_profile_is_public is null
      or p_public_post_count is null or p_public_post_count < 0
