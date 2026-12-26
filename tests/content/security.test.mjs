@@ -101,7 +101,8 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(evidenceFn.slice(0, evidenceFn.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_owner and p\.account_status = 'active'/);
   const evidenceTrigger = networkAccountSql.slice(networkAccountSql.indexOf("create or replace function private.network_account_evidence_before_insert("));
   assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf(String.fromCharCode(36, 36) + ";")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
-  assert.match(a33Test, /account_status/);
+  const a35AdminTest = read("supabase/tests/phase_a3_admin_authorization_test.sql");
+  assert.match(a35AdminTest, /account_status/);
   const taskRpcMigration = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
   const submitTaskRpc = taskRpcMigration.slice(taskRpcMigration.indexOf("create or replace function public.submit_task("));
   assert.match(submitTaskRpc.slice(0, submitTaskRpc.indexOf(String.fromCharCode(36, 36) + ";")), /private\.require_active_user\(\)/);
