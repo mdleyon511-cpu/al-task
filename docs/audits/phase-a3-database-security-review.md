@@ -4,7 +4,7 @@
 **Repository:** `mdleyon511-cpu/al-task`  
 **Staging project:** `al-task-staging` (`hxidwconbmcspqvjxhti`)  
 **Scope:** Staging only. Production was not changed.  
-**Status:** A.3.1 privilege hardening, A.3.2 non-financial RLS/grant coverage, A.3.3 active-account Admin authorization hardening, and A.3.4 Storage ownership policies are applied and verified on Staging. Full A.3 and release readiness remain open.
+**Status:** A.3.1 privilege hardening, A.3.2 non-financial RLS/grant coverage, A.3.3 active-account Admin authorization hardening, and A.3.4 Storage ownership policies are applied and verified on Staging. A.3.5 application/source upload guards are complete with green CI; full Phase 06/07 deployment and physical file-flow validation remain open.
 
 ## 1. Executive summary
 
@@ -237,3 +237,25 @@ Applied to Staging:
 Evidence: docs/audits/phase-a3-storage-ownership-review.md and supabase/tests/phase_a3_storage_ownership_test.sql.
 
 **A.3.4 status:** Storage privacy/owner/Admin read policies and browser write denial are applied and verified with synthetic rollback-only tests. Full A.3 remains open for broader deployed application RPC/table integration, real signed-route validation after the non-financial schema is deployed, independent review and wider scratch replay. Production/public launch remains NO-GO.
+
+
+## 11. A.3.5 — Server Upload & Active-Account Authorization (26 December 2026)
+
+Application and future migration source fixes are in the PR branch. The core partial Staging database does not contain the Phase06/07 task/verification screenshot application tables, so only the existing four SQL suites for A.3.1–A.3.4 were run on Staging; A.3.5 is verified through application unit tests, static SQL source contracts, TypeScript/build, CodeQL and Chromium CI.
+
+- Session-bound profiles.account_status lookup in src/lib/phase06/server.ts fails closed when the profile is missing, the query fails, or status is not exactly active.
+- Verification flow gate rejects unless accountActive === true before limiter, user DB, service-role RPC, external adapter or Storage upload.
+- Task submit flow rejects unless accountActive === true before service-role task-proof upload. public.submit_task() already begins with private.require_active_user() as the database backstop.
+- storageFor() re-checks the owner ID from the server-generated object path against profiles.account_status using the service-only client immediately before upload. Server-only credentials remain server-only.
+- Support/appeal flow was deliberately left accessible; common flow gate does not enforce accountActive so suspended users can still contact Support.
+- Future Phase06 source SQL adds active-target checks to issue_verification_code, escalate_verification_to_manual_review, record_network_account_screenshot and admin_decide_verification.
+- Base business-function source adds active-target checks to verification_attempt_before_insert, admin_review_verification, and record_network_account_evidence. The evidence RPC authorizes the service-role/Admin caller before looking up the target account, preventing unauthorized target-state probing.
+- The network_account_evidence_before_insert trigger adds the same active-profile backstop for all evidence writers.
+
+Regression tests:
+- tests/verification/core.test.mjs checks inactive users cannot issue verification codes, submit screenshots, hit user/service RPCs or upload evidence.
+- tests/phase06/cores.test.mjs checks task proof upload and submit_task are not called for inactive sessions.
+- tests/content/security.test.mjs asserts session status lookup, fail-closed gate behavior, upload-time owner status, support-gate exclusion, active-target checks in future RPCs/triggers, and DB-side submit_task active guard.
+- GitHub CI at A.3.5 code head 53da7d8ffc5d71c2531caf89cf4fd51a819c8575 passed: unit/regression, integration-helper, ESLint, TypeScript, production build, bounded route smoke/performance, Chromium browser and CodeQL; Vercel Preview succeeded.
+
+No Phase06/business migration was deployed to partial Staging because the required application tables/functions are missing and the broader migration sources include finance/business functionality. No real file upload/download/signed URL test or finance operation was performed. A disposable PostgreSQL 17.12 scratch replay, finance-excluded Phase06/07 schema deployment, real synthetic file-flow validation, independent review, and A.1/A.2 owner release gates remain open. Production/public launch remains NO-GO.
