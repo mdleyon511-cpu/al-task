@@ -19,9 +19,9 @@ export interface UserClient {
 }
 export interface ServiceClient {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<QueryResult>;
-  /** network_account_verification_requests row (code_hash is not readable by workers). */
+  /** Server-only RPC: returns id/user_id/code_hash only for an active, pending, unexpired request. */
   requestRow(requestId: string): PromiseLike<QueryResult>;
-  /** Inserts into network_account_verification_attempts (column-grant insert) and returns attempt_number. */
+  /** Server-only RPC: the database trigger derives user_id/attempt_number and enforces the verification state machine. */
   insertAttempt(row: { request_id: string; screenshot_path: string; result: "matched" | "not_matched"; failure_reason?: string }): PromiseLike<QueryResult>;
 }
 export interface EvidenceStorage { upload(path: string, bytes: Uint8Array, mime: string): Promise<boolean>; remove(path: string): Promise<void> }
