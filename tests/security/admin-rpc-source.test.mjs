@@ -181,3 +181,42 @@ test("A.3.7.2 uses service-only verification RPCs and preserves the database att
   assert.match(sqlTest, /authenticated JWT passed the service-only request RPC/);
   assert.match(sqlTest, /rollback;\s*$/i);
 });
+
+
+test("A.3.7.3 exposes only owner/Admin network-event history and removes service_role actor-id access", () => {
+  const migration = read("supabase/migrations/20261226157000_phase_a3_network_event_read_policy.sql");
+  const sqlTest = read("supabase/tests/phase_a3_network_event_read_policy_test.sql");
+  const data = read("src/lib/networks/core/data.ts");
+  const eventSource = migration.slice(
+    migration.indexOf("grant select ("),
+    migration.indexOf("on table public.network_account_events to authenticated"),
+  );
+
+  assert.match(migration, /nae2_append_only/);
+  assert.match(migration, /nae2_no_truncate/);
+  assert.match(migration, /private\.prevent_mutation\(\)/);
+  assert.match(eventSource, /id[\s\S]*user_network_account_id[\s\S]*user_id[\s\S]*action[\s\S]*previous_status[\s\S]*new_status[\s\S]*created_at/);
+  assert.doesNotMatch(eventSource, /actor_id|actor_type|network_id|replaces_account_id/);
+  assert.match(migration, /nae2_select_own_or_admin/);
+  assert.match(migration, /private\.has_admin_permission\('verification\.view'\)/);
+  assert.match(migration, /revoke all privileges on table public\.network_account_events[\s\S]{0,160}service_role/i);
+  assert.doesNotMatch(migration, /grant select on public\.network_account_events to service_role/i);
+  assert.match(migration, /p\.proname ~ '\^admin_'/);
+  assert.match(migration, /revoke all on function %s from public, anon, authenticated, service_role/i);
+  assert.doesNotMatch(migration, /\bgrant\s+execute\b/i);
+
+  assert.match(data, /EVENT_COLUMNS = "id,user_network_account_id,action,previous_status,new_status,created_at"/);
+  assert.match(data, /\.from\("network_account_events"\)\.select\(EVENT_COLUMNS\)/);
+
+  assert.match(sqlTest, /owner sees stranger event row/);
+  assert.match(sqlTest, /stranger can read owner event/);
+  assert.match(sqlTest, /verification Admin sees/);
+  assert.match(sqlTest, /actor_id was directly selectable/);
+  assert.match(sqlTest, /anon unexpectedly read account event history/);
+  assert.match(sqlTest, /service_role unexpectedly read account event history/);
+  assert.match(sqlTest, /owner directly inserted an event/);
+  assert.match(sqlTest, /owner directly updated append-only event/);
+  assert.match(sqlTest, /owner directly deleted append-only event/);
+  assert.match(sqlTest, /owner truncated append-only event history/);
+  assert.match(sqlTest, /rollback;\s*$/i);
+});
