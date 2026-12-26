@@ -259,3 +259,31 @@ Regression tests:
 - GitHub CI at A.3.5 code head 53da7d8ffc5d71c2531caf89cf4fd51a819c8575 passed: unit/regression, integration-helper, ESLint, TypeScript, production build, bounded route smoke/performance, Chromium browser and CodeQL; Vercel Preview succeeded.
 
 No Phase06/business migration was deployed to partial Staging because the required application tables/functions are missing and the broader migration sources include finance/business functionality. No real file upload/download/signed URL test or finance operation was performed. A disposable PostgreSQL 17.12 scratch replay, finance-excluded Phase06/07 schema deployment, real synthetic file-flow validation, independent review, and A.1/A.2 owner release gates remain open. Production/public launch remains NO-GO.
+
+
+## 12. A.3.6 — Admin RPC Authorization & Data-Exposure Review (26 December 2026)
+
+A further source review covered 53 public Admin RPC definitions across the base business functions, Phase 09, Phase 13, Phase 14.1–14.5, and Phase 19.2. Every inspected Admin SECURITY DEFINER function contains a permission check, and SECURITY INVOKER wrappers delegate to guarded private implementations. All inspected definitions use an empty pinned search_path.
+
+Three additional risks were identified and addressed in the PR's A.3.6 forward migration:
+
+1. Phase 13 analytics manually queried role/permission link tables and did not use the shared active-account guard. The forward patch replaces that path with private.require_admin_permission('analytics.view').
+2. Phase 19.2 admin_dashboard_stats checked dashboard.view but also returned wallet balances and pending deposit/withdrawal aggregates. Each financial aggregate is now gated by its own deposits.view, withdrawals.view or wallets.view permission; otherwise it returns zero.
+3. Phase 19.2 admin_review_pro_campaign_request calls the internal wallet ledger with campaign_charge. The pro_campaigns.review permission was assigned to Moderator as well as Super Admin. The forward patch removes the Moderator mapping and revokes EXECUTE on that wallet-charging RPC.
+
+Repository migration:
+- supabase/migrations/20261226154000_phase_a3_admin_rpc_authorization.sql
+
+The migration revokes API-role EXECUTE from all installed public/private admin_* functions and the listed analytics, finance, network-account and evidence entry points. It adds no EXECUTE grants.
+
+### Dependency guard and Staging status
+
+Current partial Staging does not contain the Phase 13 analytics helper/wrapper or Phase 19.2 dashboard/Pro approval functions. The A.3.6 migration therefore has a strict preflight requiring those function signatures and the relevant role/permission catalogue. It was intentionally **not applied** to partial Staging; this avoids recording a migration that skipped its required patches. A combined rollback-only synthetic transaction installed temporary copies of the exact source function definitions and a test Moderator permission link, applied A.3.6, verified the analytics/dashboard/Pro approval changes and API EXECUTE revokes, and rolled everything back.
+
+The separate supabase/tests/phase_a3_admin_rpc_authorization_test.sql passed on current Staging. Final live checks confirm:
+- API-callable Admin functions: 0
+- Unexpected private functions executable by authenticated: 0
+- Auth users: 0
+- Persistent Admin assignments: 0
+
+No wallet, deposit, withdrawal, payout, crypto or campaign-charge operation was invoked. The A.3.6 source patch is prepared and tested synthetically; it must only be applied after the exact finance-excluded Phase 13/19.2 prerequisites are installed and independently validated. PR #80 remains Draft/unmerged, Production is untouched, and public launch remains NO-GO.
