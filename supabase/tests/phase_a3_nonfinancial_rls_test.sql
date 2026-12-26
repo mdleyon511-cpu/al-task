@@ -71,10 +71,10 @@ insert into public.services (
 ) values
   ('f2000000-0000-4000-8000-000000000001',
    'f1000000-0000-4000-8000-000000000001',
-   'A3 Test Descriptive Service','a3-test-service','test',0,0,0,true),
+   'A3 Test Descriptive Service','a3-test-service','test',2,1,1,true),
   ('f2000000-0000-4000-8000-000000000002',
    'f1000000-0000-4000-8000-000000000002',
-   'A3 Test Disabled-Network Service','a3-test-disabled-service','test',0,0,0,true);
+   'A3 Test Disabled-Network Service','a3-test-disabled-service','test',2,1,1,true);
 
 insert into public.service_instruction_templates (
   id, service_id, title, instructions, version, is_active, created_by
