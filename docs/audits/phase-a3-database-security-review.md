@@ -4,7 +4,7 @@
 **Repository:** `mdleyon511-cpu/al-task`  
 **Staging project:** `al-task-staging` (`hxidwconbmcspqvjxhti`)  
 **Scope:** Staging only. Production was not changed.  
-**Status:** A.3.1 privilege hardening and A.3.2 non-financial RLS/grant coverage are applied and verified on Staging. Full A.3 and release readiness remain open.
+**Status:** A.3.1 privilege hardening, A.3.2 non-financial RLS/grant coverage, and A.3.3 active-account Admin authorization hardening are applied and verified on Staging. Full A.3 and release readiness remain open.
 
 ## 1. Executive summary
 
@@ -105,7 +105,7 @@ After applying it, rollback-only probes created test functions in `public` and `
 - A rollback-only event-trigger probe created `public.__a3_event_trigger_probe`. The event trigger automatically enabled RLS on it, and anon/authenticated/service_role had no table privileges. The transaction rolled back; a separate check confirmed the probe table was not left behind.
 - The A.3 privilege regression SQL file was run against Staging and returned no errors.
 - Post-fix Supabase Security Advisor: only 19 RLS-enabled/no-policy findings remain; the two `rls_auto_enable()` EXECUTE warnings are gone.
-- Performance Advisor: one unindexed FK (`admin_user_roles.assigned_by_fkey`) and 39 unused-index informational findings. No index was removed; the low-use signals are expected on the near-empty Staging DB.
+- Performance Advisor: one unindexed FK (`admin_user_roles.assigned_by_fkey`) and 38 unused-index informational findings. No index was removed; the low-use signals are expected on the near-empty Staging DB.
 - Health Advisor: no findings.
 - `pg_default_acl` now shows the global and public function defaults owned by postgres as owner-only. The separate `storage` default ACL still contains its platform-level grants; it was not modified.
 
@@ -192,3 +192,28 @@ The Auth user-created trigger was suppressed only inside the test transaction so
 Supabase Security Advisor now reports only six RLS-enabled/no-policy informational findings—one for each intentionally closed finance table. Performance Advisor shows one existing unindexed FK and 39 unused-index informational findings; no indexes were removed. Health Advisor has no findings.
 
 The policy matrix is documented in docs/audits/phase-a3-nonfinancial-rls-policy-matrix.md. A.3.2 is complete for its Staging scope, but full A.3 remains open for the separate Admin RPC authorization review, app integration, independent review, and wider scratch replay.
+
+
+## 9. A.3.3 — Admin SECURITY DEFINER & Authorization Review (26 December 2026)
+
+A live rollback-only synthetic test found that an Admin account with account_status = suspended still passed private.is_admin(), private.has_admin_permission('users.view') and private.has_any_admin_permission(['verification.view']). The synthetic account had an existing Moderator role. The test was rolled back; no fixture persisted.
+
+Applied repository migration 20261226152000 — phase_a3_admin_account_status_enforcement to Staging. It updates the three caller-scoped Admin predicate helpers to join profiles and require account_status = active. It also hardens private.is_super_admin() and ensures the shared internal private.require_admin_permission() calls private.require_active_user() before checking the requested permission.
+
+The not-yet-applied original source migration 20261105120800_business_functions.sql was updated in the PR branch as well. That prevents a future deployment of the original business-function migration from overwriting the hardened require_admin_permission()/is_super_admin() definitions. The full business-function/RLS migration pair remains unapplied on partial Staging because that pair includes wallet/payment/deposit/withdrawal and campaign-charge access.
+
+Regression file supabase/tests/phase_a3_admin_authorization_test.sql covers an active Moderator, a suspended Moderator and an active Super Admin. It checks legitimate permission retention, suspended-account denial, RLS reads, the internal permission guard, and owner-only Super Admin helper execution. It runs inside a transaction and rolls back all fixtures. After A.3.3, both this test and the A.3.2 non-financial RLS regression test passed on Staging.
+
+### A.3.3 final Staging evidence
+
+- Authenticated can execute exactly three private helpers: private.is_admin(), private.has_admin_permission(text), and private.has_any_admin_permission(text[]).
+- Authenticated cannot directly execute private.require_active_user(), private.require_admin_permission(text), or private.is_super_admin(); anon and service_role cannot execute the internal Admin guard.
+- Each SECURITY DEFINER Admin predicate has search_path = ''.
+- 19 public tables, 19 RLS-enabled, 14 non-financial policies, zero finance-table policies.
+- After tests: zero Auth users, zero profiles, zero persistent Admin assignments, zero wallets, zero wallet transactions, zero deposits, and zero withdrawals. Three payment-method configuration rows remain unchanged.
+- Supabase Security Advisor: six intentional RLS-enabled/no-policy informational findings, one for each closed finance table.
+- Performance Advisor: one existing unindexed FK and 38 unused-index informational notices. No index was removed. Health Advisor has no findings.
+
+A separate Admin authorization report is available at docs/audits/phase-a3-admin-authorization-review.md.
+
+**A.3.3 status:** active-account Admin authorization fix applied and verified on Staging. **Full A.3:** still open for complete deployed Admin RPC/app integration review, independent review, and disposable scratch replay. **Production/public launch:** NO-GO.
