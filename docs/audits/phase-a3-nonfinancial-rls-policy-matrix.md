@@ -95,14 +95,14 @@ The test suppresses the Auth user-created trigger only inside the test transacti
 ### Supabase Advisors
 
 - **Security:** six RLS-enabled/no-policy informational findings remain, one per intentionally closed financial table. No `rls_auto_enable()` EXECUTE warning returned.
-- **Performance:** one existing unindexed FK (`admin_user_roles.assigned_by_fkey`) and 39 unused-index informational notices remain. No indexes were removed. The seven multiple-permissive-policy warnings introduced by the first policy layout disappeared after consolidation.
+- **Performance:** one existing unindexed FK (`admin_user_roles.assigned_by_fkey`) and 38 unused-index informational notices remain. No indexes were removed. The seven multiple-permissive-policy warnings introduced by the first policy layout disappeared after consolidation.
 - **Health:** no findings.
 
 ## 5. Not yet complete
 
-A.3.2 is applied and its Staging SQL regression test passes, but this does **not** close the full A.3 or release-readiness work:
+A.3.2 is applied and its Staging SQL regression test passes. A.3.3 also hardened the shared Admin permission helpers against suspended accounts. These changes do **not** close full A.3 or release readiness:
 
-1. Complete the separate audit of every Admin-facing SECURITY DEFINER RPC, exact EXECUTE grant, and role-change invariant before allowing any corresponding RPC.
+1. **A.3.3 helper-gate audit completed on Staging:** suspended Admin accounts are denied the shared Admin permission checks. Full Admin RPC deployment/integration review remains separate because the Phase 02 business-function/RLS migrations are intentionally not applied to partial Staging.
 2. Review the application’s expected Data API reads against the deliberately narrow column grants. Any newly needed access must be a separate, reviewed grant + policy or permission-checked RPC.
 3. Complete independent human review of PR #80 and the outstanding A.1/A.2 owner/reviewer/environment gates.
 4. Run the wider application/browser flow validation only after the staging authorization layer and required owner-controlled environment checks are ready.
