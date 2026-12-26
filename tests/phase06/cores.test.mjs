@@ -15,7 +15,7 @@ import { png } from "../verification/helpers.mjs";
 const U = "11111111-1111-4111-8111-111111111111", C = "22222222-2222-4222-8222-222222222222", R = "33333333-3333-4333-8333-333333333333";
 const okLimiter = { hit: () => ({ ok: true, retryAfterSec: 0 }) };
 const rec = (impl = () => ({ data: null, error: null })) => { const calls = []; return { calls, client: { rpc: async (fn, args) => { calls.push({ fn, args }); return impl(fn, args); } } }; };
-const base = (extra = {}) => ({ user: { id: U, emailConfirmed: true }, limiter: okLimiter, ip: null, ...extra });
+const base = (extra = {}) => ({ user: { id: U, emailConfirmed: true, accountActive: true }, limiter: okLimiter, ip: null, ...extra });
 
 test("approval rate = approved / total submitted, null when nothing submitted", () => {
   assert.equal(approvalRate(3, 4), 75); assert.equal(approvalRate(1, 3), 33.3); assert.equal(approvalRate(2, 3), 66.7);
