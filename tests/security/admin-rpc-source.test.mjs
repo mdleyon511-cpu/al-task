@@ -140,3 +140,33 @@ test("A.3.7.1 uses a minimal service-only profile status RPC, never direct servi
   assert.match(sqlTest, /non-service JWT passed/);
   assert.match(sqlTest, /rollback;\s*$/i);
 });
+
+
+test("A.3.7.2 uses service-only verification RPCs and preserves the database attempt state machine", () => {
+  const migration = read("supabase/migrations/20261226156000_phase_a3_service_verification_rpcs.sql");
+  const sqlTest = read("supabase/tests/phase_a3_service_verification_rpcs_test.sql");
+  const server = read("src/lib/phase06/server.ts");
+  const adapter = server.slice(server.indexOf("export function verifyServiceClient("));
+
+  assert.match(migration, /navat_before_insert/);
+  assert.match(migration, /private\.verification_attempt_before_insert\(\)/);
+  assert.match(migration, /create function public\.service_get_verification_request\(p_request_id uuid\)/i);
+  assert.match(migration, /create function public\.service_record_verification_attempt/i);
+  assert.match(migration, /auth\.role\(\)\) is distinct from 'service_role'/i);
+  assert.match(migration, /grant execute on function public\.service_get_verification_request\(uuid\)\s+to service_role/i);
+  assert.match(migration, /grant execute on function public\.service_record_verification_attempt/i);
+  assert.doesNotMatch(migration, /\bgrant\s+(select|insert|update|delete|all)[^;]*public\.network_account_verification_(requests|attempts)\b/i,
+    "A.3.7.2 must not grant direct verification table access");
+
+  assert.match(adapter, /svc\.rpc\("service_get_verification_request"/);
+  assert.match(adapter, /svc\.rpc\("service_record_verification_attempt"/);
+  assert.doesNotMatch(adapter, /\.from\("network_account_verification_requests"\)/);
+  assert.doesNotMatch(adapter, /\.from\("network_account_verification_attempts"\)/);
+
+  assert.match(sqlTest, /trigger-derived identity\/number/);
+  assert.match(sqlTest, /attempts_used to 2/);
+  assert.match(sqlTest, /suspended owner received a verification code hash/);
+  assert.match(sqlTest, /suspended owner was allowed to create an attempt/);
+  assert.match(sqlTest, /authenticated JWT passed the service-only request RPC/);
+  assert.match(sqlTest, /rollback;\s*$/i);
+});
