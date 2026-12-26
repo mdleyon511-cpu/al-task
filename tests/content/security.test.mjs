@@ -67,11 +67,11 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(a36Migration, /delete from public\.admin_role_permissions/);
   assert.match(a36Migration, /pro_campaigns\.review/);
   assert.match(a36Migration, /revoke all on function/);
-  assert.doesNotMatch(a36Migration, /\\bgrant\\s+execute\\b/i, "A.3.6 must not restore any Admin RPC EXECUTE grant");
+  assert.doesNotMatch(a36Migration, /\bgrant\s+execute\b/i, "A.3.6 must not restore any Admin RPC EXECUTE grant");
   assert.match(phase19AdminSource, /private\.apply_wallet_transaction\([\s\S]{0,250}?'campaign_charge'/, "Pro campaign approval is a wallet-charge operation");
   assert.match(a36Test, /authenticated/);
   assert.match(a36Test, /pro_campaigns\.review/);
-  assert.match(a36Test, /rollback;\\s*$/i);
+  assert.match(a36Test, /rollback;\s*$/i);
   const a34Migration = noComments(read("supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql"));
   const a34Test = read("supabase/tests/phase_a3_storage_ownership_test.sql");
   assert.match(a34Migration, /network-evidence/);
