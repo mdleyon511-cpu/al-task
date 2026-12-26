@@ -4,7 +4,7 @@
 **Repository:** `mdleyon511-cpu/al-task`  
 **Staging project:** `al-task-staging` (`hxidwconbmcspqvjxhti`)  
 **Scope:** Staging only. Production was not changed.  
-**Status:** A.3.1 privilege hardening applied and verified; full RLS policy coverage remains in progress.
+**Status:** A.3.1 privilege hardening and A.3.2 non-financial RLS/grant coverage are applied and verified on Staging. Full A.3 and release readiness remain open.
 
 ## 1. Executive summary
 
@@ -111,27 +111,84 @@ After applying it, rollback-only probes created test functions in `public` and `
 
 ## 5. What deliberately remains closed
 
-- No direct table read/write grant to anon, authenticated, or service_role.
+- No direct table access to anon or service_role. Authenticated has only the A.3.2 non-financial read grants and the allow-listed own-profile column UPDATE.
 - No direct execution of private helper functions other than the three auth.uid()-scoped Admin checks.
 - No access to wallet/payment/deposit/withdrawal tables or internal helpers.
-- No user/Admin role assignment.
+- No persistent user/Admin role assignment. The synthetic Moderator membership used by the regression test existed only inside a rolled-back transaction.
 - No Super Admin bootstrap.
 - No campaign billing, wallet adjustment, deposit, withdrawal, payout, or other financial action.
 - No seed data, email send, SMTP, cron, or background-job activation.
 
-This Staging database is intentionally still not a usable application database. RLS without policies and no table grants is fail-closed, not a completed application access model.
+This Staging database is still not a ready full application database. Thirteen non-financial tables now have limited RLS policies, while all six finance tables remain deliberately closed with no policy or API grant. Other Admin RPC, Storage, application-integration, and release gates remain open.
 
 ## 6. A.3 remaining work
 
-1. Build a finance-excluded RLS/grant matrix for non-financial tables only (profiles, user_roles, networks, service instruction content, network-account metadata/evidence, and Admin read-only catalogue).
+1. **Completed on Staging:** finance-excluded non-financial RLS/grant matrix for profiles, roles, network/service catalogue, instruction content, network-account metadata/evidence, and read-only Admin catalogue. See docs/audits/phase-a3-nonfinancial-rls-policy-matrix.md.
 2. Keep sensitive Admin writes behind permission-checked RPCs; review every SECURITY DEFINER RPC body and exact EXECUTE grants before any later migration is accepted.
 3. Ensure role membership writes remain impossible directly from user sessions. The current `admin_user_roles` table has no direct API privileges and no assignments.
-4. Complete negative/positive RLS tests with synthetic users on a disposable PostgreSQL 17.12/Supabase scratch database.
+4. **Completed on Staging in rollback-only transaction:** owner, different-user, and permission-scoped Moderator positive/negative RLS tests. A separate disposable PostgreSQL 17.12/Supabase scratch replay remains outstanding because no local CLI/server is available and no paid branch was created.
 5. Review every remaining public function and view after the later application migrations are applied through a finance-excluded plan. Do not apply the existing all-in-one Phase 02 RLS/grants migration unchanged because it includes financial RPCs and grants.
 
 ## 7. Operational note
 
 Custom SMTP and sender-email configuration are intentionally deferred until the project has a domain and sender address. A.3 does not require SMTP. No secrets are included in this report.
 
-**A.3 status:** privilege hardening is applied to Staging and verified. Full non-financial RLS policy coverage and end-to-end Admin authorization testing remain open.  
+**A.3 status:** A.3.1 privilege hardening and A.3.2 non-financial RLS policies are applied to Staging and verified. Admin SECURITY DEFINER RPC review, application-level authorization integration, independent review, and wider scratch replay remain open.  
 **Production:** untouched. **Launch:** NO-GO.
+
+
+## 8. A.3.2 — Non-Financial RLS & Grant Matrix (26 December 2026)
+
+The non-financial access layer has now been applied to Staging after inspecting the original Phase 02 RLS/grants source. That original all-in-one migration was not reused unchanged because it includes wallet/payment/deposit/withdrawal grants and financial RPC access.
+
+### Applied migrations and history alignment
+
+- supabase/migrations/20261226150000_phase_a3_nonfinancial_rls_policies.sql
+  - Staging migration version: 20261226150000 — phase_a3_nonfinancial_rls_policies
+- supabase/migrations/20261226150500_phase_a3_policy_consolidation.sql
+  - Staging migration version: 20261226150500 — phase_a3_policy_consolidation
+
+The migration tool initially generated alternate timestamps for these two rows. Before final verification, the stored SQL in supabase_migrations.schema_migrations was compared byte-for-byte with each GitHub migration file (both exact matches), then only the two version metadata values were aligned to the repository filename versions in a guarded transaction. The migration names and stored SQL statements were preserved.
+
+### Policies and grants
+
+- 13 selected non-financial tables now have 14 RLS policies.
+- profiles: own-row read/update, with update restricted to the 12 allow-listed profile fields; account_status, id, and timestamps cannot be updated.
+- user_roles: owner and users.view/advertisers.view Admin reads only.
+- admin_roles, admin_permissions, admin_role_permissions: read-only for an assigned Admin.
+- admin_user_roles: own membership or admin_security.view read; no direct role membership writes.
+- networks: enabled catalogue for ordinary users; networks.view/networks.manage Admin access.
+- services: enabled service under an enabled network, or services.view/services.manage Admin access; all three price/reward/commission columns are omitted from client grants.
+- service_instruction_templates: active templates whose service is visible, or service-management Admin access; created_by omitted.
+- user_network_accounts, verification requests, attempts, and evidence: owner or verification.view Admin read only. Request code_hash is omitted. No direct account/verification writes or RPC EXECUTE grants were added.
+
+Seven owner/Admin paired SELECT policy groups initially triggered the Supabase multiple-permissive-policy performance lint. A follow-up migration consolidated each pair to a single OR predicate. The final Staging policy count is 14 and the seven duplicate-policy warnings are gone.
+
+### Finance remains fully closed
+
+The six finance tables (wallets, wallet_transactions, payment_methods, exchange_rate_quotes, deposit_requests, withdrawal_requests) remain RLS-enabled with zero policies and no direct table/column grants for anon, authenticated, or service_role. No financial RPC EXECUTE grant was added. No wallet, deposit, withdrawal, payout, payment, crypto, or campaign-charge action was run.
+
+### Synthetic RLS test
+
+supabase/tests/phase_a3_nonfinancial_rls_test.sql was dry-run together with the migrations inside one transaction, then run again after application as its own rollback-only transaction. It created three temporary synthetic identities: an owner, a different user, and a Moderator with only the existing Moderator permissions. The test asserted owner isolation, other-user denial, read-only Admin catalogue access, permission-scoped Moderator reads, enabled-network/service visibility, the profile column allow-list, hidden price/creator/code-hash columns, and denied anonymous/finance reads.
+
+The Auth user-created trigger was suppressed only inside the test transaction so no wallet row was created. Normal trigger mode was restored before assertions. The test ended with ROLLBACK.
+
+### Final Staging evidence
+
+| Check | Result |
+|---|---:|
+| Public tables | 19 |
+| RLS-enabled public tables | 19 |
+| Non-financial policies | 14 |
+| Finance-table policies | 0 |
+| Auth users after test | 0 |
+| Profiles after test | 0 |
+| Persistent Admin assignments | 0 |
+| Wallets / wallet transactions | 0 / 0 |
+| Payment-method config rows (unchanged) | 3 |
+| Deposit / withdrawal requests | 0 / 0 |
+
+Supabase Security Advisor now reports only six RLS-enabled/no-policy informational findings—one for each intentionally closed finance table. Performance Advisor shows one existing unindexed FK and 39 unused-index informational findings; no indexes were removed. Health Advisor has no findings.
+
+The policy matrix is documented in docs/audits/phase-a3-nonfinancial-rls-policy-matrix.md. A.3.2 is complete for its Staging scope, but full A.3 remains open for the separate Admin RPC authorization review, app integration, independent review, and wider scratch replay.
