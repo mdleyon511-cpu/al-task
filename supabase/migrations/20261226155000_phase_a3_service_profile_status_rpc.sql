@@ -61,7 +61,14 @@ do $verify$
 begin
   if has_function_privilege('anon','public.service_is_account_active(uuid)','EXECUTE')
      or has_function_privilege('authenticated','public.service_is_account_active(uuid)','EXECUTE')
-     or has_function_privilege('public','public.service_is_account_active(uuid)','EXECUTE') then
+     or exists (
+       select 1
+       from pg_proc p
+       cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+       where p.oid = 'public.service_is_account_active(uuid)'::regprocedure
+         and a.grantee = 0
+         and a.privilege_type = 'EXECUTE'
+     ) then
     raise exception 'A3.7.1 verification: an untrusted role can execute service_is_account_active(uuid)';
   end if;
 
