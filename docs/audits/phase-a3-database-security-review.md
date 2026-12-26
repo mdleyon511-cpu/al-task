@@ -13,11 +13,11 @@ The initial A.3 audit found two concrete privilege problems in the partial Stagi
 1. All 19 existing public tables were protected by RLS, but had no row policies. Alongside that fail-closed state, `anon`, `authenticated`, and `service_role` still had table-level `TRUNCATE`, `REFERENCES`, and `TRIGGER` privileges on every current public table.
 2. Every function in the private schema inherited PostgreSQL's default `PUBLIC EXECUTE` privilege. Because `authenticated` and `service_role` had `USAGE` on the private schema, they could execute internal helpers directly. This included security-sensitive internal helpers that should only be called by owner-controlled functions/triggers. The public `rls_auto_enable()` event-trigger function was also executable by API roles.
 
-A guarded Staging-only migration, `20261226143850_phase_a3_privilege_hardening`, has now:
+Two guarded Staging-only migrations, `20261226143850_phase_a3_privilege_hardening` and `20261226144301_phase_a3_global_function_default_acl`, have now:
 - revoked all direct table and sequence privileges from `PUBLIC`, `anon`, `authenticated`, and `service_role` in the current `public` schema;
 - revoked direct function execution across the current `public` and `private` schemas from API roles;
 - re-granted only three identity-scoped Admin-check helpers to `authenticated`;
-- hardened future default privileges for application tables, sequences, and functions created by the `postgres` migration role;
+- hardened future default privileges for application tables, sequences, and functions created by the `postgres` migration role, including the global function EXECUTE default;
 - included a postcondition block that aborts if the event-trigger or internal ledger helper remains executable by an API role.
 
 This migration creates no row policies, assigns no Admin users, seeds no users, and grants no access to wallet/payment/deposit/withdrawal tables or functions.
@@ -79,9 +79,33 @@ Staging migration history now includes:
 | RLS-enabled public tables | 19 |
 | Public RLS policies | 0 |
 
-A rollback-only dry-run of the exact privilege statements was run before apply. The applied migration also includes server-side postconditions that raise an exception if the sensitive execute/table access remains.
+Rollback-only dry-runs were run before both migrations. The migrations include server-side postconditions that raise an exception if the sensitive execute/table access or global function default remains.
 
-Supabase Security Advisor no longer reports the two `rls_auto_enable()` SECURITY DEFINER execution warnings. Its remaining A.3 security finding is the 19 RLS-enabled tables without policies.
+Supabase Security Advisor no longer reports the two `rls_auto_enable()` SECURITY DEFINER execution warnings. Its remaining A.3 security finding is the 19 RLS-enabled tables without policies. The current function inventory contains 10 SECURITY DEFINER functions across `public`/`private`; none lacks a pinned `search_path`.
+
+
+### Global default-function ACL follow-up
+
+A rollback-only probe after the first hardening migration exposed a PostgreSQL behaviour that needed a second, explicit fix: schema-specific default-privilege REVOKEs do not cancel the inherited global `PUBLIC EXECUTE` default for newly created functions.
+
+A follow-up Staging migration was therefore applied:
+- `20261226144301` — `phase_a3_global_function_default_acl`
+- Executes `ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role`.
+- Uses a postcondition that fails if the global default ACL still gives EXECUTE to PUBLIC or an API role.
+- Does not change the separate Supabase-managed `storage` schema defaults.
+
+After applying it, rollback-only probes created test functions in `public` and `private`: all three API roles were denied EXECUTE on both new functions. The three explicitly granted, identity-scoped Admin helpers remain executable by `authenticated`. This test transaction was rolled back and left no probe functions behind.
+
+
+### Further verification
+
+- All 19 public tables retain RLS after hardening; the public policy count remains 0.
+- A rollback-only event-trigger probe created `public.__a3_event_trigger_probe`. The event trigger automatically enabled RLS on it, and anon/authenticated/service_role had no table privileges. The transaction rolled back; a separate check confirmed the probe table was not left behind.
+- The A.3 privilege regression SQL file was run against Staging and returned no errors.
+- Post-fix Supabase Security Advisor: only 19 RLS-enabled/no-policy findings remain; the two `rls_auto_enable()` EXECUTE warnings are gone.
+- Performance Advisor: one unindexed FK (`admin_user_roles.assigned_by_fkey`) and 39 unused-index informational findings. No index was removed; the low-use signals are expected on the near-empty Staging DB.
+- Health Advisor: no findings.
+- `pg_default_acl` now shows the global and public function defaults owned by postgres as owner-only. The separate `storage` default ACL still contains its platform-level grants; it was not modified.
 
 ## 5. What deliberately remains closed
 
