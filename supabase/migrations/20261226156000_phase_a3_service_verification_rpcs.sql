@@ -141,6 +141,7 @@ set search_path = ''
 as $function$
 declare
   v_attempt_number smallint;
+  v_owner_id uuid;
 begin
   if (select auth.role()) is distinct from 'service_role' then
     raise exception 'not_authorised' using errcode = '42501';
@@ -159,6 +160,25 @@ begin
 
   if p_failure_reason is not null and length(p_failure_reason)>160 then
     raise exception 'invalid_verification_failure_reason' using errcode = 'check_violation';
+  end if;
+
+  -- Derive the path owner from the database request, never from a caller-supplied
+  -- user id. The BEFORE INSERT trigger re-locks and revalidates the request.
+  select r.user_id into v_owner_id
+  from public.network_account_verification_requests r
+  join public.profiles p on p.id=r.user_id
+  where r.id=p_request_id
+    and p.account_status='active'
+    and r.status='pending'
+    and r.expires_at>now()
+    and r.attempts_used<3;
+
+  if not found then
+    raise exception 'verification_request_unavailable' using errcode = '42501';
+  end if;
+
+  if split_part(p_screenshot_path,'/',1) <> v_owner_id::text then
+    raise exception 'verification_screenshot_owner_mismatch' using errcode = '42501';
   end if;
 
   insert into public.network_account_verification_attempts (
