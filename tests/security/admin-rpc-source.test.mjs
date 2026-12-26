@@ -152,6 +152,7 @@ test("A.3.7.2 uses service-only verification RPCs and preserves the database att
   assert.match(migration, /private\.verification_attempt_before_insert\(\)/);
   assert.match(migration, /create function public\.service_get_verification_request\(p_request_id uuid\)/i);
   assert.match(migration, /create function public\.service_record_verification_attempt/i);
+  assert.match(migration, /verification_screenshot_owner_mismatch/);
   assert.match(migration, /auth\.role\(\)\) is distinct from 'service_role'/i);
   assert.match(migration, /grant execute on function public\.service_get_verification_request\(uuid\)\s+to service_role/i);
   assert.match(migration, /grant execute on function public\.service_record_verification_attempt/i);
@@ -164,6 +165,7 @@ test("A.3.7.2 uses service-only verification RPCs and preserves the database att
   assert.doesNotMatch(adapter, /\.from\("network_account_verification_attempts"\)/);
 
   assert.match(sqlTest, /trigger-derived identity\/number/);
+  assert.match(sqlTest, /mismatched screenshot owner prefix was accepted/);
   assert.match(sqlTest, /attempts_used to 2/);
   assert.match(sqlTest, /suspended owner received a verification code hash/);
   assert.match(sqlTest, /suspended owner was allowed to create an attempt/);
