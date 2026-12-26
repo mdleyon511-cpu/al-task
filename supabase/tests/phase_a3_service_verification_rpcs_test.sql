@@ -191,7 +191,8 @@ begin
 
   -- Expired requests must not return a usable code hash.
   update public.network_account_verification_requests
-     set expires_at=now()-interval '1 minute'
+     set created_at=now()-interval '2 hours',
+         expires_at=now()-interval '1 minute'
    where id='f3000000-0000-4000-8000-000000007372';
 
   if public.service_get_verification_request('f3000000-0000-4000-8000-000000007372') is not null then
