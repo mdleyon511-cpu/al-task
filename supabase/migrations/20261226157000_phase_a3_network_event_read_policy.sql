@@ -127,7 +127,7 @@ begin
     join pg_namespace n on n.oid=p.pronamespace
     where n.nspname in ('public','private')
       and p.prokind='f'
-      and p.proname like 'admin\_%' escape '\\'
+      and p.proname ~ '^admin_'
   loop
     execute format(
       'revoke all on function %s from public, anon, authenticated, service_role',
@@ -203,7 +203,7 @@ begin
   join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','private')
     and p.prokind='f'
-    and p.proname like 'admin\_%' escape '\\'
+    and p.proname ~ '^admin_'
     and (
       has_function_privilege('anon',p.oid,'EXECUTE')
       or has_function_privilege('authenticated',p.oid,'EXECUTE')
