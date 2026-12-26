@@ -266,3 +266,23 @@ The combined synthetic test was strengthened after the first pass:
 - Postconditions and tests iterate every column on both verification tables to assert service_role has no SELECT/INSERT/UPDATE/DELETE/REFERENCES column ACL; DELETE remains separately checked at table level (PostgreSQL does not define a column-level DELETE privilege).
 
 The combined dry-run using the exact Phase02 trigger source, A.3.7.2 migration, and expanded synthetic SQL test passed with no errors. All temporary fixture data, trigger DDL and RPC DDL were rolled back.
+
+
+### Final A.3.7.2 verification status (latest branch head)
+
+The final combined synthetic transaction was rerun after the request-read active predicate, VOLATILE semantics, trigger-owned suspended-account denial and screenshot-owner-prefix checks were corrected. It returned no SQL errors. The exact Phase02 trigger source, A.3.7.2 migration and A.3.7.2 SQL regression file were executed together, with a final ROLLBACK.
+
+Latest GitHub CI for the then-current head completed successfully:
+- Dependency vulnerability audit
+- Unit and regression suite
+- Integration-helper regression suite
+- ESLint
+- TypeScript
+- Production build
+- Production route smoke / bounded GET performance
+- Real Chromium browser interaction suite
+- CodeQL
+
+The Vercel Preview check did not build because the connected Vercel account returned its build-rate limit. No paid plan was changed. This is recorded separately from the green GitHub validation workflows.
+
+A.3.7.2 remains a prepared, synthetic-tested source change rather than a live Staging migration because the current partial Staging schema lacks the required Phase02 trigger. No broad service-role grant has been added.
