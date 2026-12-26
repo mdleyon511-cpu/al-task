@@ -50,6 +50,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const phaseA3AdminRpcIndex = files.indexOf("20261226154000_phase_a3_admin_rpc_authorization.sql");
   const phaseA3ServiceStatusIndex = files.indexOf("20261226155000_phase_a3_service_profile_status_rpc.sql");
   const phaseA3ServiceVerificationIndex = files.indexOf("20261226156000_phase_a3_service_verification_rpcs.sql");
+  const phaseA3EventHistoryIndex = files.indexOf("20261226157000_phase_a3_network_event_read_policy.sql");
   assert.ok(phase19_2Index >= 0, "Phase 19.2 database reconciliation migration remains present");
   assert.ok(phaseA3PrivilegeIndex > phase19_2Index, "A.3 privilege hardening follows Phase 19.2 in timestamp order");
   assert.ok(phaseA3DefaultAclIndex > phaseA3PrivilegeIndex, "A.3 global default ACL follow-up follows privilege hardening");
@@ -61,6 +62,26 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.ok(phaseA3ServiceStatusIndex > phaseA3AdminRpcIndex, "A.3.7.1 service-role profile status RPC follows Admin RPC review");
   assert.ok(phaseA3ServiceVerificationIndex > phaseA3ServiceStatusIndex, "A.3.7.2 narrow verification RPCs follow service profile status RPC");
   assert.ok(phaseA3ServiceVerificationIndex > phaseA3ServiceStatusIndex, "A.3.7.2 service verification RPCs follow the active-profile status RPC");
+  assert.ok(phaseA3EventHistoryIndex > phaseA3ServiceVerificationIndex, "A.3.7.3 event history RLS follows service verification RPCs");
+  const a373Migration = noComments(read("supabase/migrations/20261226157000_phase_a3_network_event_read_policy.sql"));
+  const a373Test = read("supabase/tests/phase_a3_network_event_read_policy_test.sql");
+  const phase05Events = noComments(read("supabase/migrations/20261117120000_phase05_network_account_management.sql"));
+  assert.match(a373Migration, /network_account_events/);
+  assert.match(a373Migration, /nae2_select_own_or_admin/);
+  assert.match(a373Migration, /private\.has_admin_permission\('verification\.view'\)/);
+  assert.match(a373Migration, /private\.prevent_mutation\(\)/);
+  assert.match(a373Migration, /revoke all privileges on table public\.network_account_events/i);
+  assert.match(a373Migration, /grant select \([\s\S]*user_id[\s\S]*action[\s\S]*created_at[\s\S]*\) on table public\.network_account_events to authenticated/i);
+  assert.doesNotMatch(a373Migration, /grant select on public\.network_account_events to service_role/i);
+  assert.match(a373Migration, /p\.proname ~ '\^admin_'/);
+  assert.match(a373Test, /owner sees stranger event row/);
+  assert.match(a373Test, /stranger can read owner event/);
+  assert.match(a373Test, /verification Admin sees/);
+  assert.match(a373Test, /actor_id was directly selectable/);
+  assert.match(a373Test, /service_role unexpectedly read account event history/);
+  assert.match(a373Test, /rollback;\s*$/i);
+  assert.match(phase05Events, /grant select on public\.network_account_events to service_role/i,
+    "A.3.7.3 is required to remove the broad Phase05 service_role event-history grant");
   const a36Migration = noComments(read("supabase/migrations/20261226154000_phase_a3_admin_rpc_authorization.sql"));
   const a36Test = read("supabase/tests/phase_a3_admin_rpc_authorization_test.sql");
   const phase19AdminSource = noComments(read("supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql"));
