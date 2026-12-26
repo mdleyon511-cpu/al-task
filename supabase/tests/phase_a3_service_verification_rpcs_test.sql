@@ -141,6 +141,18 @@ declare
 begin
   v_request := public.service_get_verification_request('f3000000-0000-4000-8000-000000007372');
 
+  begin
+    perform public.service_record_verification_attempt(
+      'f3000000-0000-4000-8000-000000007372',
+      'f0000000-0000-4000-8000-000000009999/synthetic/wrong-owner.png',
+      'not_matched',
+      'synthetic_test'
+    );
+    raise exception 'A3.7.2 test: mismatched screenshot owner prefix was accepted';
+  exception when insufficient_privilege then
+    null;
+  end;
+
   if v_request->>'id' <> 'f3000000-0000-4000-8000-000000007372'
      or v_request->>'user_id' <> 'f0000000-0000-4000-8000-000000007372'
      or v_request->>'code_hash' <> repeat('b',64) then
@@ -153,7 +165,7 @@ begin
 
   v_attempt := public.service_record_verification_attempt(
     'f3000000-0000-4000-8000-000000007372',
-    'synthetic/a372-first-attempt.png',
+    'f0000000-0000-4000-8000-000000007372/synthetic/a372-first-attempt.png',
     'not_matched',
     'synthetic_test'
   );
@@ -174,7 +186,7 @@ begin
 
   v_attempt := public.service_record_verification_attempt(
     'f3000000-0000-4000-8000-000000007372',
-    'synthetic/a372-second-attempt.png',
+    'f0000000-0000-4000-8000-000000007372/synthetic/a372-second-attempt.png',
     'not_matched',
     'synthetic_test'
   );
@@ -211,7 +223,7 @@ begin
   begin
     perform public.service_record_verification_attempt(
       'f3000000-0000-4000-8000-000000007372',
-      'synthetic/a372-suspended-attempt.png',
+      'f0000000-0000-4000-8000-000000007372/synthetic/a372-suspended-attempt.png',
       'not_matched',
       'synthetic_test'
     );
