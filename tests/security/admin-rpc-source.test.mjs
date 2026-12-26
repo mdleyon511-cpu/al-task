@@ -153,6 +153,14 @@ test("A.3.7.2 uses service-only verification RPCs and preserves the database att
   assert.match(migration, /create function public\.service_get_verification_request\(p_request_id uuid\)/i);
   assert.match(migration, /create function public\.service_record_verification_attempt/i);
   assert.match(migration, /verification_screenshot_owner_mismatch/);
+  assert.match(migration, /p\.account_status='active'[\s\S]{0,140}r\.status='pending'/,
+    "request code-hash lookup must suppress inactive accounts");
+  const attemptOwnerLookup = migration.slice(
+    migration.indexOf("select r.user_id into v_owner_id"),
+    migration.indexOf("if not found then", migration.indexOf("select r.user_id into v_owner_id")),
+  );
+  assert.doesNotMatch(attemptOwnerLookup, /p\.account_status='active'/,
+    "attempt insertion must reach the authoritative trigger so it can reject suspended profiles");
   assert.match(migration, /auth\.role\(\)\) is distinct from 'service_role'/i);
   assert.match(migration, /grant execute on function public\.service_get_verification_request\(uuid\)\s+to service_role/i);
   assert.match(migration, /grant execute on function public\.service_record_verification_attempt/i);
@@ -169,6 +177,7 @@ test("A.3.7.2 uses service-only verification RPCs and preserves the database att
   assert.match(sqlTest, /attempts_used to 2/);
   assert.match(sqlTest, /suspended owner received a verification code hash/);
   assert.match(sqlTest, /suspended owner was allowed to create an attempt/);
+  assert.match(sqlTest, /expected trigger account_not_active denial/);
   assert.match(sqlTest, /authenticated JWT passed the service-only request RPC/);
   assert.match(sqlTest, /rollback;\s*$/i);
 });
