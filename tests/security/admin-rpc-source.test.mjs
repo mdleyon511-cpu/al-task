@@ -220,3 +220,49 @@ test("A.3.7.3 exposes only owner/Admin network-event history and removes service
   assert.match(sqlTest, /owner truncated append-only event history/);
   assert.match(sqlTest, /rollback;\s*$/i);
 });
+
+
+test("A.3.7.3 narrows append-only network event history to owner/Admin safe columns", () => {
+  const migration = read("supabase/migrations/20261226157000_phase_a3_network_event_read_policy.sql");
+  const sqlTest = read("supabase/tests/phase_a3_network_event_read_policy_test.sql");
+  const data = read("src/lib/networks/core/data.ts");
+  const phase05 = read("supabase/migrations/20261117120000_phase05_network_account_management.sql");
+
+  assert.match(migration, /nae2_append_only/);
+  assert.match(migration, /nae2_no_truncate/);
+  assert.match(migration, /private\.prevent_mutation\(\)/);
+  assert.match(migration, /nae2_select_own_or_admin/);
+  assert.match(migration, /private\.has_admin_permission\('verification\.view'\)/);
+  assert.match(migration, /p\.proname ~ '\^admin_'/);
+  assert.match(migration, /revoke all on function %s from public, anon, authenticated, service_role/i);
+  assert.doesNotMatch(migration, /\bgrant\s+execute\b/i);
+  assert.doesNotMatch(migration, /grant select on public\.network_account_events to service_role/i);
+
+  const grantStart = migration.indexOf("grant select (");
+  const grantEnd = migration.indexOf(") on table public.network_account_events to authenticated", grantStart);
+  assert.ok(grantStart >= 0 && grantEnd > grantStart, "safe event column grant exists");
+  const grantColumns = migration.slice(grantStart,grantEnd);
+  assert.match(grantColumns,/user_id/);
+  assert.match(grantColumns,/action/);
+  assert.match(grantColumns,/created_at/);
+  assert.doesNotMatch(grantColumns,/actor_id|actor_type|network_id|replaces_account_id/);
+
+  assert.match(phase05,/grant select on public\.network_account_events to service_role/i,
+    "A.3.7.3 removes the original Phase05 broad service_role table grant");
+  assert.match(data,/EVENT_COLUMNS = "id,user_network_account_id,action,previous_status,new_status,created_at"/);
+  assert.match(data,/\.from\("network_account_events"\)\.select\(EVENT_COLUMNS\)/);
+
+  for (const assertion of [
+    /owner sees stranger event row/,
+    /stranger can read owner event/,
+    /verification Admin sees/,
+    /actor_id was directly selectable/,
+    /anon unexpectedly read account event history/,
+    /service_role unexpectedly read account event history/,
+    /owner directly inserted an event/,
+    /owner directly updated append-only event/,
+    /owner directly deleted append-only event/,
+    /owner truncated append-only event history/,
+    /rollback;\s*$/i,
+  ]) assert.match(sqlTest,assertion);
+});
