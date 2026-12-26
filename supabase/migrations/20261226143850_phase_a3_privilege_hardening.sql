@@ -1,7 +1,8 @@
+
 -- Phase A.3: fail-closed privilege hardening for the partial Staging schema.
 -- This migration intentionally creates no RLS policies and grants no table access.
 -- Finance-related internal functions remain owner-only until a separately reviewed,
--- finance-excluded application access model is approved.
+-- age-appropriate and non-financial application scope is approved.
 
 do $preflight$
 begin
@@ -26,15 +27,14 @@ revoke all privileges on all tables in schema public
 revoke all privileges on all sequences in schema public
   from public, anon, authenticated, service_role;
 
--- The partial base schema has no public RPC surface that should be callable by API roles.
--- The RLS event trigger is invoked by PostgreSQL's event-trigger mechanism; API roles
--- do not need EXECUTE on it.
+-- The base schema has no public RPC surface yet. The RLS event trigger is invoked
+-- by PostgreSQL's event-trigger mechanism; API roles do not need EXECUTE on it.
 revoke execute on all functions in schema public
   from public, anon, authenticated, service_role;
 
 -- Private helper functions are internal implementation details. In particular,
--- no client or service API role may call the internal ledger helper, arbitrary-user
--- account/admin lookup helpers, or trigger functions directly.
+-- no client or service API role may call the wallet ledger helper, profile-state
+-- lookup, admin-role lookup, or trigger functions directly.
 revoke execute on all functions in schema private
   from public, anon, authenticated, service_role;
 
