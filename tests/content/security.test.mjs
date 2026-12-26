@@ -76,6 +76,32 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(a34Test, /browser upload was not denied/);
   assert.match(a34Test, /legacy full-schema/);
   assert.match(a34Test, /rollback;\s*$/i);
+  const sessionServer = read("src/lib/phase06/server.ts");
+  const verificationPipeline = noComments(read("src/lib/verification/core/pipeline.ts"));
+  const taskFlowSource = noComments(read("src/lib/tasks/core/flows.ts"));
+  const sharedFlow = noComments(read("src/lib/common/core/flow.ts"));
+  const phase06VerificationSql = noComments(read("supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql"));
+  const businessVerificationSql = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
+  const networkAccountSql = noComments(read("supabase/migrations/20261105120400_network_accounts.sql"));
+  assert.match(sessionServer, /select\("account_status"\)/);
+  assert.match(sessionServer, /accountActive = !profileError && profile\?\.account_status === "active"/);
+  assert.match(verificationPipeline, /accountActive !== true/);
+  assert.match(taskFlowSource, /accountActive !== true/);
+  const commonGate = sharedFlow.slice(sharedFlow.indexOf("export async function gate("));
+  assert.doesNotMatch(commonGate.slice(0, commonGate.indexOf("\n}")), /accountActive/, "shared gate must not block Support access for suspended users");
+  for (const name of ["issue_verification_code", "escalate_verification_to_manual_review", "record_network_account_screenshot"]) {
+    const start = phase06VerificationSql.indexOf("create or replace function public." + name + "(");
+    assert.ok(start >= 0, name + " source function exists");
+    const tail = phase06VerificationSql.slice(start);
+    const end = tail.indexOf("$;");
+    assert.ok(end > 0, name + " SQL body exists");
+    assert.match(tail.slice(0, end), /p\.account_status = 'active'/, name + " must check target profile active status");
+  }
+  const evidenceFn = businessVerificationSql.slice(businessVerificationSql.indexOf("create or replace function public.record_network_account_evidence("));
+  assert.match(evidenceFn.slice(0, evidenceFn.indexOf("$;")), /p\.id = v_owner and p\.account_status = 'active'/);
+  const evidenceTrigger = networkAccountSql.slice(networkAccountSql.indexOf("create or replace function private.network_account_evidence_before_insert("));
+  assert.match(evidenceTrigger.slice(0, evidenceTrigger.indexOf("$;")), /p\.id = v_acc\.user_id and p\.account_status = 'active'/);
+  assert.match(a33Test, /account_status/);
   const a33Migration = noComments(read("supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql"));
   const a33Test = read("supabase/tests/phase_a3_admin_authorization_test.sql");
   const businessFunctions = noComments(read("supabase/migrations/20261105120800_business_functions.sql"));
