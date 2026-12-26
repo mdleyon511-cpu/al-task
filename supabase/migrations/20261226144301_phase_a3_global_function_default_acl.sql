@@ -1,10 +1,9 @@
--- Close PostgreSQL's inherited global PUBLIC EXECUTE default for functions
--- created by the postgres migration role. Per-schema REVOKE statements alone
--- cannot cancel PostgreSQL's global default grant.
---
--- Supabase-managed schema-specific defaults (for example storage) remain
--- separate and are intentionally not changed by this global statement.
 
+-- PostgreSQL grants EXECUTE on newly created functions to PUBLIC by default.
+-- A schema-specific REVOKE cannot cancel the inherited global default.
+-- Close the global default for future functions created by the migration role.
+-- Explicit schema-specific defaults (e.g. Supabase-managed storage functions)
+-- remain separate and are not modified by this global change.
 alter default privileges for role postgres
   revoke execute on functions from public, anon, authenticated, service_role;
 
