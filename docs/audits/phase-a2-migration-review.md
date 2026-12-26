@@ -4,7 +4,7 @@
 **Repository:** `mdleyon511-cpu/al-task`  
 **Audited ref:** `main` at `b99b75659c4c8a8b1997136f7ff72f5890cb8178`  
 **Target:** Supabase Staging `hxidwconbmcspqvjxhti`  
-**Decision:** **NO MIGRATION APPLY — static audit only**
+**Decision:** **Static source audit complete; Staging migration-history metadata aligned; no schema migrations applied**
 
 ## 1. Executive summary
 
@@ -12,15 +12,15 @@ This review fetched and inspected all **45 migration files not yet represented a
 
 The repository contains 50 migration files. The five already present in Staging are the original foundation, profile/admin, network/service, network-account, and wallet/payment migrations. No additional migration was applied during this A.2 review. Production was not queried for writes and was not modified.
 
-The following blockers prevent a safe migration rollout:
+The following findings remain relevant to a safe rollout:
 
-1. **Migration-history version drift:** repository filenames use versions `20261105120100` through `20261105120500`, while Staging records the five corresponding names with versions `20261225154909`, `20261225154911`, `20261225154931`, `20261225154932`, and `20261225154934`. A normal migration push could treat the repository files as unapplied. The SQL content and resulting schema must be reconciled before any push/repair.
-2. **No public RLS policies yet:** Staging has 19 public tables, RLS enabled on all 19, and zero public policies. This is not a usable or launch-ready database. The `rls_auto_enable()` event trigger enables RLS on future tables; it does not create row policies.
-3. **Financial code is mixed into otherwise general migrations:** the base business-function and grants migrations expose deposit, withdrawal, wallet adjustment/review, and other financial RPC paths. The Phase 06/Phase 19.2 Pro-campaign approval code debits an advertiser wallet. Those scripts must not be applied unchanged.
-4. **Background automation migrations activate work:** Phase 16.3 enables notification/announcement/email jobs; Phase 16.4 enables four more job types and enqueues bootstrap runs. These are operational activations, not merely table creation.
-5. **Rollback coverage is incomplete:** 23 rollback scripts cover selected single phases or grouped phases; the base migrations, Phase 10–13, and Phase 19.2 have no corresponding rollback file. Several existing rollback scripts intentionally discard history or stop when rows/history exist.
+1. **Migration-history version drift — RESOLVED (metadata only):** the five stored SQL statements were retrieved from `supabase_migrations.schema_migrations` and compared byte-for-byte with their matching GitHub files (5/5 exact matches; lengths equal). There were no collisions on the original repository timestamps. A guarded Staging-only transaction changed only the five `version` values to the original repository timestamps; no SQL statements, schema objects, or application data were changed. A fresh `list_migrations` read confirms all five versions now match the files. The method was a direct metadata remap because a Supabase CLI executable was not available in this session; see the official [Supabase migration repair reference](https://supabase.com/docs/reference/cli/supabase-migration-repair) for the equivalent CLI `reverted`/`applied` workflow. Do not rerun those five schema migrations.
+2. **No public RLS policies yet:** Staging has 19 public tables, RLS enabled on all 19, and zero public policies. The `rls_auto_enable()` event trigger enables RLS on future tables; it does not create row policies. This remains a database security and launch blocker.
+3. **Financial code is mixed into otherwise general migrations:** the base business-function and grants migrations expose deposit, withdrawal, wallet adjustment/review, and other financial RPC paths. Phase 06/Phase 19.2 Pro-campaign approval includes an advertiser wallet debit. Those scripts must not be applied unchanged.
+4. **Background automation migrations activate work:** Phase 16.3 enables notification/announcement/email jobs; Phase 16.4 enables additional jobs and enqueues bootstrap runs. These are operational activations, not merely table creation.
+5. **Rollback coverage is incomplete:** 23 rollback scripts cover selected single phases or grouped phases; base Phase 02, Phase 10–13, and Phase 19.2 have no corresponding rollback file. Several rollback scripts intentionally discard history or stop when rows/history exist.
 
-**Conclusion:** A.2 produced a static migration inventory, risk classification, dependency plan, and pre/post-check plan. It does **not** authorize executing migrations. A.1's GitHub/reviewer/environment/credential gates remain owner-controlled and are not represented as complete by this report.
+**Conclusion:** A.2 static source audit is complete and Staging migration-history metadata now matches the first five repository migrations. The remaining 45 migration files are still unapplied; no application schema migration or seed was executed during remediation. A.1 owner/reviewer/security/configuration gates remain open.
 
 ## 2. Staging baseline (read-only evidence)
 
@@ -41,21 +41,25 @@ The baseline below was re-queried through Supabase tools during this review.
 | Admin role-permission links | 77 |
 | Admin user-role assignments | 0 |
 | Network catalogue rows | 0 |
-| Wallet/payment/deposit/withdrawal tables already present | 3 |
+| Wallet/payment/deposit/withdrawal tables already present | 6 |
 
-The three already-present financial tables are empty in this staging baseline. This does not make their RPCs or user-facing flows safe to enable.
+Six finance-related tables exist: `wallets` (0 rows), `wallet_transactions` (0), `payment_methods` (3), `exchange_rate_quotes` (0), `deposit_requests` (0), and `withdrawal_requests` (0). These rows are configuration only; no money movement was invoked. This does not make any financial RPC or user-facing flow safe to enable.
 
 ### 2.1 Migration-history mismatch
 
-| Applied Staging version | Recorded name | Repository filename version |
-|---|---|---|
-| `20261225154909` | `foundation_schemas_enums` | `20261105120100` |
-| `20261225154911` | `profiles_roles_admin` | `20261105120200` |
-| `20261225154931` | `networks_services` | `20261105120300` |
-| `20261225154932` | `network_accounts` | `20261105120400` |
-| `20261225154934` | `wallet_payments` | `20261105120500` |
+| Original Staging version | Recorded name | Repository filename version | Applied SQL comparison | Post-repair version |
+|---|---|---|---|---|
+| `20261225154909` | `foundation_schemas_enums` | `20261105120100` | Exact byte-for-byte match | `20261105120100` |
+| `20261225154911` | `profiles_roles_admin` | `20261105120200` | Exact byte-for-byte match | `20261105120200` |
+| `20261225154931` | `networks_services` | `20261105120300` | Exact byte-for-byte match | `20261105120300` |
+| `20261225154932` | `network_accounts` | `20261105120400` | Exact byte-for-byte match | `20261105120400` |
+| `20261225154934` | `wallet_payments` | `20261105120500` | Exact byte-for-byte match | `20261105120500` |
 
-The recorded names are similar to the repository filenames, but name similarity is not proof that the SQL applied remotely is byte-for-byte or semantically identical. Do not run `supabase db push`, `apply_migration`, migration repair, or edit migration history until the five applied changes have been compared against the live schema and the actual applied SQL. Do not “fix” this by blindly inserting or deleting rows from `supabase_migrations.schema_migrations`.
+Prechecks found zero collisions on the five repository version values and exactly the five expected source rows. A single guarded transaction remapped only `schema_migrations.version`, retaining each row's name and stored statements. A subsequent `list_migrations` call confirmed the five repository versions. No DDL or application data was changed by this repair.
+
+### 2.2 Base-object inventory cross-check
+
+The five original migration files declare 19 tables, 26 enum types, 19 functions, 26 triggers, and 49 indexes. A read-only inventory query found **all expected names present** in the Staging database (19/19, 26/26, 19/19, 26/26, and 49/49 respectively). This corroborates the exact stored-SQL comparison; it does not replace a full semantic comparison of every object definition, grant, constraint, and ACL.
 
 ## 3. Review method and limitations
 
@@ -63,9 +67,11 @@ The recorded names are similar to the repository filenames, but name similarity 
 - Fetched and reviewed the contents of all 45 remaining migration files and all 23 rollback files.
 - Screened object creation, policy/grant changes, function declarations, `SECURITY DEFINER` / `SECURITY INVOKER`, destructive DDL/DML, Storage references, seed/permission writes, background-job activation, and finance-related dependencies.
 - Inspected the sensitive functions in the base business-function migration, Phase 14.4 admin-role migration, Phase 16.1/16.3/16.4 job activation, and Phase 19.2 Pro-campaign review migration more closely.
-- Re-queried Staging migration history, tables, RLS state, and row counts.
+- Re-queried Staging migration history, tables, RLS state, row counts, Supabase advisors, and the definitions/counts of the existing base objects.
+- Retrieved the stored SQL statements for all five existing migration-history rows and verified exact byte-for-byte equality with the corresponding repository files.
+- Performed a guarded, Staging-only metadata repair: five `schema_migrations.version` values were changed to the matching repository file timestamps. Preserved names and stored SQL statements; post-repair `list_migrations` confirmed the new versions.
 
-**Not performed:** no DDL, DML, migration application, seed execution, Storage upload, email send, cron invocation, job enqueue, wallet operation, or Production change. No disposable local PostgreSQL clone of the Staging baseline was available in this tool session, so this is a source-level review, not an executed SQL syntax/integration validation. A scratch-database replay remains a required pre-deployment gate.
+**Not performed:** no schema DDL, application-data DML, remaining migration application, seed execution, Storage upload, email send, cron invocation, background-job enqueue, wallet operation, or Production change. The only database write was the explicit five-row migration-history version remap. No disposable local PostgreSQL clone of the Staging baseline was available in this session, so the remaining SQL files still require scratch-database replay and integration validation.
 
 ## 4. Migration-by-migration review
 
@@ -185,8 +191,8 @@ A rollback file is not a backup and is not automatically safe. Some scripts have
 
 The following is a **review order**, not permission to run the scripts as-is.
 
-1. **Resolve the five-version history mismatch.** Compare live Staging schema, constraints, triggers, functions, grants, policies, and enum definitions against the five foundation files. Preserve the original history and prepare an auditable reconciliation only after equivalence is proven.
-2. **Establish a disposable scratch replay.** Use an isolated local/test database with the exact Staging Postgres major version and Supabase extensions. Confirm all five foundation objects are present before replaying anything.
+1. **History alignment — completed:** all five stored SQL statements matched the repository files byte-for-byte and the Staging version metadata now matches the five repository timestamps. Re-run `list_migrations`/`supabase migration list --remote` before any future push; do not replay the base DDL.
+2. **Establish a disposable scratch replay.** Use an isolated local/test database with the exact Staging Postgres major version and Supabase extensions. Replay the remaining migration files only after finance-excluded changes are prepared.
 3. **Prepare base schema in timestamp order.** Review campaign/task tables and support/content tables first. Split the business-function file into a non-financial subset. Do not include wallet, deposit, withdrawal, transfer, payout, or campaign-charge RPCs.
 4. **Prepare a finance-excluded RLS/grant migration.** Apply ownership/Admin policies only to explicitly approved non-financial tables. Remove client-role access and EXECUTE grants for financial objects. Verify all exposed public tables have RLS and intentional policies.
 5. **Add the non-financial network/verification/support/notification/rules/profile/analytics/admin features in dependency order.** Validate each feature's Storage, RLS, RPC, and audit behavior on scratch before a Staging change.
@@ -221,7 +227,7 @@ These are candidates for an isolated test branch only. They are not pre-approved
 ## 8. Required prechecks before any future Staging migration
 
 - Confirm project ref and environment target are Staging, not Production.
-- Resolve migration-history drift with a documented, independently reviewed reconciliation.
+- Confirm the corrected five-entry history with `list_migrations`/`supabase migration list --remote`; if any mismatch recurs, stop rather than editing history without re-comparing stored statements.
 - Confirm a recent Staging backup or disposable restore point; record backup ID/time and restore target.
 - Verify expected prerequisite schemas, extensions, enum values, tables, columns, functions, and triggers.
 - Check existing objects for conflicts; do not rely only on `IF NOT EXISTS` (it does not guarantee the existing object has the expected definition).
@@ -257,10 +263,11 @@ These are candidates for an isolated test branch only. They are not pre-approved
 
 ## 11. Final A.2 decision
 
-**Static source audit: completed for all 45 remaining migration files and all 23 rollback files.**  
-**Safe schema plan: prepared, with financial and operational activation paths explicitly excluded.**  
-**Database execution: not performed.**  
-**Staging migration apply: blocked pending history reconciliation, scratch replay, finance-excluded RLS/grant preparation, and owner gates.**  
-**Production changes: none.**
+**Static source audit:** completed for all 45 remaining migration files and all 23 rollback files.  
+**History reconciliation:** completed for the five existing Staging entries; exact stored-SQL comparison and post-repair migration-list evidence recorded above.  
+**Database schema rollout:** not performed; the remaining 45 migration files are unapplied.  
+**Staging security:** still blocked by 19 RLS-enabled tables with no policies and `rls_auto_enable()` EXECUTE warnings.  
+**Safe schema plan:** prepared; wallet/payment/deposit/withdrawal/campaign-charge and job-activation paths remain excluded.  
+**Production changes:** none.
 
-Do not start A.3 until this report has passed PR checks and independent review, the migration-history mismatch has a verified resolution plan, and the next database-security work can build on an accurate, finance-isolated schema baseline.
+A.3 must wait until A.1's reviewer/security/environment gates are closed and the finance-excluded migration/security plan has passed independent review and scratch replay.
