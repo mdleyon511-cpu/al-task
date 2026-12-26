@@ -325,6 +325,23 @@ declare
   v_source public.verification_method;
   v_id     uuid;
 begin
+  -- The trusted service role bypasses RLS, so target ownership/account state
+  -- must be checked explicitly before either automatic or manual evidence writes.
+  select a.user_id into v_owner
+  from public.user_network_accounts a
+  where a.id = p_account_id;
+
+  if not found then
+    raise exception 'network_account_not_found' using errcode = 'no_data_found';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_owner and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
+
   if v_uid is null then
     if (select auth.role()) is distinct from 'service_role' then
       raise exception 'not_authorised' using errcode = '42501';
@@ -332,7 +349,6 @@ begin
     v_source := 'automatic';
   else
     perform private.require_admin_permission('verification.review');
-    select a.user_id into v_owner from public.user_network_accounts a where a.id = p_account_id;
     if v_owner = v_uid then
       raise exception 'cannot_review_own_request' using errcode = '42501';
     end if;
