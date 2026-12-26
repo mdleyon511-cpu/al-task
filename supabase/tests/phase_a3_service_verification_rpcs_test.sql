@@ -39,6 +39,9 @@ end;
 $preflight$;
 
 do $acl$
+declare
+  v_table text;
+  v_column record;
 begin
   if has_function_privilege('anon','public.service_get_verification_request(uuid)','EXECUTE')
      or has_function_privilege('authenticated','public.service_get_verification_request(uuid)','EXECUTE')
@@ -59,6 +62,25 @@ begin
      or has_column_privilege('service_role','public.network_account_verification_attempts','attempt_number','INSERT') then
     raise exception 'A3.7.2 test: service_role has direct verification table/column privileges';
   end if;
+  foreach v_table in array array[
+    'network_account_verification_requests','network_account_verification_attempts'
+  ] loop
+    for v_column in
+      select a.attname as column_name
+      from pg_attribute a
+      where a.attrelid=to_regclass(format('public.%I',v_table))
+        and a.attnum>0 and not a.attisdropped
+    loop
+      if has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'SELECT')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'INSERT')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'UPDATE')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'DELETE')
+         or has_column_privilege('service_role',format('public.%I',v_table),v_column.column_name,'REFERENCES') then
+        raise exception 'A3.7.2 test: service_role has direct column access to public.%.%',
+          v_table,v_column.column_name;
+      end if;
+    end loop;
+  end loop;
 end;
 $acl$;
 
@@ -166,6 +188,15 @@ begin
   where id='f3000000-0000-4000-8000-000000007372';
   if v_attempt_number <> 2 then
     raise exception 'A3.7.2 test: authoritative trigger did not advance attempts_used to 2';
+  end if;
+
+  -- Expired requests must not return a usable code hash.
+  update public.network_account_verification_requests
+     set expires_at=now()-interval '1 minute'
+   where id='f3000000-0000-4000-8000-000000007372';
+
+  if public.service_get_verification_request('f3000000-0000-4000-8000-000000007372') is not null then
+    raise exception 'A3.7.2 test: expired request returned a verification code hash';
   end if;
 
   -- Suspended owners must not receive a code hash or create another attempt.
