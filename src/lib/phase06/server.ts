@@ -77,8 +77,13 @@ export function verifyServiceClient(): ServiceClient {
   const svc = createServiceClient();
   return {
     rpc: (fn, args) => svc.rpc(fn, args) as unknown as ReturnType<ServiceClient["rpc"]>,
-    requestRow: (id) => svc.from("network_account_verification_requests").select("id,user_id,code_hash").eq("id", id).maybeSingle() as unknown as ReturnType<ServiceClient["requestRow"]>,
-    insertAttempt: (row) => svc.from("network_account_verification_attempts").insert(row).select("attempt_number").maybeSingle() as unknown as ReturnType<ServiceClient["insertAttempt"]>,
+    requestRow: (id) => svc.rpc("service_get_verification_request", { p_request_id: id }) as unknown as ReturnType<ServiceClient["requestRow"]>,
+    insertAttempt: (row) => svc.rpc("service_record_verification_attempt", {
+      p_request_id: row.request_id,
+      p_screenshot_path: row.screenshot_path,
+      p_result: row.result,
+      p_failure_reason: row.failure_reason ?? null,
+    }) as unknown as ReturnType<ServiceClient["insertAttempt"]>,
   };
 }
 
