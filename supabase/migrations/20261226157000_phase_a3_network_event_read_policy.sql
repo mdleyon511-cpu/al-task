@@ -24,7 +24,7 @@ begin
     raise exception 'A3.7.3 preflight: network_account_events does not have RLS enabled';
   end if;
 
-  if to_regclass('private.prevent_mutation()') is null then
+  if to_regprocedure('private.prevent_mutation()') is null then
     raise exception 'A3.7.3 preflight: append-only guard function is missing';
   end if;
 
