@@ -20,7 +20,7 @@ Two guarded Staging-only migrations, `20261226143850_phase_a3_privilege_hardenin
 - hardened future default privileges for application tables, sequences, and functions created by the `postgres` migration role, including the global function EXECUTE default;
 - included a postcondition block that aborts if the event-trigger or internal ledger helper remains executable by an API role.
 
-This migration creates no row policies, assigns no Admin users, seeds no users, and grants no access to wallet/payment/deposit/withdrawal tables or functions.
+These migrations create no row policies, assign no Admin users, seed no users, and grant no access to wallet/payment/deposit/withdrawal tables or functions.
 
 ## 2. Staging baseline before A.3.1
 
@@ -59,9 +59,11 @@ Each of those helpers derives the current actor from `auth.uid()`; no arbitrary 
 ### Applied migration
 
 `supabase/migrations/20261226143850_phase_a3_privilege_hardening.sql`
+`supabase/migrations/20261226144301_phase_a3_global_function_default_acl.sql`
 
 Staging migration history now includes:
 - `20261226143850` — `phase_a3_privilege_hardening`
+- `20261226144301` — `phase_a3_global_function_default_acl`
 
 ### Verified postconditions
 
