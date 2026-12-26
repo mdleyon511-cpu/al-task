@@ -31,9 +31,9 @@
 ## 3. Vercel staging project
 
 - Dedicated project: `al-task-staging`, linked to this repository. Project domain: `https://al-task-staging.vercel.app`.
-- Latest verified deployment before the latest settings changes was READY for the audited main commit. No source commit or production-project deployment was made during this audit.
+- After correcting the staging environment entries, a fresh redeployment of audited `main` commit `b99b75659c4c8a8b1997136f7ff72f5890cb8178` completed **READY** as deployment `dpl_4BiA6ModEeL6mPT5J4Tn88prmpoN` in region `sin1`. It retained the canonical `https://al-task-staging.vercel.app` alias. This verifies the build/deployment, not the runtime validity of masked secrets.
 - Vercel SSO protection is now set to **all deployment targets**. Password protection remains disabled. The staging site should therefore be treated as private to authorized Vercel team members, not as a public beta URL.
-- Project function default region is configured as `sin1` (Singapore), consistent with the staging database's Singapore region. The existing READY deployment predates this region setting; a new deployment is needed for the setting to take effect. It was not triggered because the sensitive environment values could not be independently validated.
+- Project function default region is configured as `sin1` (Singapore), consistent with the staging database region. The fresh READY redeployment above confirms the new deployment uses `sin1`.
 - The project reports Node.js `26.x`. Its previous build succeeded; retain this setting only while the deployment build/runtime remains green.
 - The fork-protection update was requested, but the subsequent project read did not return a confirming field; treat that setting as unverified.
 - Vercel's recent one-hour error aggregation reported no runtime errors; a 30-minute error/fatal log query returned no matching records. Hobby log retention is limited, so this is a narrow observation, not long-term monitoring evidence.
@@ -49,9 +49,9 @@ The project contains entries for these variables:
 - `CAPTCHA_SECRET`
 - `CRON_SECRET`
 
-The value of `NEXT_PUBLIC_SITE_URL` was verified as `https://al-task-staging.vercel.app`. Its target was expanded from Production-only to Production + Preview so staging preview deployments have the canonical staging origin.
+`NEXT_PUBLIC_SITE_URL` was set to `https://al-task-staging.vercel.app` with Production + Preview targets. The staging `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` entries were updated using the dedicated Staging project's API URL and publishable key. Separate, randomly generated Staging-only `CAPTCHA_SECRET` and `CRON_SECRET` values were also submitted to Vercel for Production + Preview targets. Vercel stores these values as masked/sensitive; read-back does not reveal their contents, so the API update acknowledgement and successful redeploy do not independently prove each runtime value was consumed correctly. The existing `SUPABASE_SERVICE_ROLE_KEY` entry was not changed and could not be verified; the owner must ensure it is the Staging project's server-only secret. Never expose that value in chat or client code.
 
-The remaining five entries are stored as sensitive values. The connected Vercel API did not return their contents; their actual values, validity, and match to the staging Supabase project could not be independently verified. Do not infer that they are blank, and do not paste any secrets into chat.
+The two `NEXT_PUBLIC_` Supabase entries were initially created with Vercel's `sensitive` type. Vercel rejected changing an existing Sensitive variable's type; they remain masked, so their runtime presence/content cannot be independently read back through this integration. The deployment completed successfully, but a protected runtime smoke test is still needed.
 
 No `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, or `SMTP_FROM_NAME` entries were present in the staging project's environment inventory. Application SMTP is therefore not configured in this Vercel project inventory. Supabase Auth email SMTP is a separate setting and was not verified here.
 
@@ -62,7 +62,7 @@ No `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, or
 - Nineteen public tables were listed and all nineteen had RLS enabled. At this partial-migration point, none of those tables had RLS policies; the linter reports 19 RLS-enabled/no-policy findings.
 - Supabase reports two SECURITY DEFINER execution warnings for `public.rls_auto_enable()` (reachable by anon and authenticated roles), plus one unindexed foreign key and 39 unused-index notices. The unused-index findings are not conclusive performance defects on an empty/low-activity staging database.
 - No health findings were returned by the health check.
-- A small set of administrator catalogue rows and three payment-method configuration rows exist in the partial schema. This audit did not invoke or test any payment, wallet, deposit, withdrawal, or money-movement operation. Those capabilities must remain disabled and are outside this release-readiness approval.
+- The partial schema contains 4 Admin role definitions, 43 permission definitions, 77 role-permission links, and zero Admin user assignments. Six financial-related tables exist: wallets, wallet transactions, payment methods, exchange-rate quotes, deposit requests, and withdrawal requests. Their current row counts are respectively 0, 0, 3, 0, 0, and 0. This audit did not invoke or test any payment, wallet, deposit, withdrawal, or money-movement operation. Those capabilities must remain disabled and are outside this release-readiness approval.
 
 ## 6. Release and scheduling configuration
 
@@ -76,19 +76,21 @@ No `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, or
 2. Add a trusted independent reviewer and configure the main ruleset to require at least one approval, dismiss stale reviews, and require review-thread resolution. Do not configure a self-review-only gate.
 3. Configure and independently verify GitHub `staging` and `production` Environments, including restricted deployment refs and an independent production reviewer.
 4. Verify GitHub secret scanning, push protection, Dependabot alerts/security updates, and rotate any credential confirmed exposed.
-5. In Vercel, independently verify that the sensitive staging variables point to the staging Supabase project and are valid. Configure separate test SMTP credentials only when an authorized adult operator has selected the provider and mailbox.
+5. In Vercel, independently verify that the masked Staging Supabase variables and `SUPABASE_SERVICE_ROLE_KEY` are valid at runtime; the service-role key must be set by the owner from the dedicated Staging project and remain server-only. Configure separate test SMTP credentials only when an authorized adult operator has selected the provider and mailbox.
 6. Verify Supabase Auth Site URL and staging redirect allow-list; confirm that Preview and staging use only staging Supabase credentials.
-7. Confirm the new `sin1` region setting with a subsequent successful deployment.
+7. Confirmed: a fresh redeployment is READY in `sin1`; keep runtime smoke verification as a separate remaining gate.
 8. Review/update the open Dependabot PRs and obtain fresh green required checks before merging.
 9. Complete the later staged database security and migration reviews before any full staging release test.
 
 ## 8. Change log and boundaries
 
-Changes made during this audit were limited to the dedicated Vercel staging project:
-- SSO protection changed to all deployment targets.
-- Function default region set to `sin1`.
-- `NEXT_PUBLIC_SITE_URL` target expanded to Production + Preview; its value was unchanged.
+Changes made during this remediation were limited to the dedicated Staging Vercel project and Staging migration-history metadata:
+- Vercel SSO protection remains enabled for all deployment targets.
+- Function default region is `sin1`; fresh redeployment is READY.
+- `NEXT_PUBLIC_SITE_URL` was set to the canonical Staging origin for Production + Preview.
+- Staging Supabase URL/publishable key entries and separate Staging-only CAPTCHA/Cron secrets were updated in Vercel. Sensitive values remain masked; `SUPABASE_SERVICE_ROLE_KEY` is still owner-verification required.
+- Staging migration-history version metadata was reconciled to the five original repository filenames after exact SQL statement equality was proven; see the A.2 report for details.
 
-No production Supabase project or production Vercel project was changed. No migration was applied during this audit. No secrets were printed or copied into the repository. No live-money functionality was enabled or tested.
+No Production Supabase project or Production Vercel project was changed. No remaining application schema migration, seed, Storage operation, SMTP send, background-job activation, or financial action was performed. No secrets were printed or copied into the repository.
 
-**Decision: A.1 is not complete yet. A.2 must not start until the remaining A.1 gates are closed and independently verified.**
+**Decision: A.1 remains BLOCKED** until an independent reviewer/approval is configured, GitHub Environments and security features are verified, masked service/public config is validated at runtime, and Supabase Auth redirects plus SMTP ownership are confirmed.
