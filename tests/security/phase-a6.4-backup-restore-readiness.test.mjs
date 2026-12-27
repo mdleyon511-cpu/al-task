@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
 const read = (file) => readFile(new URL("../../" + file, import.meta.url), "utf8");
 
@@ -118,4 +118,29 @@ test("the runbook and report do not mislabel a local PostgreSQL restore as full 
   assert.match(runbook, /Never use the Production project as a restore target/i);
   assert.match(report, /RPO.*not established/i);
   assert.match(report, /RTO.*not established/i);
+});
+
+
+test("Phase 19.2 remains blocked because its paired rollback is missing and contains a campaign-charge RPC path", async () => {
+  const migrationPath = "supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql";
+  const migration = await read(migrationPath);
+  const rollbackFiles = await readdir(new URL("../../supabase/rollback/", import.meta.url));
+  const matchingRollback = rollbackFiles.some((name) =>
+    name.includes("20261224164549_phase19_2_db_integrity_restore"),
+  );
+
+  assert.equal(matchingRollback, false, "do not claim the Phase 19.2 migration has a paired rollback");
+  assert.match(migration, /alter type public\\.pro_campaign_category add value if not exists/);
+  assert.match(migration, /create or replace function public\\.admin_review_pro_campaign_request/);
+  assert.match(migration, /private\\.apply_wallet_transaction/);
+  assert.match(migration, /'campaign_charge'/);
+
+  const report = await read("docs/audits/phase-a6.4-backup-restore-readiness.md");
+  const runbook = await read("docs/phase-a6.4-backup-restore-runbook.md");
+  for (const doc of [report, runbook]) {
+    assert.match(doc, /no paired rollback file/i);
+    assert.match(doc, /campaign_charge/);
+    assert.match(doc, /not applied/i);
+    assert.match(doc, /do not apply/i);
+  }
 });
