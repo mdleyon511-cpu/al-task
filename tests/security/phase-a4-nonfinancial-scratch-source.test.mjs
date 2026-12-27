@@ -6,6 +6,7 @@ import {
   FINANCIAL_EXCLUSIONS,
   MIGRATION_PLAN,
   REGRESSION_PLAN,
+  adaptA32MigrationForFinanceExcludedScratch,
   extractSqlFunction,
   validateScratchDatabaseUrl,
 } from "../../scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs";
@@ -107,4 +108,21 @@ test("A.4 scratch runner and invariants enforce the finance-excluded, disposable
   assert.match(bootstrap, /create schema if not exists auth/i);
   assert.match(bootstrap, /create schema if not exists storage/i);
   assert.match(bootstrap, /alter table storage\.objects enable row level security/i);
+});
+
+
+test("A.4 preserves A3.2 non-financial grants/policies while replacing only finance-object verification", () => {
+  const source = read("supabase/migrations/20261226150000_phase_a3_nonfinancial_rls_policies.sql");
+  const replaySql = adaptA32MigrationForFinanceExcludedScratch(source);
+
+  assert.match(replaySql, /grant select on table public\.profiles to authenticated/i);
+  assert.match(replaySql, /create policy profiles_select_own/i);
+  assert.match(replaySql, /create policy network_account_evidence_select_admin/i);
+  assert.match(replaySql, /expected 21 non-financial policies/);
+  assert.match(replaySql, /profile UPDATE allow-list is incorrect/);
+  assert.match(replaySql, /service pricing columns are not excluded/);
+  assert.match(replaySql, /verification code hash is exposed/);
+  assert.match(replaySql, /excluded finance table was imported/);
+  assert.doesNotMatch(replaySql, /v_finance_tables/);
+  assert.doesNotMatch(replaySql, /finance column public\.%\.% is exposed/);
 });
