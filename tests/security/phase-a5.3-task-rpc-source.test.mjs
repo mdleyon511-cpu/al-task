@@ -15,10 +15,10 @@ test("A5.3 extracts the campaign close helper and three worker task RPCs while r
     "create or replace function public.report_task_issue(",
   ]) assert.ok(adapted.includes(marker), "missing " + marker);
   assert.equal((adapted.match(/create or replace function /g) ?? []).length, 4);
-  assert.doesNotMatch(adapted, /create or replace function private\\.require_active_user/);
+  assert.doesNotMatch(adapted, /create or replace function private\.require_active_user/);
   const a35 = read("../../supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql");
-  assert.match(a35, /create or replace function private\\.require_active_user\\(\\)[\\s\\S]*?private\\.is_account_active\\(v_uid\\)/);
-  assert.match(a35, /revoke execute on function private\\.require_active_user\\(\\) from public, anon, authenticated, service_role/);
+  assert.match(a35, /create or replace function private\.require_active_user\(\)[\s\S]*?private\.is_account_active\(v_uid\)/);
+  assert.match(a35, /revoke execute on function private\.require_active_user\(\) from public, anon, authenticated, service_role/);
 });
 
 test("A5.3 worker lifecycle SQL contains no wallet, payout, deposit or settlement dependency", () => {
