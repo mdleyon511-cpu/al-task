@@ -5,17 +5,20 @@ import { buildPhase02NonFinancialTaskRpcSlice } from "../../scripts/qa/phase-a5.
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("A5.3 extracts only the active-account guard, campaign close helper, and three worker task RPCs", () => {
+test("A5.3 extracts the campaign close helper and three worker task RPCs while reusing the A3.5 active-account guard", () => {
   const source = read("../../supabase/migrations/20261105120800_business_functions.sql");
   const adapted = buildPhase02NonFinancialTaskRpcSlice(source);
   for (const marker of [
-    "create or replace function private.require_active_user()",
     "create or replace function private.close_campaign(",
     "create or replace function public.reserve_task(",
     "create or replace function public.submit_task(",
     "create or replace function public.report_task_issue(",
   ]) assert.ok(adapted.includes(marker), "missing " + marker);
-  assert.equal((adapted.match(/create or replace function /g) ?? []).length, 5);
+  assert.equal((adapted.match(/create or replace function /g) ?? []).length, 4);
+  assert.doesNotMatch(adapted, /create or replace function private\\.require_active_user/);
+  const a35 = read("../../supabase/migrations/20261226152000_phase_a3_admin_account_status_enforcement.sql");
+  assert.match(a35, /create or replace function private\\.require_active_user\\(\\)[\\s\\S]*?private\\.is_account_active\\(v_uid\\)/);
+  assert.match(a35, /revoke execute on function private\\.require_active_user\\(\\) from public, anon, authenticated, service_role/);
 });
 
 test("A5.3 worker lifecycle SQL contains no wallet, payout, deposit or settlement dependency", () => {
