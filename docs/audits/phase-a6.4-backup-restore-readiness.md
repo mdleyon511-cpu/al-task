@@ -28,7 +28,7 @@ Validate the existing backup/recovery design without touching real Supabase proj
 
 ## Verification boundary
 
-The synthetic PostgreSQL drill is a local archive/restore test only. It does not validate managed Supabase Auth data, Storage file bytes, hosted configuration, off-site encryption, PITR or a complete Supabase recovery. The existing export scripts describe their manifest as `created_checksums_verified_restore_not_verified`; that status must not be changed based on this local drill.
+The synthetic PostgreSQL drill is a local archive/restore test only. It does not validate managed Supabase Auth data, Storage object bytes, hosted configuration, off-site encryption, PITR or a complete Supabase recovery. The full Supabase backup status remains **not restore-verified**. The existing export scripts describe their manifest as `created_checksums_verified_restore_not_verified`; that status must not be changed based on this local drill.
 
 A complete Supabase restore remains outstanding until an authorized owner arranges a separate disposable non-production Supabase project, securely restores and verifies database + Auth + Storage, and records the drill outcome. Production must never be used as the restore target.
 
