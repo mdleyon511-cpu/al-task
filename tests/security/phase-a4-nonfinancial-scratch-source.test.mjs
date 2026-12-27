@@ -104,8 +104,8 @@ test("A.4 scratch runner and invariants enforce the finance-excluded, disposable
   assert.match(invariants, /finance tables must not be present/);
   assert.match(invariants, /API-executable/);
   assert.match(acl, /finance-excluded ACL baseline/i);
-  assert.match(acl, /alter table public\\.profiles enable row level security/i);
-  assert.match(acl, /alter table public\\.network_account_evidence enable row level security/i);
+  assert.match(acl, /alter table public[.]profiles enable row level security/i);
+  assert.match(acl, /alter table public[.]network_account_evidence enable row level security/i);
   assert.match(bootstrap, /create schema if not exists auth/i);
   assert.match(bootstrap, /create schema if not exists storage/i);
   assert.match(bootstrap, /alter table storage\.objects enable row level security/i);
@@ -137,7 +137,7 @@ test("A.4 preserves the original owner/stranger/Moderator RLS assertions without
   assert.match(replaySql, /stranger_assertions/);
   assert.match(replaySql, /moderator_assertions/);
   assert.match(replaySql, /expected 14 consolidated non-financial policies/);
-  assert.match(replaySql, /excluded finance table is present/);
+  assert.match(replaySql, /excluded finance table exists/);
   assert.doesNotMatch(replaySql, /select 1 from public\.wallets/i);
   assert.doesNotMatch(replaySql, /perform 1 from public\.payment_methods/i);
   assert.doesNotMatch(replaySql, /v_finance text\[\]/);
