@@ -76,7 +76,7 @@ set search_path = ''
 as $function$
   select case
     when coalesce(name, '') = '' or position('/' in name) = 0 then array[]::text[]
-    else string_to_array(name, '/')[1:array_length(string_to_array(name, '/'), 1) - 1]
+    else (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
   end;
 $function$;
 
