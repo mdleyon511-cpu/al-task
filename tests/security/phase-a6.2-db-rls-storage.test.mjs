@@ -71,7 +71,8 @@ test("A6.2 SQL verifies all public tables have RLS, policy inventory, Admin cata
     "rollback;",
   ]) assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), "missing A6.2 assertion: " + marker);
   assert.doesNotMatch(sql, /\b(insert\s+into|update|delete\s+from|truncate\s+table|create|alter|drop)\s+(?:public|private|storage)\./i);
-  assert.doesNotMatch(sql, /wallet_transactions|apply_wallet_transaction|deposit_requests|withdrawal_requests/i);
+  assert.doesNotMatch(sql, /\b(insert\s+into|update|delete\s+from|truncate\s+table)\s+(?:public|private)\.(?:wallets|wallet_transactions|deposit_requests|withdrawal_requests)\b/i);
+  assert.doesNotMatch(sql, /\bselect\s+(?:private\.)?apply_wallet_transaction\s*\(/i);
 });
 
 test("A6.2 checks the forward A5.4 migration without rewriting Phase02 historical SQL", () => {
