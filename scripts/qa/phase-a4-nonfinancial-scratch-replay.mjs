@@ -191,6 +191,133 @@ function loadReplayFiles() {
   return { verificationTrigger, migrationFiles, testFiles, dependencyMigrations, dependencyTests };
 }
 
+const A32_PATH = "supabase/migrations/20261226150000_phase_a3_nonfinancial_rls_policies.sql";
+
+const A4_NONFINANCIAL_VERIFICATION = `
+do $verify$
+declare
+  v_table text;
+  v_column record;
+  v_target_tables text[] := array[
+    'profiles','user_roles','admin_roles','admin_permissions',
+    'admin_role_permissions','admin_user_roles','networks','services',
+    'service_instruction_templates','user_network_accounts',
+    'network_account_verification_requests',
+    'network_account_verification_attempts','network_account_evidence'
+  ];
+  v_policy_count integer;
+begin
+  select count(*) into v_policy_count
+  from pg_policies
+  where schemaname='public' and tablename=any(v_target_tables);
+  if v_policy_count <> 21 then
+    raise exception 'A4 scratch A3.2 verification: expected 21 non-financial policies, found %',v_policy_count;
+  end if;
+
+  foreach v_table in array v_target_tables loop
+    if not (select c.relrowsecurity from pg_class c
+            where c.oid=to_regclass(format('public.%I',v_table))) then
+      raise exception 'A4 scratch A3.2 verification: RLS is disabled on public.%',v_table;
+    end if;
+    if has_table_privilege('anon',format('public.%I',v_table),
+       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       or has_table_privilege('service_role',format('public.%I',v_table),
+       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+      raise exception 'A4 scratch A3.2 verification: anon/service_role has direct privileges on public.%',v_table;
+    end if;
+    if has_table_privilege('authenticated',format('public.%I',v_table),
+       'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+      raise exception 'A4 scratch A3.2 verification: authenticated has unexpected table write access on public.%',v_table;
+    end if;
+  end loop;
+
+  if not has_column_privilege('authenticated','public.profiles','username','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','account_status','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','id','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','created_at','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','updated_at','UPDATE') then
+    raise exception 'A4 scratch A3.2 verification: profile UPDATE allow-list is incorrect';
+  end if;
+
+  for v_column in
+    select a.attname as column_name from pg_attribute a
+    where a.attrelid='public.profiles'::regclass and a.attnum>0 and not a.attisdropped
+  loop
+    if has_column_privilege('authenticated','public.profiles',v_column.column_name,'UPDATE')
+       and v_column.column_name <> all(array[
+         'username','country','country_code','city','gender','postcode',
+         'primary_device','hobby','date_of_birth','occupation',
+         'preferred_language','avatar_url'
+       ]) then
+      raise exception 'A4 scratch A3.2 verification: unexpected profile UPDATE on column %',v_column.column_name;
+    end if;
+  end loop;
+
+  if not has_column_privilege('authenticated','public.services','service_name','SELECT')
+     or has_column_privilege('authenticated','public.services','advertiser_price_per_1000','SELECT')
+     or has_column_privilege('authenticated','public.services','worker_reward_per_1000','SELECT')
+     or has_column_privilege('authenticated','public.services','platform_commission_per_1000','SELECT') then
+    raise exception 'A4 scratch A3.2 verification: service pricing columns are not excluded';
+  end if;
+
+  if not has_column_privilege('authenticated','public.service_instruction_templates','instructions','SELECT')
+     or has_column_privilege('authenticated','public.service_instruction_templates','created_by','SELECT') then
+    raise exception 'A4 scratch A3.2 verification: service template column allow-list is incorrect';
+  end if;
+
+  if not has_column_privilege('authenticated','public.network_account_verification_requests','status','SELECT')
+     or has_column_privilege('authenticated','public.network_account_verification_requests','code_hash','SELECT') then
+    raise exception 'A4 scratch A3.2 verification: verification code hash is exposed';
+  end if;
+
+  if exists (
+    select 1 from unnest(array[
+      'wallets','wallet_transactions','payment_methods',
+      'exchange_rate_quotes','deposit_requests','withdrawal_requests'
+    ]) as excluded(name)
+    where to_regclass(format('public.%I',excluded.name)) is not null
+  ) then
+    raise exception 'A4 scratch A3.2 verification: an excluded finance table was imported';
+  end if;
+
+  if exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname=any(array[
+        'launch_campaign','create_deposit_request','request_withdrawal',
+        'admin_review_deposit','admin_complete_withdrawal',
+        'admin_reject_withdrawal','admin_adjust_wallet',
+        'submit_network_account','unlink_network_account',
+        'record_network_account_evidence','admin_assign_role','admin_revoke_role'
+      ])
+      and (
+        has_function_privilege('anon',p.oid,'EXECUTE')
+        or has_function_privilege('authenticated',p.oid,'EXECUTE')
+        or has_function_privilege('service_role',p.oid,'EXECUTE')
+      )
+  ) then
+    raise exception 'A4 scratch A3.2 verification: an account/finance mutation RPC is API-executable';
+  end if;
+end;
+$verify$;
+`;
+
+export function adaptA32MigrationForFinanceExcludedScratch(sql) {
+  if (typeof sql !== "string") throw new TypeError("A3.2 migration SQL must be a string.");
+  const start = sql.lastIndexOf("do $verify$");
+  const marker = "$verify$;";
+  const end = start < 0 ? -1 : sql.indexOf(marker, start);
+  if (start < 0 || end < 0) {
+    throw new Error("A4 could not locate the A3.2 final verification block.");
+  }
+  const originalVerification = sql.slice(start, end + marker.length);
+  if (!originalVerification.includes("v_finance_tables")
+      || !originalVerification.includes("finance column")) {
+    throw new Error("A4 refuses an unexpected A3.2 finance verification contract.");
+  }
+  return sql.slice(0, start) + A4_NONFINANCIAL_VERIFICATION + sql.slice(end + marker.length);
+}
+
 function buildMigrationRecord(path) {
   const sql = readRepoFile(path);
   return { path, sha256: sha256(sql), sql };
@@ -217,8 +344,19 @@ function main() {
   const applied = [{ path: bootstrapPath, sha256: sha256(bootstrapSql), status: "passed" }];
   for (const path of plan.migrationFiles) {
     const migration = buildMigrationRecord(path);
-    runPsql(databaseUrl, migration.sql, path);
-    applied.push({ path, sha256: migration.sha256, status: "passed" });
+    const sql = path === A32_PATH
+      ? adaptA32MigrationForFinanceExcludedScratch(migration.sql)
+      : migration.sql;
+    runPsql(databaseUrl, sql, path);
+    applied.push({
+      path,
+      sha256: migration.sha256,
+      appliedSqlSha256: sha256(sql),
+      status: "passed",
+      ...(path === A32_PATH ? {
+        note: "Original non-financial grants and 21 RLS policies were applied; only the final finance-object verification block was replaced with equivalent checks over the 13 finance-excluded tables. Finance tables/functions were not created.",
+      } : {}),
+    });
   }
 
   const authzTest = readRepoFile("supabase/tests/phase_a3_admin_authorization_test.sql");
