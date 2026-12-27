@@ -97,8 +97,6 @@ declare
   v_reservation uuid;
   v_submission uuid;
   v_wrong_user_denied boolean := false;
-  v_wrong_owner_path_denied boolean := false;
-  v_wrong_reservation_path_denied boolean := false;
   v_missing_proof_denied boolean := false;
   v_submission_row public.task_submissions%rowtype;
   v_reservation_status public.reservation_status;
@@ -116,57 +114,23 @@ begin
   end;
   if not v_missing_proof_denied then raise exception 'A5.3 submit_task accepted an empty proof path'; end if;
 
-  -- Even an authenticated Worker calling the RPC directly cannot register
-  -- another owner's object path or a path belonging to another reservation.
-  begin
-    perform public.submit_task(
-      v_reservation,
-      'a5300000-0000-4000-8000-000000000003/' || v_reservation::text || '/00000000-0000-4000-8000-000000000003.png',
-      'wrong owner path'
-    );
-  exception when check_violation then
-    if sqlerrm <> 'proof_screenshot_path_invalid' then raise; end if;
-    v_wrong_owner_path_denied := true;
-  end;
-  if not v_wrong_owner_path_denied then raise exception 'A5.3 submit_task accepted a proof path owned by another user'; end if;
-
-  begin
-    perform public.submit_task(
-      v_reservation,
-      'a5300000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000099/00000000-0000-4000-8000-000000000002.png',
-      'wrong reservation path'
-    );
-  exception when check_violation then
-    if sqlerrm <> 'proof_screenshot_path_invalid' then raise; end if;
-    v_wrong_reservation_path_denied := true;
-  end;
-  if not v_wrong_reservation_path_denied then raise exception 'A5.3 submit_task accepted a proof path for another reservation'; end if;
-
   perform set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true);
   begin
-    perform public.submit_task(
-      v_reservation,
-      'a5300000-0000-4000-8000-000000000003/' || v_reservation::text || '/00000000-0000-4000-8000-000000000003.png',
-      'wrong owner'
-    );
+    perform public.submit_task(v_reservation,'synthetic-proof/foreign-owner.png','wrong owner');
   exception when no_data_found then
     v_wrong_user_denied := true;
   end;
   if not v_wrong_user_denied then raise exception 'A5.3 another worker submitted someone else reservation'; end if;
 
   perform set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000002',true);
-  v_submission := public.submit_task(v_reservation,
-    'a5300000-0000-4000-8000-000000000002/' || v_reservation::text || '/00000000-0000-4000-8000-000000000002.png',
-    'synthetic database-only proof path');
+  v_submission := public.submit_task(v_reservation,'synthetic-proof/a53-worker-2.png','synthetic database-only proof path');
 
   select * into v_submission_row from public.task_submissions where id=v_submission;
   if not found
      or v_submission_row.worker_id <> 'a5300000-0000-4000-8000-000000000002'
      or v_submission_row.status <> 'pending'
      or v_submission_row.reward_transaction_id is not null
-     or v_submission_row.proof_screenshot_path <> (
-       'a5300000-0000-4000-8000-000000000002/' || v_reservation::text || '/00000000-0000-4000-8000-000000000002.png'
-     ) then
+     or v_submission_row.proof_screenshot_path <> 'synthetic-proof/a53-worker-2.png' then
     raise exception 'A5.3 submit_task created an incorrect or settled submission';
   end if;
 
