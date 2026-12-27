@@ -118,11 +118,11 @@ fi
 
 sha256sum "$archive" > "$checksum_file"
 sha256sum --check "$checksum_file"
-docker exec -i "$container_id" pg_restore --list - < "$archive" >/dev/null
+docker exec -i "$container_id" pg_restore --list < "$archive" >/dev/null
 
 # Restore only to the second, freshly-created disposable database.
 docker exec -i "$container_id" pg_restore -U postgres --exit-on-error --single-transaction \
-  --no-owner --no-acl --dbname="$restore_db" - < "$archive"
+  --no-owner --no-acl --dbname="$restore_db" < "$archive"
 
 restored_counts="$(docker exec "$container_id" psql -X -A -t -F ':' -U postgres -d "$restore_db" \
   -c "SELECT (SELECT count(*) FROM public.backup_fixture_parent), (SELECT count(*) FROM public.backup_fixture_child)")"
