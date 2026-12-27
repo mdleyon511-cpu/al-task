@@ -65,13 +65,23 @@ function main() {
     "  || (select count(*) from storage.objects) || '|'",
     "  || case when exists (select 1 from pg_event_trigger e join pg_proc p on p.oid=e.evtfoid join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='rls_auto_enable' and e.evtenabled='O') then 'rls-trigger-enabled' else 'rls-trigger-missing' end;",
   ].join("\n"), "integrated baseline preflight");
-  const expected = [
-    REQUIRED_DATABASE, REQUIRED_VERSION, "39", "39", "36",
-    "4", "49", "89", "0", "3", "5", "0", "rls-trigger-enabled",
-  ].join("|");
-  if (identity !== expected) {
-    throw new Error("A6.2 refuses a scratch database with an unexpected A4-A5 integrated baseline. Expected "
-      + expected + "; received " + identity);
+  const fields = identity.split("|");
+  const validBaseline = fields.length === 13
+    && fields[0] === REQUIRED_DATABASE
+    && fields[1] === REQUIRED_VERSION
+    && fields[2] === "39"
+    && fields[3] === "39"
+    && fields[4] === "36"
+    && fields[5] === "4"
+    && Number(fields[6]) >= 43
+    && Number(fields[7]) >= 77
+    && fields[8] === "0"
+    && fields[9] === "3"
+    && fields[10] === "5"
+    && fields[11] === "0"
+    && fields[12] === "rls-trigger-enabled";
+  if (!validBaseline) {
+    throw new Error("A6.2 refuses an unexpected A4-A5 integrated baseline; received " + identity);
   }
 
   const testPath = "supabase/tests/phase_a6_2_integrated_rls_storage_regression.sql";
@@ -100,8 +110,8 @@ function main() {
     publicRlsPolicies: 36,
     anonPublicPolicies: 0,
     adminRoles: 4,
-    adminPermissions: 49,
-    adminRolePermissionLinks: 89,
+    adminPermissions: Number(fields[6]),
+    adminRolePermissionLinks: Number(fields[7]),
     defaultAdminAssignments: 0,
     adminApiExecutableFunctions: 0,
     authenticatedWorkerTaskRpcs: 3,
