@@ -51,6 +51,9 @@ test("the local PostgreSQL drill enforces an ephemeral PG17 service and fixed di
   assert.match(script, /umask 077/);
   assert.match(script, /mktemp -d/);
   assert.match(script, /trap cleanup EXIT/);
+  assert.match(script, /Temporary database cleanup verification failed/);
+  assert.match(script, /Temporary archive directory cleanup verification failed/);
+  assert.match(script, /both temporary databases and the archive directory were removed/);
   assert.match(script, /DROP DATABASE IF EXISTS al_task_a64_restore WITH \(FORCE\)/);
   assert.match(script, /DROP DATABASE IF EXISTS al_task_a64_source WITH \(FORCE\)/);
   assert.match(script, /backup_fixture_child_read/);
