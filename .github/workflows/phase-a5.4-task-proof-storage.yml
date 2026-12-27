@@ -48,10 +48,15 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install PostgreSQL client
+      - name: Ensure PostgreSQL client is available
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
+          if command -v psql >/dev/null 2>&1; then
+            psql --version
+          else
+            sudo apt-get update -qq
+            sudo apt-get install --yes postgresql-client
+            psql --version
+          fi
 
       - name: Rebuild the verified A.4 non-financial baseline
         run: npm run qa:phase-a4-scratch
