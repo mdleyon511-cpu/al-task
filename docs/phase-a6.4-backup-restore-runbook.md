@@ -6,7 +6,7 @@
 
 The A.6.4 CI drill uses a fresh PostgreSQL 17.12 service container. It creates two fixed databases containing synthetic parent/child rows, a foreign key, a check constraint, a row-level-security flag and one read policy. It creates a custom-format `pg_dump`, verifies its SHA-256 checksum, restores the archive into a second disposable database with a single transaction, checks counts/constraints/RLS metadata, then removes both databases and the temporary archive.
 
-This proves the local PostgreSQL dump/archive/restore path works for that synthetic fixture. It does **not** verify Supabase Auth, managed schema behavior, Storage bucket configuration, Storage object bytes, hosted project settings, PITR or a complete Supabase recovery.
+This proves the local PostgreSQL dump/archive/restore path works for that synthetic fixture. It does **not** verify Supabase Auth, managed schema behavior, Storage bucket configuration, Storage object bytes, hosted project settings, PITR or a complete Supabase recovery. Overall Supabase backup status remains **not restore-verified**.
 
 ## Before any real backup export
 
@@ -24,7 +24,7 @@ The current PowerShell export script has a configured project reference. Treat i
 
 ## Full Supabase restore drill — separate non-production project only
 
-A full drill requires a separate, disposable Supabase project explicitly approved and controlled by the project owner. Do not create a paid project or enable paid resources without owner approval.
+A full drill requires a separate disposable non-production Supabase project explicitly approved and controlled by the project owner. Do not create a paid project or enable paid resources without owner approval.
 
 1. Verify the source backup manifest and encryption before access.
 2. Confirm the target project is disposable, non-production and has a different project reference from the source.
@@ -53,3 +53,6 @@ A full drill requires a separate, disposable Supabase project explicitly approve
 - Encryption/key custody and off-site destination: **owner approval required**.
 - Independent restore reviewer: **not assigned**.
 - Hosted Supabase Auth + database + Storage restore drill: **not performed**.
+
+
+**Release status:** Production remains NO-GO until the remaining owner-controlled and independent-review gates are cleared.
