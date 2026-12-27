@@ -70,10 +70,11 @@ test("Phase07 support permission helper requires the target Admin profile to be 
 });
 
 test("Phase06 full campaign migration remains excluded while hard wallet/campaign-charge dependencies remain", () => {
-  const source = read("../../supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql");
-  assert.match(source, /charge_transaction_id\s+uuid not null references public\.wallet_transactions/);
-  assert.match(source, /private\.apply_wallet_transaction/);
-  assert.match(source, /'campaign_charge'/);
-  assert.match(source, /public\.deposit_requests/);
-  assert.match(source, /public\.withdrawal_requests/);
+  const baseCampaigns = read("../../supabase/migrations/20261105120600_campaigns_tasks.sql");
+  const phase06 = read("../../supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql");
+  assert.match(baseCampaigns, /charge_transaction_id\s+uuid not null references public\.wallet_transactions/);
+  assert.match(phase06, /private\.apply_wallet_transaction/);
+  assert.match(phase06, /'campaign_charge'/);
+  assert.match(phase06, /public\.deposit_requests/);
+  assert.match(phase06, /public\.withdrawal_requests/);
 });
