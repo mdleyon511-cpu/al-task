@@ -45,7 +45,7 @@ begin
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname = any(array[
-        'launch_campaign','submit_task','complete_automatic_review',
+        'launch_campaign','complete_automatic_review',
         'admin_review_submission','admin_review_queue_submission',
         'admin_review_pro_campaign_request','admin_dashboard_stats',
         'create_deposit_request','admin_review_deposit','request_withdrawal',
@@ -65,6 +65,34 @@ begin
      or to_regprocedure('public.get_task_details(uuid)') is null
      or to_regprocedure('public.cancel_task_reservation(uuid)') is null then
     raise exception 'A5 expected non-financial Phase06 RPC is missing';
+  end if;
+
+  -- Exact Phase02 task lifecycle functions are imported from the mixed business
+  -- migration as individual reviewed extracts; wallet/charge/reward functions are not.
+  if to_regprocedure('private.close_campaign(uuid,public.campaign_status,text)') is null
+     or to_regprocedure('public.cancel_campaign(uuid)') is null
+     or to_regprocedure('public.admin_cancel_campaign(uuid,text)') is null
+     or to_regprocedure('public.get_available_tasks(integer,integer)') is null
+     or to_regprocedure('public.reserve_task(uuid)') is null
+     or to_regprocedure('public.submit_task(uuid,text,text)') is null
+     or to_regprocedure('public.report_task_issue(uuid,public.task_issue_category,text)') is null
+     or to_regprocedure('public.get_my_tasks()') is null then
+    raise exception 'A5 safe Phase02 task lifecycle RPC is missing';
+  end if;
+
+  if has_function_privilege('anon', 'public.reserve_task(uuid)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.reserve_task(uuid)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.submit_task(uuid,text,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.submit_task(uuid,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.report_task_issue(uuid,public.task_issue_category,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.report_task_issue(uuid,public.task_issue_category,text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'private.close_campaign(uuid,public.campaign_status,text)', 'EXECUTE') then
+    raise exception 'A5 task lifecycle RPC/helper EXECUTE boundary is incorrect';
+  end if;
+
+  if has_function_privilege('anon', 'public.admin_cancel_campaign(uuid,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.admin_cancel_campaign(uuid,text)', 'EXECUTE') then
+    raise exception 'A5 Admin cancel RPC EXECUTE boundary is incorrect';
   end if;
 
   if has_function_privilege('anon', 'public.search_available_tasks(text,text,text,integer,integer)', 'EXECUTE')
@@ -201,6 +229,10 @@ begin
      or (select count(*) from public.support_attachments) <> 0
      or (select count(*) from public.support_ticket_events) <> 0 then
     raise exception 'A5 scratch replay left support fixtures behind';
+  end if;
+
+  if (select count(*) from public.admin_activity_logs) <> 0 then
+    raise exception 'A5 scratch replay left Admin audit fixtures behind';
   end if;
 
   if (select count(*) from storage.buckets) <> 3
