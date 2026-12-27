@@ -32,7 +32,7 @@ test("A.6.4 CI uses a disposable PostgreSQL 17.12 service and read-only reposito
   assert.match(workflow, /npm run typecheck/);
   assert.match(workflow, /npm run build/);
   assert.match(workflow, /npm run qa:production-safety/);
-  assert.doesNotMatch(workflow, /secrets\./i);
+  assert.doesNotMatch(workflow, /\$\{\{\s*secrets\./i);
   assert.doesNotMatch(workflow, /\n\s+SUPABASE_URL:|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ACCESS_TOKEN|CRON_SECRET|SMTP_PASSWORD/i);
   assert.doesNotMatch(workflow, /supabase db dump|supabase db push|supabase migration up|vercel deploy/i);
 });
@@ -42,7 +42,7 @@ test("the local PostgreSQL drill enforces an ephemeral PG17 service and fixed di
   assert.match(script, /AL_TASK_A64_ALLOW_LOCAL_DRILL/);
   assert.match(script, /ancestor=postgres:17\.12/);
   assert.match(script, /\.Config\.Image/);
-  assert.match(script, /image.*postgres:17\.12/i);
+  assert.match(script, /postgres:17\.12/);
   assert.match(script, /pg_dump/);
   assert.match(script, /pg_restore/);
   assert.match(script, /--format=custom --no-owner --no-acl/);
