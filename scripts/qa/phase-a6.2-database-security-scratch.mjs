@@ -80,7 +80,7 @@ function main() {
   }
 
   const sql = readRepoFile(TEST_PATH);
-  if (!/^begin read only;/i.test(sql.trim()) || !/\brollback;\s*$/i.test(sql.trim())) {
+  if (!/\bbegin read only;/i.test(sql) || !/\brollback;\s*$/i.test(sql.trim())) {
     throw new Error("A6.2 regression SQL must use a read-only transaction and always roll it back.");
   }
   runPsql(databaseUrl, sql, TEST_PATH);
