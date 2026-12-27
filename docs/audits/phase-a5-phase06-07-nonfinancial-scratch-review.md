@@ -5,7 +5,7 @@
 **Working branch:** `audit/phase-a5-phase06-07-nonfinancial-replay-2026-12-27`  
 **Base:** `security/phase-a4-postgres-scratch-replay-2026-12-27`  
 **Target:** Disposable GitHub Actions PostgreSQL 17.12 database `al_task_a5_scratch` only  
-**Status:** Implementation and CI verification in progress; rollback-only functional task and Support coverage is included in the current candidate. No Staging or Production migration is part of this gate.
+**Status:** **PASS — final-head GitHub Actions CI verified on 27 December 2026.** No Staging or Production migration is part of this gate.
 
 ## 1. Why this gate exists
 
@@ -62,6 +62,19 @@ A5 uses the same three private metadata-only buckets from A3.4: `network-evidenc
 ## 6. Verification
 
 The workflow `.github/workflows/phase-a5-phase06-07-scratch.yml` runs against a disposable `postgres:17.12` service and database `al_task_a5_scratch`. The runner accepts only the local loopback URL and exact database name, verifies `server_version_num=170012`, and refuses hosted Supabase environment credentials.
+
+### Final-head CI evidence
+
+Candidate commit: `9474b2017db5a1300d76c9838922d7dcb498ae66`
+
+- Push workflow [52069967718](https://github.com/mdleyon511-cpu/al-task/actions/runs/52069967718): **completed / success**.
+- Draft PR workflow [52069972817](https://github.com/mdleyon511-cpu/al-task/actions/runs/52069972817): **completed / success**.
+- A.5 finance-excluded PostgreSQL 17.12 runner: **success**. A4 baseline replay, A5 Phase02/Phase06/Phase07 additions, rollback-only task/Support functional test, and final A5 invariants all completed.
+- A.5 source-contract tests: **9 passed, 0 failed**.
+- Existing Phase06/07 app Node tests: **58 passed, 0 failed, 0 skipped**.
+- Runner final contract: 40 public base tables with RLS, 38 expected public policies, no finance tables or named wallet/charge RPCs, 3 private A3.4 Storage buckets, no `deposit-proofs`, zero physical Storage objects, and no persistent synthetic identities, campaign/task rows, support rows or Admin audit rows.
+- SQL regression list in the runner report: 8 A3 regression invocations (including the intentionally repeated Admin authorization gate), A4 final invariants, A5 rollback-only task/Support functional test, and A5 final invariants — all passed.
+- The workflow's Vercel check reported a Hobby build-rate-limit failure (`upgradeToPro=build-rate-limit`). This did not affect the GitHub Actions SQL/source/app tests; no paid plan or Vercel setting was changed.
 
 The workflow verifies:
 - the full A4 base replay and A4 final invariants before A5 application-schema additions;
