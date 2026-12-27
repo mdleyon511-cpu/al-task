@@ -110,7 +110,7 @@ fi
 
 # Custom-format logical archive in a private ephemeral runner directory.
 docker exec "$container_id" pg_dump -U postgres --format=custom --no-owner --no-acl \
-  --file=- --dbname="$source_db" > "$archive"
+  --dbname="$source_db" > "$archive"
 if [[ ! -s "$archive" ]]; then
   echo "pg_dump produced an empty synthetic archive." >&2
   exit 1
