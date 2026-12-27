@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (file) => readFile(new URL("../../" + file, import.meta.url), "utf8");
+
+test("A.6.4 is registered in the standard security test path and package scripts", async () => {
+  const pkg = JSON.parse(await read("package.json"));
+  assert.match(pkg.scripts.test, /tests\/security\/\*\.test\.mjs/);
+  assert.equal(
+    pkg.scripts["qa:phase-a6.4-backup-restore"],
+    "node --test tests/security/phase-a6.4-backup-restore-readiness.test.mjs",
+  );
+  assert.equal(
+    pkg.scripts["qa:phase-a6.4-local-postgres-drill"],
+    "bash scripts/backup/phase-a6.4-local-postgres-drill.sh",
+  );
+});
+
+test("A.6.4 CI uses a disposable PostgreSQL 17.12 service and read-only repository permissions", async () => {
+  const workflow = await read(".github/workflows/phase-a6.4-backup-restore-readiness.yml");
+  assert.match(workflow, /permissions:\s*\n\s+contents: read/);
+  assert.match(workflow, /image: postgres:17\.12/);
+  assert.match(workflow, /AL_TASK_A64_ALLOW_LOCAL_DRILL: "true"/);
+  assert.match(workflow, /PGHOST: 127\.0\.0\.1/);
+  assert.match(workflow, /npm run qa:phase-a6\.4-backup-restore/);
+  assert.match(workflow, /npm run qa:phase-a6\.4-local-postgres-drill/);
+  assert.match(workflow, /npm audit --audit-level=high/);
+  assert.match(workflow, /npm test/);
+  assert.match(workflow, /npm run test:integration-helper/);
+  assert.match(workflow, /npm run lint/);
+  assert.match(workflow, /npm run typecheck/);
+  assert.match(workflow, /npm run build/);
+  assert.match(workflow, /npm run qa:production-safety/);
+  assert.doesNotMatch(workflow, /secrets\./i);
+  assert.doesNotMatch(workflow, /SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|CRON_SECRET|SMTP_PASSWORD/i);
+  assert.doesNotMatch(workflow, /supabase db dump|supabase db push|supabase migration up|vercel deploy/i);
+});
+
+test("the local PostgreSQL drill enforces an ephemeral PG17 service and fixed disposable databases", async () => {
+  const script = await read("scripts/backup/phase-a6.4-local-postgres-drill.sh");
+  assert.match(script, /AL_TASK_A64_ALLOW_LOCAL_DRILL/);
+  assert.match(script, /ancestor=postgres:17\.12/);
+  assert.match(script, /\.Config\.Image/);
+  assert.match(script, /image.*postgres:17\.12/i);
+  assert.match(script, /pg_dump/);
+  assert.match(script, /pg_restore/);
+  assert.match(script, /--format=custom --no-owner --no-acl/);
+  assert.match(script, /--single-transaction/);
+  assert.match(script, /sha256sum --check/);
+  assert.match(script, /umask 077/);
+  assert.match(script, /mktemp -d/);
+  assert.match(script, /trap cleanup EXIT/);
+  assert.match(script, /DROP DATABASE IF EXISTS al_task_a64_restore WITH \(FORCE\)/);
+  assert.match(script, /DROP DATABASE IF EXISTS al_task_a64_source WITH \(FORCE\)/);
+  assert.match(script, /backup_fixture_child_read/);
+  assert.match(script, /ENABLE ROW LEVEL SECURITY/);
+  assert.doesNotMatch(script, /SUPABASE_|https?:\/\//i);
+  assert.doesNotMatch(script, /wcflyotjvxekzfwgrzmr/i);
+});
+
+test("logical database export keeps roles, schema, data and Auth/Storage review-source exports separated", async () => {
+  const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
+  assert.match(script, /--role-only/);
+  assert.match(script, /--data-only/);
+  assert.match(script, /--schema=auth,storage/);
+  assert.match(script, /create-supabase-storage-backup\.mjs/);
+  assert.match(script, /created_checksums_verified_restore_not_verified/);
+  assert.match(script, /restore_drill = "not_performed"/);
+  assert.match(script, /auth-storage\.sql/);
+  assert.match(script, /review source|review\/extraction/i);
+});
+
+test("Storage export verifies safe object paths and SHA-256 bytes under the ignored backup root", async () => {
+  const script = await read("scripts/backup/create-supabase-storage-backup.mjs");
+  const gitignore = await read(".gitignore");
+  assert.match(script, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(script, /createHash\("sha256"\)/);
+  assert.match(script, /backupBase/);
+  assert.match(script, /backupRoot\.startsWith/);
+  assert.match(script, /part === "\.\."/);
+  assert.match(script, /storage\.listBuckets/);
+  assert.match(script, /storage\.from\(bucketId\)\.download/);
+  assert.match(script, /flag: "wx"/);
+  assert.match(script, /Final Storage backup checksum verification failed/);
+  assert.match(gitignore, /^\/backups\//m);
+});
+
+test("Storage restore validates manifest and checksum before connecting, refuses same-project restore and does not overwrite", async () => {
+  const script = await read("scripts/backup/restore-supabase-storage-backup.mjs");
+  const promptAt = script.indexOf("await prompt.question");
+  const clientAt = script.indexOf("createClient(supabaseUrl, serviceRoleKey");
+  assert.ok(promptAt > 0 && clientAt > promptAt, "operator confirmation must happen before remote client creation");
+  assert.match(script, /manifest\.source_project_ref === targetProjectRef/);
+  assert.match(script, /RESTORE NON-PRODUCTION/);
+  assert.match(script, /upsert: false/);
+  assert.match(script, /sha256\(restored\)/);
+  assert.match(script, /sha256\(existing\)/);
+  assert.match(script, /path escapes its backup directory/);
+  assert.doesNotMatch(script, /upsert:\s*true/);
+});
+
+test("the runbook and report do not mislabel a local PostgreSQL restore as full Supabase recovery", async () => {
+  const runbook = await read("docs/phase-a6.4-backup-restore-runbook.md");
+  const report = await read("docs/audits/phase-a6.4-backup-restore-readiness.md");
+  for (const content of [runbook, report]) {
+    assert.match(content, /synthetic PostgreSQL/i);
+    assert.match(content, /Supabase Auth/i);
+    assert.match(content, /Storage object bytes/i);
+    assert.match(content, /not restore-verified/i);
+    assert.match(content, /Production remains NO-GO/i);
+    assert.match(content, /encrypt/i);
+  }
+  assert.match(runbook, /separate disposable non-production Supabase project/i);
+  assert.match(runbook, /Never use the Production project as a restore target/i);
+  assert.match(report, /RPO.*not established/i);
+  assert.match(report, /RTO.*not established/i);
+});

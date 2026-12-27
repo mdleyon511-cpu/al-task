@@ -24,7 +24,9 @@
     "qa:phase-a5.6-cron-observability": "node --test tests/security/phase-a5.6-cron-observability.test.mjs",
     "qa:phase-a6.1-qa-baseline": "node --test tests/security/phase-a6.1-qa-baseline.test.mjs",
     "qa:phase-a6.2-db-security-scratch": "node scripts/qa/phase-a6.2-database-security-scratch.mjs",
-    "qa:phase-a6.3-browser-beta": "node --test tests/security/phase-a6.3-browser-beta.test.mjs"
+    "qa:phase-a6.3-browser-beta": "node --test tests/security/phase-a6.3-browser-beta.test.mjs",
+    "qa:phase-a6.4-backup-restore": "node --test tests/security/phase-a6.4-backup-restore-readiness.test.mjs",
+    "qa:phase-a6.4-local-postgres-drill": "bash scripts/backup/phase-a6.4-local-postgres-drill.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
