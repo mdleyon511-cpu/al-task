@@ -167,9 +167,40 @@ do $worker_a$
 declare
   v_reservation uuid;
   v_path text;
+  v_wrong_owner_denied boolean := false;
+  v_wrong_reservation_denied boolean := false;
 begin
   v_reservation := public.reserve_task('a5410000-0000-4000-8000-000000000001');
   v_path := auth.uid()::text || '/' || v_reservation::text || '/00000000-0000-4000-8000-000000000002.png';
+
+  begin
+    perform public.submit_task(
+      v_reservation,
+      'a5400000-0000-4000-8000-000000000003/' || v_reservation::text || '/00000000-0000-4000-8000-000000000003.png',
+      'wrong owner proof path'
+    );
+  exception when check_violation then
+    if sqlerrm <> 'proof_screenshot_path_invalid' then raise; end if;
+    v_wrong_owner_denied := true;
+  end;
+  if not v_wrong_owner_denied then
+    raise exception 'A5.4 submit_task accepted another Worker folder path';
+  end if;
+
+  begin
+    perform public.submit_task(
+      v_reservation,
+      auth.uid()::text || '/a5499999-0000-4000-8000-000000000099/00000000-0000-4000-8000-000000000002.png',
+      'wrong reservation proof path'
+    );
+  exception when check_violation then
+    if sqlerrm <> 'proof_screenshot_path_invalid' then raise; end if;
+    v_wrong_reservation_denied := true;
+  end;
+  if not v_wrong_reservation_denied then
+    raise exception 'A5.4 submit_task accepted a proof path for another reservation';
+  end if;
+
   perform public.submit_task(v_reservation,v_path,'synthetic proof record for A5.4');
   perform set_config('a54.worker_a_path',v_path,true);
 end;
