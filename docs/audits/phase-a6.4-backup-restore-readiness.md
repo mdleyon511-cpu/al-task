@@ -60,12 +60,12 @@ The automated PostgreSQL drill proves only the synthetic backup/restore harness.
 
 ## Final CI evidence
 
-**Final branch run:** [GitHub Actions #52099275342 — SUCCESS](https://github.com/mdleyon511-cpu/al-task/actions/runs/52099275342). Every workflow step completed successfully, including the cleanup step for the ephemeral PostgreSQL service.
+**Final code validation:** [branch run #52099939462 — SUCCESS](https://github.com/mdleyon511-cpu/al-task/actions/runs/52099939462) and [Draft PR validation run #52099943765 — SUCCESS](https://github.com/mdleyon511-cpu/al-task/actions/runs/52099943765). Every workflow step passed, including the cleanup step for the ephemeral PostgreSQL service.
 
 | Validation | Result |
 |---|---:|
-| A.6.4 focused source/recovery tests | 7 passed, 0 failed, 0 skipped |
-| Full Node regression | 1,068 total; 994 passed; 0 failed; 74 skipped |
+| A.6.4 focused source/recovery tests | 8 passed, 0 failed, 0 skipped |
+| Full Node regression | 1,069 total; 995 passed; 0 failed; 74 skipped |
 | Integration-helper regression | 211 total; 172 passed; 0 failed; 39 skipped |
 | npm audit | 0 vulnerabilities |
 | ESLint | 0 errors; 30 warnings |
@@ -80,7 +80,7 @@ The automated PostgreSQL drill proves only the synthetic backup/restore harness.
 - Source database rows: 2 parent / 3 child.
 - Restored database rows: 2 parent / 3 child.
 - Archive format: PostgreSQL custom-format logical dump; size 4,107 bytes.
-- SHA-256: `ccedc83293bd5d4d4f1e2b0f75b71e46b78f38fba3c84bdb1c20828f86980852`.
+- SHA-256: `467b349ce82ba80defd4867b0f7f70cec12bfa5c8244307ccc109080a1613d70`.
 - Restored invariants: RLS enabled = true; expected policy count = 1; foreign-key validation = true; synthetic payload rows = 3.
 - Cleanup assertion confirmed both fixed disposable databases were absent from `pg_database` and the temporary archive directory had been removed.
 
@@ -90,4 +90,4 @@ This is evidence for a PostgreSQL 17.12 logical dump/archive/restore cycle using
 
 The existing export manifest therefore remains `created_checksums_verified_restore_not_verified`. Full hosted Supabase Auth + database + Storage recovery is still **not performed** and remains a separate owner-approved, disposable non-production operation. No RPO/RTO, retention, encryption/key custody or off-site destination decision is inferred from CI.
 
-ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. The final report-only update and the rollback-gap test update must receive their own successful branch/PR CI run before this evidence is treated as the final PR-head status. Production remains NO-GO.
+ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. The branch and PR validation runs above include the rollback-gap guard test. The report evidence summary is a documentation-only update; its resulting PR head is being revalidated separately. Production remains NO-GO.
