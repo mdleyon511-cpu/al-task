@@ -122,7 +122,7 @@ begin
     raise exception 'A5.2 synthetic Auth/profile/campaign/task/event/Storage fixture persisted';
   end if;
 
-  if has_function_privilege('authenticated','public.admin_dashboard_stats()','EXECUTE')
+  if to_regprocedure('public.admin_dashboard_stats()') is not null
      or has_function_privilege('authenticated','public.admin_list_campaigns(text,text,text,integer,integer)','EXECUTE')
      or has_function_privilege('authenticated','public.admin_get_campaign(uuid)','EXECUTE')
      or has_function_privilege('authenticated','public.admin_decide_verification(uuid,text,text,boolean,boolean,integer,text)','EXECUTE') then
