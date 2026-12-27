@@ -1,0 +1,63 @@
+name: AL Task — A.5 Phase06/07 PostgreSQL 17.12 Scratch Integration
+
+on:
+  push:
+    branches:
+      - security/phase-a5-phase06-07-scratch-integration-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a4-postgres-scratch-replay-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a5-phase06-07-scratch-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase06-07-scratch-replay:
+    name: PostgreSQL 17.12 Phase06/07 schema, RLS and rollback replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a5-local-only-password
+          POSTGRES_DB: al_task_a4_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d al_task_a4_scratch"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      A4_SCRATCH_DATABASE_URL: postgresql://postgres:a5-local-only-password@127.0.0.1:5432/al_task_a4_scratch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Replay verified A.4 baseline into disposable PostgreSQL
+        run: npm run qa:phase-a4-scratch
+
+      - name: Replay Phase06/07 non-financial application schema and rollback
+        run: npm run qa:phase-a5-phase06-07-scratch
+
+      - name: Verify A.5 source contracts
+        run: node --test tests/security/phase-a5-phase06-07-scratch-source.test.mjs
