@@ -47,10 +47,14 @@ test("A5.3 exposes only the three worker RPCs to authenticated, not anonymous or
 
 test("A5.3 refuses a source change that introduces a wallet operation into submit_task", () => {
   const source = read("../../supabase/migrations/20261105120800_business_functions.sql");
-  const changed = source.replace(
+  const submitStart = source.indexOf("create or replace function public.submit_task(");
+  const reportStart = source.indexOf("create or replace function public.report_task_issue(", submitStart);
+  const submitSection = source.slice(submitStart, reportStart);
+  const changedSubmit = submitSection.replace(
     "return v_id;\nexception\n  when unique_violation then",
     "perform private.apply_wallet_transaction(v_uid, 'worker_reward_credit', 1, 0, 'invalid', 'task', v_id, 'invalid');\n  return v_id;\nexception\n  when unique_violation then",
   );
+  const changed = source.slice(0, submitStart) + changedSubmit + source.slice(reportStart);
   assert.notEqual(changed, source);
   assert.throws(() => buildPhase02NonFinancialTaskRpcSlice(changed), /wallet\/finance operation/);
 });
