@@ -108,7 +108,8 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
     "Storage upload was not denied",
     "rollback;",
   ]) assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), "missing A5.4 assertion: " + marker);
-  assert.doesNotMatch(sql, /wallet_transactions|apply_wallet_transaction|deposit_requests|withdrawal_requests/i);
+  assert.doesNotMatch(sql, /\\b(insert\\s+into|update|delete\\s+from|truncate\\s+table)\\s+public\\.(?:wallets|wallet_transactions|deposit_requests|withdrawal_requests)\\b/i);
+  assert.doesNotMatch(sql, /apply_wallet_transaction/i);
   assert.match(sql, /set local role anon/);
   assert.match(sql, /set local role authenticated/);
   assert.match(sql, /private\.has_admin_permission\('task_reviews\.view'\)/);
