@@ -1,0 +1,74 @@
+name: AL Task — A.6.3 Browser, Local Performance & Synthetic Beta Readiness
+
+on:
+  push:
+    branches:
+      - security/phase-a6.3-browser-performance-synthetic-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a6.2-database-security-scratch-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-3-browser-performance-synthetic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-browser-and-smoke:
+    name: Chromium interactions, local route smoke and synthetic beta gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Install pinned browser-only test tools without changing project lockfiles
+        run: npm install --no-save --package-lock=false esbuild@0.28.2 playwright@1.66.1
+
+      - name: Install Chromium and OS browser dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Fail closed if Chromium/browser dependencies are missing
+        run: node scripts/qa/assert-browser-dependencies.mjs
+
+      - name: Verify A.6.3 workflow, browser and local-smoke safety contracts
+        run: npm run qa:phase-a6.3-browser-performance
+
+      - name: Run real Chromium component interaction suite (must not skip)
+        run: npm run test:browser
+
+      - name: Verify the controlled-beta matrix and owner authorization gates
+        run: node --test tests/phase20.3/controlled-beta-readiness.test.mjs
+
+      - name: Verify TypeScript
+        run: npm run typecheck
+
+      - name: Verify ESLint
+        run: npm run lint
+
+      - name: Build Next.js using local fake Supabase values only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run build
+
+      - name: Production route and bounded performance smoke against local loopback only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run qa:production-smoke
+
+      - name: Verify production release preflight remains non-mutating
+        run: npm run qa:production-safety

@@ -23,7 +23,8 @@
     "qa:phase-a5.5-email-outbox-mock": "node --test tests/security/phase-a5.5-email-outbox-mock.test.mjs",
     "qa:phase-a5.6-cron-observability": "node --test tests/security/phase-a5.6-cron-observability.test.mjs",
     "qa:phase-a6.1-qa-baseline": "node --test tests/security/phase-a6.1-qa-baseline.test.mjs",
-    "qa:phase-a6.2-db-security-scratch": "node scripts/qa/phase-a6.2-database-security-scratch.mjs"
+    "qa:phase-a6.2-db-security-scratch": "node scripts/qa/phase-a6.2-database-security-scratch.mjs",
+    "qa:phase-a6.3-browser-performance": "node --test tests/security/phase-a6.3-browser-performance-synthetic.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
