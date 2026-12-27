@@ -25,31 +25,32 @@ test("A5.4 uses the same local-only Storage catalog already created by the A.4 b
   assert.doesNotMatch(bootstrap, /https?:\/\/|fetch\(|signedurl|createSignedUrl|upload\(/i);
 });
 
-test("A5.4 runner requires the fixed A4 scratch baseline and refuses hosted credentials", () => {
+test("A5.4 runner applies only the forward path-binding migration and preserves A3.4/A5.1 Storage policy state", () => {
   const runner = read("../../scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs");
   assert.match(runner, /validateScratchDatabaseUrl/);
   assert.match(runner, /REQUIRED_DATABASE = "al_task_a4_scratch"/);
   assert.match(runner, /storage-catalog-ready/);
-  assert.match(runner, /storageMigrationExecuted: false/);
+  assert.match(runner, /a34StorageMigrationExecuted: false/);
+  assert.match(runner, /20261227120000_phase_a5_4_worker_proof_path_binding\.sql/);
+  assert.match(runner, /runPsql\(databaseUrl, pathBindingMigration, pathBindingMigrationPath\)/);
+  assert.match(runner, /pathBindingMigrationExecuted: true/);
   assert.match(runner, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(runner, /20261226153000_phase_a3_storage_ownership_policies\.sql/);
   assert.match(runner, /phase_a5_4_task_proof_storage_scratch_test\.sql/);
   assert.match(runner, /stagingTouched: false/);
   assert.match(runner, /productionTouched: false/);
 });
 
-test("A5.3 database RPC binds proof path to the authenticated Worker and exact reservation", () => {
-  const migration = read("../../supabase/migrations/20261105120800_business_functions.sql");
-  const start = migration.indexOf("create or replace function public.submit_task(");
-  const end = migration.indexOf("create or replace function public.report_task_issue(", start);
-  const submit = migration.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(submit, /split_part\(v_path, '\/', 1\) <> v_uid::text/);
-  assert.match(submit, /split_part\(v_path, '\/', 2\) <> p_reservation_id::text/);
-  assert.match(submit, /proof_screenshot_path_invalid/);
-  assert.match(submit, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
-  assert.doesNotMatch(submit, /wallet_transactions|apply_wallet_transaction/);
-  assert.ok(submit.indexOf("proof_screenshot_path_invalid") < submit.indexOf("-- Find the campaign without locking"));
+test("A5.4 forward migration binds proof path to the authenticated Worker and exact reservation without editing Phase02 history", () => {
+  const migration = read("../../supabase/migrations/20261227120000_phase_a5_4_worker_proof_path_binding.sql");
+  const historical = read("../../supabase/migrations/20261105120800_business_functions.sql");
+  assert.match(migration, /create or replace function public\.submit_task\(/);
+  assert.match(migration, /split_part\(v_path, '\/', 1\) <> v_uid::text/);
+  assert.match(migration, /split_part\(v_path, '\/', 2\) <> p_reservation_id::text/);
+  assert.match(migration, /proof_screenshot_path_invalid/);
+  assert.match(migration, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
+  assert.match(migration, /\b(begin;[\s\S]*commit;)\s*$/i);
+  assert.doesNotMatch(migration, /wallet_transactions|apply_wallet_transaction|deposit_requests|withdrawal_requests/i);
+  assert.doesNotMatch(historical, /proof_screenshot_path_invalid|split_part\(v_path/);
 });
 
 test("A5.4 task action derives its proof path from server session identity and exact reservation", () => {
@@ -63,6 +64,7 @@ test("A5.4 task action derives its proof path from server session identity and e
   assert.match(flows, /\$\{d\.user!\.id\}\/\$\{raw\.reservationId\}\/\$\{\(d\.uuid/);
   assert.match(flows, /d\.storage\.upload\(path, v\.image\.bytes, v\.image\.mime\)/);
   assert.match(flows, /if \(r\.error\) \{ await d\.storage\.remove\(path\)/);
+  assert.match(flows, /proof_screenshot_path_invalid/);
   assert.match(server, /service_is_account_active/);
   assert.match(server, /service\.storage\.from\(bucket\)\.upload\(path, bytes/);
   assert.match(server, /upsert: false/);
@@ -90,7 +92,7 @@ test("A5.4 evidence route signs only registered paths for an owner or exact task
   assert.match(route, /Cache-Control.*no-store/);
 });
 
-test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/write denial, orphan metadata and rollback", () => {
+test("A5.4 SQL regression covers direct RPC path rejection, Storage owner/admin scope, anonymous/write denial and rollback", () => {
   const sql = read("../../supabase/tests/phase_a5_4_task_proof_storage_scratch_test.sql");
   for (const marker of [
     "A5.4 requires the isolated PostgreSQL 17.12 scratch database",
@@ -98,6 +100,9 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
     "deposit-proofs",
     "a54.worker_a_path",
     "a54.worker_b_path",
+    "wrong owner proof path",
+    "wrong reservation proof path",
+    "proof_screenshot_path_invalid",
     "worker_a_read",
     "worker_b_read",
     "moderator",
@@ -108,7 +113,7 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
     "Storage upload was not denied",
     "rollback;",
   ]) assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), "missing A5.4 assertion: " + marker);
-  assert.doesNotMatch(sql, /\\b(insert\\s+into|update|delete\\s+from|truncate\\s+table)\\s+public\\.(?:wallets|wallet_transactions|deposit_requests|withdrawal_requests)\\b/i);
+  assert.doesNotMatch(sql, /\b(insert\s+into|update|delete\s+from|truncate\s+table)\s+public\.(?:wallets|wallet_transactions|deposit_requests|withdrawal_requests)\b/i);
   assert.doesNotMatch(sql, /apply_wallet_transaction/i);
   assert.match(sql, /set local role anon/);
   assert.match(sql, /set local role authenticated/);
@@ -117,8 +122,9 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
 
 test("A5.4 states the scratch boundary honestly: metadata only, no bytes or Storage API simulation", () => {
   const runner = read("../../scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs");
+  const bootstrap = read("../../tests/fixtures/phase-a4/postgres-bootstrap.sql");
   assert.match(runner, /syntheticProofMetadataOnly: true/);
   assert.match(runner, /physicalStorageUploads: false/);
   assert.match(runner, /StorageHttpApiOrSignedUrlSimulation: false/);
-  assert.match(runner, /tests\/fixtures\/phase-a4\/postgres-bootstrap\.sql/);
+  assert.match(bootstrap, /create table storage\.objects/);
 });
