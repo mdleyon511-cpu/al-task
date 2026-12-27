@@ -141,6 +141,7 @@ test("Phase 19.2 remains blocked because its paired rollback is missing and cont
     assert.match(doc, /no paired rollback file/i);
     assert.match(doc, /campaign_charge/);
     assert.match(doc, /not applied/i);
-    assert.match(doc, /do not apply/i);
   }
+  assert.match(report, /remains blocked pending/i);
+  assert.match(runbook, /do not apply/i);
 });
