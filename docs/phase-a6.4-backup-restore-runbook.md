@@ -38,7 +38,7 @@ A full drill requires a separate disposable non-production Supabase project expl
 
 ## Known unresolved migration rollback gap
 
-Repository review found no paired rollback file for `supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run.
+Repository review found no paired rollback file for `supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run. A static, non-executable object-by-object inventory is available at `docs/audits/phase19.2-migration-recovery-matrix.md`; it is a reviewer aid, not an approved down migration.
 
 The migration defines `public.admin_review_pro_campaign_request`; its approval branch calls `private.apply_wallet_transaction` with `campaign_charge`. This financial path is excluded from A.6.4 and was not executed. The migration itself was not applied by the A.6.4 workflow.
 
