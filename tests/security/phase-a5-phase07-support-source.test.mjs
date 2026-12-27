@@ -50,7 +50,7 @@ test("A5 Phase07 adapter retains owner RPC grants and does not grant Admin RPCs"
 test("A5 adapter rejects an unexpected Phase07 privilege block", () => {
   const source = read("../../supabase/migrations/20261201120100_phase07_support_helpdesk.sql");
   assert.throws(
-    () => adaptPhase07HelpdeskForAdminRpcClosedScratch(source.replace("public.admin_support_assign(uuid, uuid)", "public.admin_support_assign(uuid, text)")),
+    () => adaptPhase07HelpdeskForAdminRpcClosedScratch(source.replaceAll("public.admin_support_assign", "public.admin_assignment")),
     /unexpected Phase 07 public\/Admin RPC grant contract/,
   );
 });
