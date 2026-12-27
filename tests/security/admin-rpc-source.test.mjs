@@ -269,7 +269,7 @@ test("A.3.7.3 narrows append-only network event history to owner/Admin safe colu
 
 
 test("A.3 indexes the Admin assigner foreign key without widening access", () => {
-  const migration = read("supabase/migrations/20261227090000_phase_a3_admin_assigner_fk_index.sql");
+  const migration = read("supabase/migrations/20261227035229_phase_a3_admin_assigner_fk_index.sql");
   const sqlTest = read("supabase/tests/phase_a3_admin_assigner_fk_index_test.sql");
 
   assert.match(migration, /admin_user_roles_assigned_by_fkey/);
