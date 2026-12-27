@@ -60,11 +60,11 @@ export function buildPhase02NonFinancialTaskRpcSlice(sql) {
   ];
   const functions = signatures.map(([signature, label]) => extractDollarFunction(sql, signature, label));
 
-  const closeIndex = functions[1].indexOf("unspent_amount_at_close = (c.quantity_total - c.submitted_count) * c.advertiser_price_snapshot / 1000");
-  if (closeIndex < 0 || functions[1].split("unspent_amount_at_close =").length !== 2) {
+  const closeIndex = functions[0].indexOf("unspent_amount_at_close = (c.quantity_total - c.submitted_count) * c.advertiser_price_snapshot / 1000");
+  if (closeIndex < 0 || functions[0].split("unspent_amount_at_close =").length !== 2) {
     throw new Error("A5.3 refuses an unexpected campaign closure financial-metadata assignment.");
   }
-  functions[1] = functions[1].replace(
+  functions[0] = functions[0].replace(
     "unspent_amount_at_close = (c.quantity_total - c.submitted_count) * c.advertiser_price_snapshot / 1000",
     "unspent_amount_at_close = null -- A5.3 scratch boundary: do not calculate or persist monetary close analytics",
   );
