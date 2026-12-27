@@ -161,6 +161,15 @@ export function extractCampaignTaskPolicySection(sql) {
   return extracted;
 }
 
+export function adaptA4FinalInvariantsForA5Scratch(sql) {
+  return replaceExactlyOnce(
+    sql,
+    "current_database() <> 'al_task_a4_scratch'",
+    "current_database() <> 'al_task_a5_scratch'",
+    "A4 final-invariant scratch database identity",
+  );
+}
+
 function removeFunctionAndAclStatements(source, name, requiredBodyMarker) {
   const declaration = "create or replace function public." + name + "(";
   const start = source.indexOf(declaration);
@@ -326,8 +335,13 @@ function main() {
   }
 
   const a4InvariantPath = "tests/fixtures/phase-a4/final-invariants.sql";
-  runPsql(databaseUrl, readRepoFile(a4InvariantPath), a4InvariantPath);
-  tests.push({ path: a4InvariantPath, status: "passed" });
+  const a4InvariantSql = adaptA4FinalInvariantsForA5Scratch(readRepoFile(a4InvariantPath));
+  runPsql(databaseUrl, a4InvariantSql, a4InvariantPath + " :: exact A5 scratch database-name adaptation");
+  tests.push({
+    path: a4InvariantPath,
+    status: "passed",
+    note: "Only the exact database-name assertion is changed in memory from al_task_a4_scratch to al_task_a5_scratch; every A4 catalog, ACL, RLS, Storage and no-fixture invariant is unchanged.",
+  });
 
   const baseCampaignSource = readRepoFile(BASE_CAMPAIGN_PATH);
   applyFile(databaseUrl, BASE_CAMPAIGN_PATH,
