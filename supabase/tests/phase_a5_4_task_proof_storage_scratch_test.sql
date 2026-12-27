@@ -169,7 +169,7 @@ declare
   v_path text;
 begin
   v_reservation := public.reserve_task('a5410000-0000-4000-8000-000000000001');
-  v_path := auth.uid()::text || '/' || v_reservation::text || '/a54-worker-a.png';
+  v_path := auth.uid()::text || '/' || v_reservation::text || '/00000000-0000-4000-8000-000000000002.png';
   perform public.submit_task(v_reservation,v_path,'synthetic proof record for A5.4');
   perform set_config('a54.worker_a_path',v_path,true);
 end;
@@ -183,7 +183,7 @@ declare
   v_path text;
 begin
   v_reservation := public.reserve_task('a5410000-0000-4000-8000-000000000001');
-  v_path := auth.uid()::text || '/' || v_reservation::text || '/a54-worker-b.png';
+  v_path := auth.uid()::text || '/' || v_reservation::text || '/00000000-0000-4000-8000-000000000003.png';
   perform public.submit_task(v_reservation,v_path,'synthetic proof record for A5.4');
   perform set_config('a54.worker_b_path',v_path,true);
 end;
