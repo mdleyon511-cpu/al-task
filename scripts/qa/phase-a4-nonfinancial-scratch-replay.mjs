@@ -302,6 +302,121 @@ end;
 $verify$;
 `;
 
+const A4_NONFINANCIAL_ACL_TEST_BLOCK = `
+do $acl_assertions$
+declare
+  v_table text;
+  v_col record;
+  v_target text[] := array[
+    'profiles','user_roles','admin_roles','admin_permissions',
+    'admin_role_permissions','admin_user_roles','networks','services',
+    'service_instruction_templates','user_network_accounts',
+    'network_account_verification_requests',
+    'network_account_verification_attempts','network_account_evidence'
+  ];
+  v_policy_count integer;
+begin
+  foreach v_table in array v_target loop
+    if has_table_privilege('anon',format('public.%I',v_table),
+       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       or has_table_privilege('service_role',format('public.%I',v_table),
+       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+      raise exception 'A4 scratch A3.2 test: anon/service_role has a table grant on public.%',v_table;
+    end if;
+    if not (select relrowsecurity from pg_class
+            where oid=to_regclass(format('public.%I',v_table))) then
+      raise exception 'A4 scratch A3.2 test: RLS is disabled on public.%',v_table;
+    end if;
+  end loop;
+
+  foreach v_table in array v_target loop
+    if has_table_privilege('authenticated',format('public.%I',v_table),
+       'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+      raise exception 'A4 scratch A3.2 test: authenticated has a direct table write grant on public.%',v_table;
+    end if;
+  end loop;
+
+  if not has_column_privilege('authenticated','public.profiles','username','UPDATE')
+     or has_column_privilege('authenticated','public.profiles','account_status','UPDATE')
+     or has_column_privilege('authenticated','public.services','advertiser_price_per_1000','SELECT')
+     or has_column_privilege('authenticated','public.services','worker_reward_per_1000','SELECT')
+     or has_column_privilege('authenticated','public.services','platform_commission_per_1000','SELECT')
+     or has_column_privilege('authenticated','public.service_instruction_templates','created_by','SELECT')
+     or has_column_privilege('authenticated','public.network_account_verification_requests','code_hash','SELECT') then
+    raise exception 'A4 scratch A3.2 test: a sensitive non-financial column has an unexpected grant';
+  end if;
+
+  select count(*) into v_policy_count
+  from pg_policies
+  where schemaname='public' and tablename=any(v_target);
+  if v_policy_count <> 14 then
+    raise exception 'A4 scratch A3.2 test: expected 14 consolidated non-financial policies, found %',v_policy_count;
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public'
+      and tablename=any(array[
+        'wallets','wallet_transactions','payment_methods',
+        'exchange_rate_quotes','deposit_requests','withdrawal_requests'
+      ])
+  ) then
+    raise exception 'A4 scratch A3.2 test: a finance table has an RLS policy';
+  end if;
+
+  if exists (
+    select 1 from unnest(array[
+      'wallets','wallet_transactions','payment_methods',
+      'exchange_rate_quotes','deposit_requests','withdrawal_requests'
+    ]) as excluded(name)
+    where to_regclass(format('public.%I',excluded.name)) is not null
+  ) then
+    raise exception 'A4 scratch A3.2 test: an excluded finance table exists';
+  end if;
+end;
+$acl_assertions$;
+`;
+
+export function adaptA32RegressionTestForFinanceExcludedScratch(sql) {
+  if (typeof sql !== "string") throw new TypeError("A3.2 regression SQL must be a string.");
+  const start = sql.indexOf("do $acl_assertions$");
+  const marker = "$acl_assertions$;";
+  const end = start < 0 ? -1 : sql.indexOf(marker, start);
+  if (start < 0 || end < 0) {
+    throw new Error("A4 could not locate the A3.2 ACL regression block.");
+  }
+  const originalBlock = sql.slice(start, end + marker.length);
+  if (!originalBlock.includes("select 1 from public.wallets")
+      || !originalBlock.includes("v_finance")) {
+    throw new Error("A4 refuses an unexpected A3.2 ACL regression contract.");
+  }
+  let adapted = sql.slice(0, start) + A4_NONFINANCIAL_ACL_TEST_BLOCK + sql.slice(end + marker.length);
+
+  const ownerFinanceReads = `  v_denied := false;
+  begin
+    perform 1 from public.payment_methods;
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'A3.2 test: payment_methods is readable'; end if;
+
+  v_denied := false;
+  begin
+    perform 1 from public.wallets;
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'A3.2 test: wallets is readable'; end if;`;
+  if (!adapted.includes(ownerFinanceReads)) {
+    throw new Error("A4 could not locate the A3.2 owner finance-read assertions.");
+  }
+  adapted = adapted.replace(ownerFinanceReads, `  if to_regclass('public.payment_methods') is not null
+     or to_regclass('public.wallets') is not null then
+    raise exception 'A4 scratch A3.2 test: a finance table is present in this finance-excluded database';
+  end if;`);
+  return adapted;
+}
+
 export function adaptA32MigrationForFinanceExcludedScratch(sql) {
   if (typeof sql !== "string") throw new TypeError("A3.2 migration SQL must be a string.");
   const start = sql.lastIndexOf("do $verify$");
@@ -364,9 +479,18 @@ function main() {
   const tests = [{ path: "supabase/tests/phase_a3_admin_authorization_test.sql", status: "passed" }];
 
   for (const path of plan.testFiles) {
-    const sql = readRepoFile(path);
+    const sourceSql = readRepoFile(path);
+    const sql = path === "supabase/tests/phase_a3_nonfinancial_rls_test.sql"
+      ? adaptA32RegressionTestForFinanceExcludedScratch(sourceSql)
+      : sourceSql;
     runPsql(databaseUrl, sql, path);
-    tests.push({ path, status: "passed" });
+    tests.push({
+      path,
+      status: "passed",
+      ...(path === "supabase/tests/phase_a3_nonfinancial_rls_test.sql" ? {
+        note: "Original owner/stranger/Moderator RLS assertions retained; only absent-finance-table direct-read checks were adapted to assert that those finance tables do not exist.",
+      } : {}),
+    });
   }
 
   const verificationTriggerSql = plan.verificationTrigger + "\n" + TRIGGER_SQL;
