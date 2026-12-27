@@ -371,6 +371,10 @@ function main() {
   runPsql(databaseUrl, readRepoFile(A5_RLS_PATH), A5_RLS_PATH);
   applied.push({ path: A5_RLS_PATH, sourceSha256: sha256(readRepoFile(A5_RLS_PATH)), status: "passed" });
 
+  const lifecyclePath = "tests/fixtures/phase-a5/phase06-07-task-support-rollback-test.sql";
+  runPsql(databaseUrl, readRepoFile(lifecyclePath), lifecyclePath);
+  tests.push({ path: lifecyclePath, status: "passed" });
+
   runPsql(databaseUrl, readRepoFile(A5_INVARIANTS_PATH), A5_INVARIANTS_PATH);
   tests.push({ path: A5_INVARIANTS_PATH, status: "passed" });
 
