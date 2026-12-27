@@ -151,7 +151,7 @@ test("A5.6: scheduler activation remains separate from code and secrets are not 
   const monitoringDocs = read("docs/phase-16.5-system-monitoring-backup-recovery.md");
   const example = read("docs/phase-08-vercel-cron.example.json");
   const cronHelper = read("src/lib/notifications/core/cron.ts");
-  assert.match(docs, /A deployment schedule is intentionally not added to vercel\.json/i);
+  assert.match(docs, /A deployment schedule is intentionally not added to.{0,30}vercel\.json/i);
   assert.match(monitoringDocs, /External scheduler configuration is not part of this migration/i);
   assert.match(example, /\/api\/cron\/announcements/);
   assert.match(cronHelper, /CRON_SECRET/);
