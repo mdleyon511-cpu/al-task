@@ -64,7 +64,7 @@ test("A6.1 existing release preflight remains manual, main-only and non-mutating
   assert.match(workflow, /environment:\s*\n\s+name:\s*\$\{\{\s*inputs\.target\s*\}\}/);
   assert.match(workflow, /ref:\s*\$\{\{\s*github\.sha\s*\}\}/);
   assert.match(workflow, /npm run qa:release-preflight/);
-  assert.match(safety, /No deployment or database operation was performed/);
+  assert.match(safety, /no deployment or database operation was performed/i);
   assert.doesNotMatch(workflow, /vercel deploy|supabase db push|supabase migration up|next deploy/i);
 });
 
