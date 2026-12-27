@@ -1,0 +1,40 @@
+name: AL Task — A.5.6 Cron & Observability Safety
+
+on:
+  push:
+    branches:
+      - security/phase-a5.6-cron-observability-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a5.5-email-outbox-mock-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a5-6-cron-observability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cron-observability:
+    name: Cron authorization, safe telemetry and monitoring source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify A.5.6 cron and observability contracts
+        run: npm run qa:phase-a5.6-cron-observability
+
+      - name: Verify existing monitoring, email and job regression suites
+        run: node --test tests/phase16/system-monitoring-recovery.test.mjs tests/phase16/notification-announcement-email-automation.test.mjs tests/phase16/job-execution-engine.test.mjs tests/email-delivery.test.mjs tests/admin/email-infrastructure.test.mjs
+
+      - name: Verify the full Node regression suite
+        run: npm test
