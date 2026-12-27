@@ -67,7 +67,10 @@ drop function if exists private.worker_stats(uuid);
 drop trigger if exists campaigns_record_event_ins on public.campaigns;
 drop trigger if exists campaigns_record_event_upd on public.campaigns;
 drop function if exists private.record_campaign_event();
-grant select on table public.campaigns to authenticated;
+revoke select on table public.campaigns from public, anon, authenticated, service_role;
+revoke select (charge_transaction_id, unspent_amount_at_close, worker_reward_snapshot, platform_commission_snapshot)
+  on public.campaigns from authenticated;
+grant select (id, campaign_code, advertiser_id, service_id, instruction_template_id, instructions_version, campaign_type, review_mode, target_url, quantity_total, submitted_count, budget_total, advertiser_price_snapshot, instructions_snapshot, status, created_at, launched_at, completed_at, cancelled_at, removed_at, updated_at) on public.campaigns to authenticated;
 
 -- tables (append-only triggers are dropped with the tables)
 drop table if exists public.pro_campaign_requests;
