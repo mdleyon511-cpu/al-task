@@ -46,13 +46,21 @@ function assertA53Baseline(databaseUrl) {
     "           and to_regprocedure('public.submit_task(uuid,text,text)') is not null",
     "           and to_regprocedure('public.report_task_issue(uuid,public.task_issue_category,text)') is not null",
     "          then 'worker-rpcs-present' else 'worker-rpcs-missing' end || '|'",
-    "  || case when to_regclass('storage.buckets') is null and to_regclass('storage.objects') is null",
-    "          then 'storage-not-yet-adapted' else 'unexpected-storage-schema' end;",
+    "  || case when to_regclass('storage.buckets') is not null",
+    "           and to_regclass('storage.objects') is not null",
+    "           and (select count(*) from storage.buckets",
+    "                where id=any(array['network-evidence','task-proofs','support-attachments'])",
+    "                  and public is false and file_size_limit=5242880) = 3",
+    "           and (select count(*) from pg_policies",
+    "                where schemaname='storage' and tablename='objects'",
+    "                  and policyname=any(array['a34_network_evidence_read','a34_task_proofs_read','a34_support_attachments_read'])",
+    "                  and cmd='SELECT') = 3",
+    "          then 'storage-catalog-ready' else 'storage-catalog-unexpected' end;",
   ].join("\n"), "A5.3 baseline preflight");
 
-  const expected = REQUIRED_DATABASE + "|" + REQUIRED_VERSION + "|39|36|39|worker-rpcs-present|storage-not-yet-adapted";
+  const expected = REQUIRED_DATABASE + "|" + REQUIRED_VERSION + "|39|36|39|worker-rpcs-present|storage-catalog-ready";
   if (result !== expected) {
-    throw new Error("A5.4 refuses an unverified A5.3 baseline. Expected " + expected + "; received " + result);
+    throw new Error("A5.4 refuses an unverified A5.3/A4 Storage baseline. Expected " + expected + "; received " + result);
   }
 
   const finance = runPsql(databaseUrl, [
@@ -61,6 +69,11 @@ function assertA53Baseline(databaseUrl) {
     "  and c.relname = any(array['wallets','wallet_transactions','payment_methods','exchange_rate_quotes','deposit_requests','withdrawal_requests']);",
   ].join("\n"), "finance exclusion preflight");
   if (finance !== "0") throw new Error("A5.4 refuses a scratch database containing finance tables.");
+
+  const excludedBucket = runPsql(databaseUrl,
+    "select count(*) from storage.buckets where id='deposit-proofs';",
+    "finance Storage exclusion preflight");
+  if (excludedBucket !== "0") throw new Error("A5.4 refuses a scratch baseline containing the excluded deposit-proofs bucket.");
 }
 
 function main() {
@@ -68,13 +81,12 @@ function main() {
   const databaseUrl = validateScratchDatabaseUrl(process.env.A4_SCRATCH_DATABASE_URL);
   assertA53Baseline(databaseUrl);
 
-  const adapterPath = "tests/fixtures/phase-a5.4/storage-catalog-adapter.sql";
-  const adapter = readRepoFile(adapterPath);
-  runPsql(databaseUrl, adapter, adapterPath);
-  
+  // The A.4 postgres-bootstrap fixture already creates the local-only Storage
+  // catalog; A3.4 installed its policies in the A.4 replay. Re-apply the exact
+  // idempotent A3.4 source to prove the policy contract remains reproducible.
   const storageMigrationPath = "supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql";
   const storageMigration = readRepoFile(storageMigrationPath);
-  runPsql(databaseUrl, storageMigration, storageMigrationPath + " (exact A3.4 source after catalog adapter)");
+  runPsql(databaseUrl, storageMigration, storageMigrationPath + " (exact idempotent A3.4 source)");
 
   const testPath = "supabase/tests/phase_a5_4_task_proof_storage_scratch_test.sql";
   const regression = readRepoFile(testPath);
@@ -92,10 +104,12 @@ function main() {
     throw new Error("A5.4 rollback/final invariant mismatch; expected 3|3|0|0|0, received " + final);
   }
 
+  const bootstrapPath = "tests/fixtures/phase-a4/postgres-bootstrap.sql";
+  const bootstrap = readRepoFile(bootstrapPath);
   console.log(JSON.stringify({
     suite: "AL Task A5.4 private Worker task-proof Storage catalog and ownership scratch replay",
-    adapterPath,
-    adapterSha256: sha256(adapter),
+    storageCatalogBootstrapPath: bootstrapPath,
+    storageCatalogBootstrapSha256: sha256(bootstrap),
     storageMigrationPath,
     storageMigrationSha256: sha256(storageMigration),
     regressionPath: testPath,
