@@ -16,6 +16,7 @@ import {
 } from "../../scripts/qa/phase-a5-phase06-07-nonfinancial-scratch-replay.mjs";
 
 const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+const escapeRegExp = (value) => value.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
 
 test("A5 accepts only its exact loopback PostgreSQL 17.12 scratch target", () => {
   const parsed = validateA5ScratchDatabaseUrl(
@@ -100,7 +101,9 @@ test("A5 removes the exact Phase06 wallet-credit/charge/dashboard RPCs but keeps
     "public.admin_review_queue_submission",
     "public.admin_review_pro_campaign_request",
     "public.admin_dashboard_stats",
-  ]) assert.doesNotMatch(sql, new RegExp(forbidden.replace(/[.*+?^$()|[\]\\]/g, "\\$&"), "i"));
+  ]) {
+    assert.doesNotMatch(sql, new RegExp(escapeRegExp(forbidden), "i"));
+  }
 
   for (const safe of [
     "public.consume_rate_limit",
@@ -113,7 +116,9 @@ test("A5 removes the exact Phase06 wallet-credit/charge/dashboard RPCs but keeps
     "public.cancel_task_reservation",
     "public.admin_list_submissions",
     "public.admin_resolve_task_report",
-  ]) assert.match(sql, new RegExp("create or replace function " + safe.replace(/[.*+?^$()|[\]\\]/g, "\\$&"), "i"));
+  ]) {
+    assert.match(sql, new RegExp("create or replace function " + escapeRegExp(safe) + "\\(", "i"));
+  }
 });
 
 test("A5 extracts only safe Phase02 task lifecycle functions from the mixed business migration", () => {
@@ -133,17 +138,10 @@ test("A5 extracts only safe Phase02 task lifecycle functions from the mixed busi
     "public.admin_reject_withdrawal",
     "public.admin_adjust_wallet",
   ]);
-  for (const safe of [
-    "private.close_campaign",
-    "public.cancel_campaign",
-    "public.admin_cancel_campaign",
-    "public.get_available_tasks",
-    "public.reserve_task",
-    "public.submit_task",
-    "public.report_task_issue",
-    "public.get_my_tasks",
-  ]) assert.match(sql, new RegExp("create\\s+(?:or\\s+replace\\s+)?function\\s+" + safe.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\test("A5 replay plan includes Phase06/07 non-financial SQL and explicitly excludes both Storage packages", () => {"), "i"));
 
+  for (const safe of A5_SAFE_PHASE02_FUNCTIONS) {
+    assert.match(sql, new RegExp("create\\s+(?:or\\s+replace\\s+)?function\\s+" + escapeRegExp(safe) + "\\(", "i"));
+  }
   for (const forbidden of [
     "private.apply_wallet_transaction",
     "private.finalize_submission",
@@ -155,10 +153,12 @@ test("A5 extracts only safe Phase02 task lifecycle functions from the mixed busi
     "public.admin_adjust_wallet",
     "public.wallets",
     "public.wallet_transactions",
-  ]) assert.doesNotMatch(sql.toLowerCase(), new RegExp(forbidden.replace(/[.*+?^$()|[\\]\\\\]/g, "\\test("A5 replay plan includes Phase06/07 non-financial SQL and explicitly excludes both Storage packages", () => {"), "i"));
+  ]) {
+    assert.doesNotMatch(sql.toLowerCase(), new RegExp(escapeRegExp(forbidden), "i"));
+  }
 
-  assert.match(sql, /grant execute on function[\\s\\S]*public\\.reserve_task\\(uuid\\)/i);
-  assert.match(sql, /grant execute on function public\\.admin_cancel_campaign\\(uuid, text\\) to authenticated/i);
+  assert.match(sql, /grant execute on function[\s\S]*public\.reserve_task\(uuid\)/i);
+  assert.match(sql, /grant execute on function public\.admin_cancel_campaign\(uuid, text\) to authenticated/i);
 });
 
 test("A5 replay plan includes Phase06/07 non-financial SQL and explicitly excludes both Storage packages", () => {
@@ -167,6 +167,7 @@ test("A5 replay plan includes Phase06/07 non-financial SQL and explicitly exclud
   assert.ok(A5_MIGRATION_FILES.some((path) => path.includes("20261124120100_phase06_canonical_identifier.sql")));
   assert.ok(A5_MIGRATION_FILES.some((path) => path.includes("20261201120000_phase07_support_status_enum.sql")));
   assert.ok(A5_MIGRATION_FILES.some((path) => path.includes("20261201120100_phase07_support_helpdesk.sql")));
+  assert.ok(A5_MIGRATION_FILES.some((path) => path.includes("exact safe task lifecycle function extracts")));
   assert.ok(A5_SKIPPED_MIGRATIONS.some((path) => path.includes("20261124120200_phase06_storage.sql")));
   assert.ok(A5_SKIPPED_MIGRATIONS.some((path) => path.includes("20261201120200_phase07_support_storage.sql")));
   assert.equal(A5_MIGRATION_FILES.some((path) => /seed\.sql|phase06_storage|phase07_support_storage/.test(path)), false);
@@ -176,6 +177,7 @@ test("A5 final SQL invariant keeps the finance, RLS, Support RPC, storage and no
   const sql = read("tests/fixtures/phase-a5/phase06-07-final-invariants.sql");
   const rls = read("tests/fixtures/phase-a5/nonfinancial-app-rls-enable.sql");
   const phase07 = read("supabase/migrations/20261201120100_phase07_support_helpdesk.sql");
+  const lifecycle = read("tests/fixtures/phase-a5/phase06-07-task-support-rollback-test.sql");
 
   assert.match(sql, /al_task_a5_scratch/);
   assert.match(sql, /170012/);
@@ -183,21 +185,20 @@ test("A5 final SQL invariant keeps the finance, RLS, Support RPC, storage and no
   assert.match(sql, /38 finance-excluded public policies/);
   assert.match(sql, /finance exclusion failed/);
   assert.match(sql, /support_create_ticket/);
-  assert.match(sql, /public\\.reserve_task/);
-  assert.match(sql, /public\\.submit_task/);
-  assert.match(sql, /private\\.close_campaign/);
-  assert.match(sql, /public\\.admin_cancel_campaign/);
+  assert.match(sql, /public\.reserve_task/);
+  assert.match(sql, /public\.submit_task/);
+  assert.match(sql, /private\.close_campaign/);
+  assert.match(sql, /public\.admin_cancel_campaign/);
   assert.match(sql, /admin_activity_logs/);
   assert.match(sql, /physical object was created/);
 
-  const lifecycle = read("tests/fixtures/phase-a5/phase06-07-task-support-rollback-test.sql");
-  assert.match(lifecycle, /public\\.reserve_task/);
-  assert.match(lifecycle, /public\\.submit_task/);
+  assert.match(lifecycle, /public\.reserve_task/);
+  assert.match(lifecycle, /public\.submit_task/);
   assert.match(lifecycle, /reward_transaction_id is null/i);
-  assert.match(lifecycle, /public\\.report_task_issue/);
-  assert.match(lifecycle, /public\\.admin_cancel_campaign/);
-  assert.match(lifecycle, /public\\.support_create_ticket/);
-  assert.match(lifecycle, /public\\.support_reply/);
+  assert.match(lifecycle, /public\.report_task_issue/);
+  assert.match(lifecycle, /public\.admin_cancel_campaign/);
+  assert.match(lifecycle, /public\.support_create_ticket/);
+  assert.match(lifecycle, /public\.support_reply/);
   assert.match(lifecycle, /rollback;/i);
   assert.match(rls, /alter table public\.\%I enable row level security/i);
   assert.match(phase07, /revoke all on public\.support_tickets, public\.support_messages/i);
