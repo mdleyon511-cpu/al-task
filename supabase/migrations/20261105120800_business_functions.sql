@@ -787,17 +787,6 @@ begin
     raise exception 'proof_screenshot_required' using errcode = 'check_violation';
   end if;
 
-  -- Bind the proof object to this authenticated Worker and this exact reservation.
-  -- This database-level check remains effective when a caller bypasses the UI/server action.
-  if split_part(v_path, '/', 1) <> v_uid::text
-     or split_part(v_path, '/', 2) <> p_reservation_id::text
-     or v_path !~ (
-       '^' || v_uid::text || '/' || p_reservation_id::text ||
-       '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](png|jpg|webp)$'
-     ) then
-    raise exception 'proof_screenshot_path_invalid' using errcode = 'check_violation';
-  end if;
-
   -- Find the campaign without locking, then lock in the global order.
   select r.campaign_id into v_cid
     from public.task_reservations r
