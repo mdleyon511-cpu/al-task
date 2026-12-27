@@ -138,23 +138,8 @@ begin
   perform set_config('request.jwt.claim.sub','f5a50000-0000-4000-8000-000000000003',true);
   perform public.admin_cancel_campaign('f5a50000-0000-4000-8000-000000000103','A5 rollback-only Admin cancellation');
 
-  if not exists (
-    select 1 from public.campaigns
-    where id = 'f5a50000-0000-4000-8000-000000000103'
-      and status = 'cancelled'
-      and unspent_amount_at_close = 0.05
-  ) then
-    raise exception 'A5 Admin cancellation did not preserve the no-refund reporting value';
-  end if;
-
-  select count(*) into v_count
-  from public.admin_activity_logs
-  where admin_user_id = 'f5a50000-0000-4000-8000-000000000003'
-    and action = 'cancel_campaign';
-  if v_count <> 1 then
-    raise exception 'A5 Admin cancellation did not create one audit record';
-  end if;
-
+  -- Owner-level assertions run after RESET ROLE, because the audit table is not
+  -- directly readable by authenticated clients.
   -- Exercise the Phase07 owner Support APIs through their SECURITY DEFINER RPC surface.
   perform set_config('request.jwt.claim.sub','f5a50000-0000-4000-8000-000000000002',true);
   perform public.support_create_ticket(
@@ -173,6 +158,34 @@ begin
     null
   );
 
+end;
+$a5_lifecycle$;
+
+reset role;
+
+-- Verify server-side audit and Support rows as the database owner. API clients
+-- deliberately have no direct SELECT grants on these protected tables.
+do $a5_owner_assertions$
+declare
+  v_count integer;
+begin
+  if not exists (
+    select 1 from public.campaigns
+    where id = 'f5a50000-0000-4000-8000-000000000103'
+      and status = 'cancelled'
+      and unspent_amount_at_close = 0.05
+  ) then
+    raise exception 'A5 Admin cancellation did not preserve the no-refund reporting value';
+  end if;
+
+  select count(*) into v_count
+  from public.admin_activity_logs
+  where admin_user_id = 'f5a50000-0000-4000-8000-000000000003'
+    and action = 'cancel_campaign';
+  if v_count <> 1 then
+    raise exception 'A5 Admin cancellation did not create one audit record';
+  end if;
+
   select count(*) into v_count
   from public.support_tickets
   where id = 'f5a50000-0000-4000-8000-000000000201'
@@ -189,9 +202,7 @@ begin
     raise exception 'A5 Support reply did not create the expected public message';
   end if;
 end;
-$a5_lifecycle$;
-
-reset role;
+$a5_owner_assertions$;
 
 -- All synthetic identities, campaigns, task proof metadata, reports, support entries,
 -- ticket events and Admin audit records are rolled back.
