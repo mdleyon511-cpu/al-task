@@ -148,7 +148,7 @@ insert into public.campaigns(
   'a5410000-0000-4000-8000-000000000001',
   'a5400000-0000-4000-8000-000000000001',
   'pro','manual','https://example.invalid/a54-task-proof',2,0,
-  0,0,0,0,'A5.4 synthetic proof metadata only.',
+  0.10000000,50,20,30,'A5.4 synthetic proof metadata only; no charge or reward settlement.',
   'a5420000-0000-4000-8000-000000000001'
 );
 
