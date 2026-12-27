@@ -1,7 +1,7 @@
 # A.6.4 — Backup, Restore, Rollback & Final Technical Readiness
 
 **Date:** 27 December 2026  
-**Status:** CI SUCCESS — synthetic PostgreSQL restore and automated readiness checks passed  
+**Status:** Local A.6.4 CI SUCCESS — Phase 19.2 rollback pairing and hosted Supabase restore remain unresolved release blockers  
 **Parent:** A.6.3 Draft PR #92  
 **Release tracker:** Issue #72 remains open. Production remains NO-GO.
 
@@ -31,6 +31,23 @@ Validate the existing backup/recovery design without touching real Supabase proj
 The synthetic PostgreSQL drill is a local archive/restore test only. It does not validate managed Supabase Auth data, Storage object bytes, hosted configuration, off-site encryption, PITR or a complete Supabase recovery. The full Supabase backup status remains **not restore-verified**. The existing export scripts describe their manifest as `created_checksums_verified_restore_not_verified`; that status must not be changed based on this local drill.
 
 A complete Supabase restore remains outstanding until an authorized owner arranges a separate disposable non-production Supabase project, securely restores and verifies database + Auth + Storage, and records the drill outcome. Production must never be used as the restore target.
+
+## Migration rollback gap — unresolved release blocker
+
+A repository-wide migration/rollback inventory found no paired rollback file for:
+
+`supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`
+
+The migration is additive in intent, but it adds/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A generic reverse script that blindly drops these objects could remove objects or data that pre-date this migration. **No ad hoc destructive rollback has been generated or executed.**
+
+The migration also defines `public.admin_review_pro_campaign_request`, which calls `private.apply_wallet_transaction` with the `campaign_charge` transaction type when approval is requested. That function path is explicitly outside A.6.4's non-financial test scope. No campaign approval, wallet mutation, charge, or related financial operation was invoked. The Phase 19.2 migration itself was not applied by this workflow to local, Staging or Production.
+
+Before this migration is applied to any environment, it remains blocked pending:
+- an object-by-object, data-aware rollback or forward-recovery plan covering the full migration;
+- separate review of the embedded campaign-charge path and its permission/transaction boundaries;
+- independent technical review and explicit project-owner approval.
+
+The automated PostgreSQL drill proves only the synthetic backup/restore harness. It does **not** prove a rollback for Phase 19.2. **Phase 19.2 rollback status: missing / not tested / not approved.**
 
 ## Final release gates
 
@@ -73,4 +90,4 @@ This is evidence for a PostgreSQL 17.12 logical dump/archive/restore cycle using
 
 The existing export manifest therefore remains `created_checksums_verified_restore_not_verified`. Full hosted Supabase Auth + database + Storage recovery is still **not performed** and remains a separate owner-approved, disposable non-production operation. No RPO/RTO, retention, encryption/key custody or off-site destination decision is inferred from CI.
 
-ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. Production remains NO-GO.
+ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. The final report-only update and the rollback-gap test update must receive their own successful branch/PR CI run before this evidence is treated as the final PR-head status. Production remains NO-GO.
