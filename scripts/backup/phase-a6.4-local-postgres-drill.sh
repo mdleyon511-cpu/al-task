@@ -37,16 +37,42 @@ created_source=false
 created_restore=false
 
 cleanup() {
+  local original_status=$?
+  local cleanup_failed=false
+  local remaining_databases=""
+
+  trap - EXIT
   set +e
+
   if [[ "$created_restore" == "true" ]]; then
     docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-      -c "DROP DATABASE IF EXISTS al_task_a64_restore WITH (FORCE)" >/dev/null 2>&1
+      -c "DROP DATABASE IF EXISTS al_task_a64_restore WITH (FORCE)" >/dev/null 2>&1 || cleanup_failed=true
   fi
   if [[ "$created_source" == "true" ]]; then
     docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-      -c "DROP DATABASE IF EXISTS al_task_a64_source WITH (FORCE)" >/dev/null 2>&1
+      -c "DROP DATABASE IF EXISTS al_task_a64_source WITH (FORCE)" >/dev/null 2>&1 || cleanup_failed=true
   fi
+
+  remaining_databases="$(docker exec "$container_id" psql -X -A -t -U postgres -d postgres \
+    -c "SELECT count(*) FROM pg_database WHERE datname IN ('al_task_a64_source','al_task_a64_restore')" 2>/dev/null)"
+  if [[ "$remaining_databases" != "0" ]]; then
+    echo "Temporary database cleanup verification failed." >&2
+    cleanup_failed=true
+  fi
+
   rm -rf -- "$scratch_dir"
+  if [[ -e "$scratch_dir" ]]; then
+    echo "Temporary archive directory cleanup verification failed." >&2
+    cleanup_failed=true
+  fi
+
+  if [[ "$cleanup_failed" == "true" ]]; then
+    echo "A.6.4 cleanup FAILED; disposable resources may remain in the ephemeral CI service." >&2
+    exit 1
+  fi
+
+  echo "A.6.4 cleanup verification: both temporary databases and the archive directory were removed."
+  exit "$original_status"
 }
 trap cleanup EXIT
 
