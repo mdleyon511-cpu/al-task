@@ -119,7 +119,7 @@ select set_config('request.jwt.claim.sub','a5200000-0000-4000-8000-000000000001'
 do $owner_read$
 declare v_count integer;
 begin
-  select count(*) into v_count from public.campaigns
+  select count(id) into v_count from public.campaigns
    where id='a5210000-0000-4000-8000-000000000001';
   if v_count <> 1 then raise exception 'A5.2 advertiser cannot read own campaign row'; end if;
 
@@ -142,7 +142,7 @@ begin
   select count(*) into v_count from public.task_reservations;
   if v_count <> 1 then raise exception 'A5.2 worker cannot read exactly their own reservation'; end if;
 
-  select count(*) into v_count from public.campaigns;
+  select count(id) into v_count from public.campaigns;
   if v_count <> 0 then raise exception 'A5.2 worker has direct campaign-table visibility'; end if;
 end;
 $worker_read$;
