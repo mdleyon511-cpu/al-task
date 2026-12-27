@@ -91,7 +91,7 @@ test("A5.2 keeps all public schema tables RLS-enabled and extends the base audit
 test("A5.2 refuses a Phase06 source where the Pro review permission seed has changed", () => {
   const source = read("../../supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql");
   assert.throws(
-    () => adaptPhase06CampaignExtensionForFinanceExcludedScratch(source.replace("pro_campaigns.review", "pro_campaigns.approve")),
+    () => adaptPhase06CampaignExtensionForFinanceExcludedScratch(source.replaceAll("pro_campaigns.review", "pro_campaigns.approve")),
     /expected exactly one source contract|unexpected Phase06 Pro-review permission seed/,
   );
 });
