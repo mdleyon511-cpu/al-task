@@ -96,7 +96,7 @@ async function waitForServer() {
   throw startupError();
 }
 
-async function checkRoute(path, expectedStatus) {
+async function checkRoute(path, expectedStatus, { marker, html = true } = {}) {
   const response = await fetch(new URL(path, origin), {
     method: "GET",
     redirect: "manual",
@@ -109,7 +109,7 @@ async function checkRoute(path, expectedStatus) {
   }
 
   const contentType = response.headers.get("content-type") || "";
-  if (expectedStatus === 200 && !contentType.includes("text/html")) {
+  if (expectedStatus === 200 && html && !contentType.includes("text/html")) {
     throw new Error(path + " did not return an HTML document.");
   }
 
@@ -133,25 +133,98 @@ async function checkRoute(path, expectedStatus) {
     throw new Error(path + " exceeded the 1 MiB route-smoke response cap.");
   }
   result.bytes = body.byteLength;
+  if (marker && !body.subarray(0, 256 * 1024).toString("utf8").includes(marker)) {
+    throw new Error(path + " did not contain its expected page marker.");
+  }
   return result;
+}
+
+async function checkProtectedRoute(path) {
+  const response = await fetch(new URL(path, origin), {
+    method: "GET",
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+    headers: { accept: "text/html,application/json" },
+  });
+
+  if (response.status !== 307 && response.status !== 308) {
+    throw new Error(path + " did not redirect a signed-out visitor to sign-in (HTTP " + response.status + ").");
+  }
+
+  const location = response.headers.get("location");
+  if (!location) throw new Error(path + " returned an auth redirect without a Location header.");
+  const destination = new URL(location, origin);
+  if (
+    destination.origin !== origin ||
+    destination.pathname !== "/login" ||
+    destination.searchParams.get("next") !== path
+  ) {
+    throw new Error(path + " did not preserve its safe same-origin sign-in destination.");
+  }
+
+  const body = Buffer.from(await response.arrayBuffer());
+  if (body.byteLength > 1024 * 1024) {
+    throw new Error(path + " exceeded the 1 MiB protected-route smoke response cap.");
+  }
+
+  return {
+    path,
+    status: response.status,
+    redirectTo: destination.pathname,
+    next: destination.searchParams.get("next"),
+    bytes: body.byteLength,
+  };
 }
 
 try {
   await waitForServer();
 
   const routeChecks = [];
-  routeChecks.push(await checkRoute("/login", 200));
-  routeChecks.push(await checkRoute("/signup", 200));
+  const publicRoutes = [
+    { path: "/", marker: "AL Task" },
+    { path: "/login", marker: "Sign in" },
+    { path: "/signup", marker: "Create your account" },
+    { path: "/forgot-password", marker: "Reset your password" },
+    { path: "/reset-password", marker: "Link expired" },
+    { path: "/support", marker: "Support" },
+    { path: "/maintenance", marker: "Scheduled maintenance" },
+    { path: "/robots.txt", html: false },
+    { path: "/sitemap.xml", html: false },
+  ];
+  for (const route of publicRoutes) {
+    routeChecks.push(await checkRoute(route.path, 200, {
+      marker: route.marker,
+      html: route.html !== false,
+    }));
+  }
 
-  // The CI job deliberately provides no CRON_SECRET. These checks prove both
-  // protected entry points fail closed before any job processing can begin.
-  routeChecks.push(await checkRoute("/api/cron/background-jobs", 503));
-  routeChecks.push(await checkRoute("/api/cron/email-delivery", 503));
+  const protectedRoutes = [
+    "/account",
+    "/profile",
+    "/worker",
+    "/worker/tasks",
+    "/advertiser",
+    "/advertiser/campaigns",
+    "/admin",
+  ];
+  for (const path of protectedRoutes) {
+    routeChecks.push(await checkProtectedRoute(path));
+  }
+
+  // No CRON_SECRET is available to this server. Fail closed before job work.
+  const cronRoutes = [
+    "/api/cron/background-jobs",
+    "/api/cron/email-delivery",
+    "/api/cron/announcements",
+  ];
+  for (const path of cronRoutes) {
+    routeChecks.push(await checkRoute(path, 503, { html: false }));
+  }
 
   const config = readLoadConfig({
     AL_TASK_LOAD_ENV: "local",
     AL_TASK_LOAD_BASE_URL: origin,
-    AL_TASK_LOAD_PATHS: "/login,/signup",
+    AL_TASK_LOAD_PATHS: "/,/login,/signup,/support",
     AL_TASK_LOAD_CONCURRENCY: "2",
     AL_TASK_LOAD_DURATION_SECONDS: "15",
     AL_TASK_LOAD_MAX_REQUESTS: "40",
