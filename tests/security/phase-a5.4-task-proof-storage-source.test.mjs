@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("A5.4 uses the existing private image-only task-proofs bucket and SELECT-only owner/reviewer policy", () => {
+test("A5.4 reuses the existing private image-only task-proofs bucket and SELECT-only owner/reviewer policy", () => {
   const migration = read("../../supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql");
   assert.match(migration, /'task-proofs','task-proofs',false,5242880,array\['image\/png','image\/jpeg','image\/webp'\]/);
   assert.match(migration, /create policy a34_task_proofs_read[\s\S]*?for select to authenticated/);
@@ -14,27 +14,41 @@ test("A5.4 uses the existing private image-only task-proofs bucket and SELECT-on
   assert.doesNotMatch(migration, /\('deposit-proofs'\s*,/);
 });
 
-test("A5.4 scratch catalog adapter is local metadata-only and enforces Storage RLS", () => {
-  const adapter = read("../../tests/fixtures/phase-a5.4/storage-catalog-adapter.sql");
-  assert.match(adapter, /create schema storage/);
-  assert.match(adapter, /create table storage\.buckets/);
-  assert.match(adapter, /create table storage\.objects/);
-  assert.match(adapter, /alter table storage\.buckets enable row level security/);
-  assert.match(adapter, /alter table storage\.objects enable row level security/);
-  assert.match(adapter, /create function storage\.foldername\(name text\)/);
-  assert.match(adapter, /grant select, insert on storage\.objects to anon, authenticated/);
-  assert.doesNotMatch(adapter, /https?:\/\/|fetch\(|signedurl|createSignedUrl|upload\(/i);
+test("A5.4 uses the same local-only Storage catalog already created by the A.4 bootstrap", () => {
+  const bootstrap = read("../../tests/fixtures/phase-a4/postgres-bootstrap.sql");
+  assert.match(bootstrap, /create schema if not exists storage/);
+  assert.match(bootstrap, /create table storage\.buckets/);
+  assert.match(bootstrap, /create table storage\.objects/);
+  assert.match(bootstrap, /alter table storage\.buckets enable row level security/);
+  assert.match(bootstrap, /alter table storage\.objects enable row level security/);
+  assert.match(bootstrap, /create or replace function storage\.foldername\(name text\)/);
+  assert.doesNotMatch(bootstrap, /https?:\/\/|fetch\(|signedurl|createSignedUrl|upload\(/i);
 });
 
-test("A5.4 runner refuses hosted credentials and executes only exact A3.4 source on the fixed loopback scratch DB", () => {
+test("A5.4 runner requires the fixed A4 scratch baseline and refuses hosted credentials", () => {
   const runner = read("../../scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs");
   assert.match(runner, /validateScratchDatabaseUrl/);
-  assert.match(runner, /127\.0\.0\.1/);
+  assert.match(runner, /REQUIRED_DATABASE = "al_task_a4_scratch"/);
+  assert.match(runner, /storage-catalog-ready/);
   assert.match(runner, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(runner, /20261226153000_phase_a3_storage_ownership_policies\.sql/);
   assert.match(runner, /phase_a5_4_task_proof_storage_scratch_test\.sql/);
   assert.match(runner, /stagingTouched: false/);
   assert.match(runner, /productionTouched: false/);
+});
+
+test("A5.3 database RPC binds proof path to the authenticated Worker and exact reservation", () => {
+  const migration = read("../../supabase/migrations/20261105120800_business_functions.sql");
+  const start = migration.indexOf("create or replace function public.submit_task(");
+  const end = migration.indexOf("create or replace function public.report_task_issue(", start);
+  const submit = migration.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(submit, /split_part\(v_path, '\/', 1\) <> v_uid::text/);
+  assert.match(submit, /split_part\(v_path, '\/', 2\) <> p_reservation_id::text/);
+  assert.match(submit, /proof_screenshot_path_invalid/);
+  assert.match(submit, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
+  assert.doesNotMatch(submit, /wallet_transactions|apply_wallet_transaction/);
+  assert.ok(submit.indexOf("proof_screenshot_path_invalid") < submit.indexOf("-- Find the campaign without locking"));
 });
 
 test("A5.4 task action derives its proof path from server session identity and exact reservation", () => {
@@ -97,11 +111,10 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
   assert.match(sql, /private\.has_admin_permission\('task_reviews\.view'\)/);
 });
 
-test("A5.4 makes the proof Storage boundary explicit without pretending to upload bytes or create signed URLs in scratch", () => {
+test("A5.4 states the scratch boundary honestly: metadata only, no bytes or Storage API simulation", () => {
   const runner = read("../../scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs");
-  const adapter = read("../../tests/fixtures/phase-a5.4/storage-catalog-adapter.sql");
   assert.match(runner, /syntheticProofMetadataOnly: true/);
   assert.match(runner, /physicalStorageUploads: false/);
   assert.match(runner, /StorageHttpApiOrSignedUrlSimulation: false/);
-  assert.match(adapter, /does NOT implement the Storage HTTP API/);
+  assert.match(runner, /tests\/fixtures\/phase-a4\/postgres-bootstrap\.sql/);
 });
