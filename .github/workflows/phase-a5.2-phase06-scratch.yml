@@ -1,0 +1,72 @@
+name: AL Task — A.5.2 Phase06 Finance-Excluded Campaign Scratch Replay
+
+on:
+  push:
+    branches:
+      - security/phase-a5.2-phase06-schema-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a5-phase06-07-scratch-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a5-2-phase06-scratch-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase06-campaign-scratch:
+    name: PostgreSQL 17.12 Phase06 campaign/task schema replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a52-local-only-password
+          POSTGRES_DB: al_task_a4_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d al_task_a4_scratch"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      A4_SCRATCH_DATABASE_URL: postgresql://postgres:a52-local-only-password@127.0.0.1:5432/al_task_a4_scratch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Rebuild the verified A.4 non-financial baseline
+        run: npm run qa:phase-a4-scratch
+
+      - name: Verify A.4 source contracts
+        run: node --test tests/security/phase-a4-nonfinancial-scratch-source.test.mjs
+
+      - name: Replay A.5.1 Phase07 Support schema and tests
+        run: npm run qa:phase-a5-phase07-scratch
+
+      - name: Verify A.5.1 source contracts
+        run: node --test tests/security/phase-a5-phase07-support-source.test.mjs
+
+      - name: Replay A.5.2 Phase06 finance-excluded campaign/task schema
+        run: npm run qa:phase-a5.2-scratch
+
+      - name: Verify A.5.2 source contracts
+        run: node --test tests/security/phase-a5.2-phase06-source.test.mjs
