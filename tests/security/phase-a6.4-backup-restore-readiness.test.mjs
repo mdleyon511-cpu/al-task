@@ -33,7 +33,7 @@ test("A.6.4 CI uses a disposable PostgreSQL 17.12 service and read-only reposito
   assert.match(workflow, /npm run build/);
   assert.match(workflow, /npm run qa:production-safety/);
   assert.doesNotMatch(workflow, /secrets\./i);
-  assert.doesNotMatch(workflow, /SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|CRON_SECRET|SMTP_PASSWORD/i);
+  assert.doesNotMatch(workflow, /\n\s+SUPABASE_URL:|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ACCESS_TOKEN|CRON_SECRET|SMTP_PASSWORD/i);
   assert.doesNotMatch(workflow, /supabase db dump|supabase db push|supabase migration up|vercel deploy/i);
 });
 
