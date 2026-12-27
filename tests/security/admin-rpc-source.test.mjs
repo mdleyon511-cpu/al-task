@@ -208,7 +208,7 @@ test("A.3.7.3 exposes only owner/Admin network-event history and removes service
   assert.match(data, /EVENT_COLUMNS = "id,user_network_account_id,action,previous_status,new_status,created_at"/);
   assert.match(data, /\.from\("network_account_events"\)\.select\(EVENT_COLUMNS\)/);
 
-  assert.match(sqlTest, /owner sees stranger event row/);
+  assert.match(sqlTest, /owner can read stranger event row/);
   assert.match(sqlTest, /stranger can read owner event/);
   assert.match(sqlTest, /verification Admin sees/);
   assert.match(sqlTest, /actor_id was directly selectable/);
@@ -253,7 +253,7 @@ test("A.3.7.3 narrows append-only network event history to owner/Admin safe colu
   assert.match(data,/\.from\("network_account_events"\)\.select\(EVENT_COLUMNS\)/);
 
   for (const assertion of [
-    /owner sees stranger event row/,
+    /owner can read stranger event row/,
     /stranger can read owner event/,
     /verification Admin sees/,
     /actor_id was directly selectable/,
