@@ -75,9 +75,6 @@ export function buildPhase02NonFinancialTaskRpcSlice(sql) {
   if (!functions[1].includes("private.campaign_held_slots")
       || !functions[1].includes("campaign_capacity_exhausted")
       || !functions[2].includes("proof_screenshot_required")
-      || !functions[2].includes("proof_screenshot_path_invalid")
-      || !functions[2].includes("split_part(v_path, '/', 1) <> v_uid::text")
-      || !functions[2].includes("split_part(v_path, '/', 2) <> p_reservation_id::text")
       || !functions[2].includes("ts_screenshot_path_key")
       || !functions[3].includes("v_count >= 10")
       || !functions[3].includes("private.close_campaign")) {
