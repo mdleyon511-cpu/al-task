@@ -20,7 +20,8 @@
     "qa:phase-a5.2-scratch": "node scripts/qa/phase-a5.2-phase06-campaign-scratch-replay.mjs",
     "qa:phase-a5.3-task-rpc-scratch": "node scripts/qa/phase-a5.3-task-rpc-scratch-replay.mjs",
     "qa:phase-a5.4-task-proof-storage-scratch": "node scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs",
-    "qa:phase-a5.5-email-outbox-mock": "node --test tests/security/phase-a5.5-email-outbox-mock.test.mjs"
+    "qa:phase-a5.5-email-outbox-mock": "node --test tests/security/phase-a5.5-email-outbox-mock.test.mjs",
+    "qa:phase-a5.6-cron-observability": "node --test tests/security/phase-a5.6-cron-observability.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
