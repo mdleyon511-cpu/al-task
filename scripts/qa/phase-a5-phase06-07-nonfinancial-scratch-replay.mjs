@@ -84,6 +84,7 @@ function psqlArgs(databaseUrl) {
 function runPsql(databaseUrl, sql, label) {
   const result = spawnSync("psql", psqlArgs(databaseUrl), {
     input: sql, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, windowsHide: true,
+    env: { ...process.env, PGPASSWORD: decodeURIComponent(databaseUrl.password) },
   });
   if (result.error) throw new Error("A5 " + label + " could not start psql: " + result.error.message);
   if (result.status !== 0) {
