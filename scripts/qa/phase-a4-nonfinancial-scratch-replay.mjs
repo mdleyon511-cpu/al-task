@@ -210,7 +210,11 @@ function main() {
     throw new Error("A4 refuses unexpected scratch target/version. Received: " + identity);
   }
 
-  const applied = [];
+  const bootstrapPath = "tests/fixtures/phase-a4/postgres-bootstrap.sql";
+  const bootstrapSql = readRepoFile(bootstrapPath);
+  runPsql(databaseUrl, bootstrapSql, bootstrapPath);
+
+  const applied = [{ path: bootstrapPath, sha256: sha256(bootstrapSql), status: "passed" }];
   for (const path of plan.migrationFiles) {
     const migration = buildMigrationRecord(path);
     runPsql(databaseUrl, migration.sql, path);
