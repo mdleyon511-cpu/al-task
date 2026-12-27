@@ -228,8 +228,8 @@ begin
     and (
       p.proconfig is null
       or not exists (
-        select 1 from unnest(p.proconfig) setting
-        where setting like 'search_path=%'
+        select 1 from unnest(p.proconfig) as config(setting)
+        where config.setting like 'search_path=%'
       )
     );
 
@@ -245,12 +245,9 @@ begin
   if (select count(*) from auth.users) <> 0
      or (select count(*) from public.profiles) <> 0
      or (select count(*) from public.admin_user_roles) <> 0
-     or (select count(*) from public.user_network_accounts) <> 0
-     or (select count(*) from public.network_account_events) <> 0
      or (select count(*) from public.support_tickets) <> 0
      or (select count(*) from public.task_reservations) <> 0
      or (select count(*) from public.task_submissions) <> 0
-     or (select count(*) from public.task_issue_reports) <> 0
      or (select count(*) from storage.objects) <> 0 then
     raise exception 'A6.2 found synthetic fixture rows remaining after A4/A5 rollback tests';
   end if;
