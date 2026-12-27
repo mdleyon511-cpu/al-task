@@ -93,3 +93,17 @@ test("A5.3 public task RPC source functions keep SECURITY DEFINER and empty sear
     assert.match(functionSql, /set search_path\s*=\s*''/i);
   }
 });
+
+
+test("A5.3 submit_task binds proof storage paths to the authenticated owner and exact reservation", () => {
+  const source = read("../../supabase/migrations/20261105120800_business_functions.sql");
+  const adapted = buildPhase02NonFinancialTaskRpcSlice(source);
+  const start = adapted.indexOf("create or replace function public.submit_task(");
+  const next = adapted.indexOf("create or replace function public.report_task_issue(", start + 10);
+  const submit = adapted.slice(start, next);
+  assert.match(submit, /split_part\(v_path, '\/', 1\) <> v_uid::text/);
+  assert.match(submit, /split_part\(v_path, '\/', 2\) <> p_reservation_id::text/);
+  assert.match(submit, /proof_screenshot_path_invalid/);
+  assert.match(submit, /\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
+  assert.doesNotMatch(submit, /wallet_transactions|apply_wallet_transaction/);
+});
