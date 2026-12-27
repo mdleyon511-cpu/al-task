@@ -63,7 +63,7 @@ function main() {
     "  || (select count(*) from storage.buckets where id=any(array['network-evidence','task-proofs','support-attachments']) and public=false and file_size_limit=5242880) || '|'",
     "  || (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and cmd='SELECT' and policyname=any(array['a34_network_evidence_read','a34_task_proofs_read','a34_support_attachments_read','al_support_read_own','al_support_read_admin'])) || '|'",
     "  || (select count(*) from storage.objects) || '|'",
-    "  || case when exists (select 1 from pg_event_trigger e join pg_proc p on p.oid=e.evtfoid join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='rls_auto_enable' and e.evtenabled='O') then 'rls-trigger-enabled' else 'rls-trigger-missing' end;",
+
   ].join("\n"), "integrated baseline preflight");
   const fields = identity.split("|");
   const validBaseline = fields.length === 13
@@ -78,8 +78,7 @@ function main() {
     && fields[8] === "0"
     && fields[9] === "3"
     && fields[10] === "5"
-    && fields[11] === "0"
-    && fields[12] === "rls-trigger-enabled";
+    && fields[11] === "0";
   if (!validBaseline) {
     throw new Error("A6.2 refuses an unexpected A4-A5 integrated baseline; received " + identity);
   }
@@ -116,7 +115,7 @@ function main() {
     adminApiExecutableFunctions: 0,
     authenticatedWorkerTaskRpcs: 3,
     workerRpcAnonOrServiceRoleExecution: false,
-    rlsAutoEnableEventTrigger: "enabled",
+    rlsAutoEnableEventTrigger: "deferred-not-applied-in-A4-A5-safe-replay-scope",
     privateEvidenceBuckets: 3,
     authenticatedStorageReadPolicies: 5,
     evidenceStorageWritePolicies: 0,
