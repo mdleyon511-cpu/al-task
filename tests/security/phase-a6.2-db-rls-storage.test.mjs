@@ -8,13 +8,13 @@ test("A6.2 workflow replays the complete database dependency chain in order on d
   const workflow = read(".github/workflows/phase-a6.2-db-rls-storage-regression.yml");
   const ordered = [
     "npm ci",
+    "npm run qa:phase-a6.2-db-rls-storage-contract",
     "npm run qa:phase-a4-scratch",
     "npm run qa:phase-a5-phase07-scratch",
     "npm run qa:phase-a5.2-scratch",
     "npm run qa:phase-a5.3-task-rpc-scratch",
     "npm run qa:phase-a5.4-task-proof-storage-scratch",
     "npm run qa:phase-a6.2-db-rls-storage-scratch",
-    "npm run qa:phase-a6.2-db-rls-storage-contract",
   ];
   let previous = -1;
   for (const command of ordered) {
