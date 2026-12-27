@@ -1,0 +1,84 @@
+name: AL Task — A.6.2 Integrated Database, RLS & Storage Regression
+
+on:
+  push:
+    branches:
+      - security/phase-a6.2-db-rls-storage-regression-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a6.1-qa-baseline-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-2-db-rls-storage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrated-db-rls:
+    name: PostgreSQL 17.12 — A4 through A5.4 migration replay and integrated RLS checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a62-local-only-password
+          POSTGRES_DB: al_task_a4_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d al_task_a4_scratch"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      A4_SCRATCH_DATABASE_URL: postgresql://postgres:a62-local-only-password@127.0.0.1:5432/al_task_a4_scratch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Ensure PostgreSQL client is available
+        run: |
+          if command -v psql >/dev/null 2>&1; then
+            psql --version
+          else
+            sudo apt-get update -qq
+            sudo apt-get install --yes postgresql-client
+            psql --version
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify A.6.2 integrated DB/RLS source contracts
+        run: npm run qa:phase-a6.2-db-rls-storage-contract
+
+      - name: Replay A.4 non-financial database, RLS and Admin baseline
+        run: npm run qa:phase-a4-scratch
+
+      - name: Replay A.5.1 Support/helpdesk schema and tests
+        run: npm run qa:phase-a5-phase07-scratch
+
+      - name: Replay A.5.2 Phase06 campaign/task schema and tests
+        run: npm run qa:phase-a5.2-scratch
+
+      - name: Replay A.5.3 Worker task lifecycle RPCs and tests
+        run: npm run qa:phase-a5.3-task-rpc-scratch
+
+      - name: Replay A.5.4 private task-proof policy and forward path-binding migration
+        run: npm run qa:phase-a5.4-task-proof-storage-scratch
+
+      - name: Run integrated RLS, Admin ACL, Storage and rollback invariants
+        run: npm run qa:phase-a6.2-db-rls-storage-scratch
