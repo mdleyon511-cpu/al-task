@@ -7,6 +7,7 @@ import {
   MIGRATION_PLAN,
   REGRESSION_PLAN,
   adaptA32MigrationForFinanceExcludedScratch,
+  adaptA32RegressionTestForFinanceExcludedScratch,
   extractSqlFunction,
   validateScratchDatabaseUrl,
 } from "../../scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs";
@@ -125,4 +126,19 @@ test("A.4 preserves A3.2 non-financial grants/policies while replacing only fina
   assert.match(replaySql, /excluded finance table was imported/);
   assert.doesNotMatch(replaySql, /v_finance_tables/);
   assert.doesNotMatch(replaySql, /finance column public\.%\.% is exposed/);
+});
+
+
+test("A.4 preserves the original owner/stranger/Moderator RLS assertions without creating finance tables", () => {
+  const source = read("supabase/tests/phase_a3_nonfinancial_rls_test.sql");
+  const replaySql = adaptA32RegressionTestForFinanceExcludedScratch(source);
+
+  assert.match(replaySql, /owner_assertions/);
+  assert.match(replaySql, /stranger_assertions/);
+  assert.match(replaySql, /moderator_assertions/);
+  assert.match(replaySql, /expected 14 consolidated non-financial policies/);
+  assert.match(replaySql, /excluded finance table is present/);
+  assert.doesNotMatch(replaySql, /select 1 from public\.wallets/i);
+  assert.doesNotMatch(replaySql, /perform 1 from public\.payment_methods/i);
+  assert.doesNotMatch(replaySql, /v_finance text\[\]/);
 });
