@@ -84,9 +84,12 @@ function main() {
   // The A.4 postgres-bootstrap fixture already creates the local-only Storage
   // catalog; A3.4 installed its policies in the A.4 replay. Re-apply the exact
   // idempotent A3.4 source to prove the policy contract remains reproducible.
+  // A3.4 already ran in the A.4 baseline. Do not re-run it here: its explicit
+  // legacy-policy cleanup also removes A5.1's al_support_* policies before
+  // recreating the consolidated support-attachments policy. A5.4 verifies the
+  // existing three A3.4 policies and preserves both A5.1 support policies.
   const storageMigrationPath = "supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql";
   const storageMigration = readRepoFile(storageMigrationPath);
-  runPsql(databaseUrl, storageMigration, storageMigrationPath + " (exact idempotent A3.4 source)");
 
   const testPath = "supabase/tests/phase_a5_4_task_proof_storage_scratch_test.sql";
   const regression = readRepoFile(testPath);
@@ -113,6 +116,7 @@ function main() {
     storageCatalogBootstrapSha256: sha256(bootstrap),
     storageMigrationPath,
     storageMigrationSha256: sha256(storageMigration),
+    storageMigrationExecuted: false,
     regressionPath: testPath,
     regressionSha256: sha256(regression),
     database: REQUIRED_DATABASE,
