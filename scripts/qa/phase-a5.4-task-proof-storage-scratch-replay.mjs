@@ -95,13 +95,14 @@ function main() {
   const final = runPsql(databaseUrl, [
     "select",
     "  (select count(*) from storage.buckets where id in ('network-evidence','task-proofs','support-attachments') and public is false and file_size_limit=5242880) || '|' ||",
-    "  (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and cmd='SELECT') || '|' ||",
+    "  (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and cmd='SELECT'",
+    "     and policyname=any(array['a34_network_evidence_read','a34_task_proofs_read','a34_support_attachments_read','al_support_read_own','al_support_read_admin'])) || '|' ||",
     "  (select count(*) from storage.objects) || '|' ||",
     "  (select count(*) from auth.users where id::text like 'a5400000-0000-4000-8000-%') || '|' ||",
     "  (select count(*) from public.task_submissions where proof_screenshot_path like 'a5400000-0000-4000-8000-%');",
   ].join("\n"), "post-rollback invariants");
-  if (final !== "3|3|0|0|0") {
-    throw new Error("A5.4 rollback/final invariant mismatch; expected 3|3|0|0|0, received " + final);
+  if (final !== "3|5|0|0|0") {
+    throw new Error("A5.4 rollback/final invariant mismatch; expected 3|5|0|0|0, received " + final);
   }
 
   const bootstrapPath = "tests/fixtures/phase-a4/postgres-bootstrap.sql";
@@ -117,7 +118,9 @@ function main() {
     database: REQUIRED_DATABASE,
     postgresServerVersion: "17.12",
     privateBuckets: 3,
-    authenticatedSelectPolicies: 3,
+    a34StorageReadPolicies: 3,
+    authenticatedSelectPolicies: 5,
+    phase07SupportReadPoliciesPreserved: 2,
     browserWritePolicies: 0,
     anonymousReadPolicies: 0,
     syntheticProofMetadataOnly: true,
