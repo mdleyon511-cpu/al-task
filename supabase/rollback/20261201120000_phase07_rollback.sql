@@ -1,6 +1,6 @@
 -- =============================================================================
 -- AL Task - Phase 07 ROLLBACK (support tickets / help desk). NOT executed by any script: review it, test it on a scratch copy, run it yourself.
--- Never run against Production without a verified backup. Returns the Phase 02 support behaviour.
+-- Never run against Production without a verified backup. The Phase02 support tables remain RLS-enabled and direct API access stays revoked; Phase07 RPCs are not restored by this rollback.
 -- DATA CONSEQUENCES (read first):
 --   * support_internal_notes, support_attachments and support_ticket_events are DROPPED with all rows (export them first if you need them).
 --   * The new ticket columns are dropped: category, description, priority, assignment and ticket numbers are lost.
@@ -126,53 +126,20 @@ begin
 end;
 $$;
 
--- 6. Phase 02 grants and policies (verbatim from 20261105120900)
+-- 6. A3-compatible fail-closed support boundary.
+-- Do not restore legacy browser INSERT/UPDATE access during rollback.
+alter table public.support_tickets enable row level security;
+alter table public.support_messages enable row level security;
+revoke all on table public.support_tickets, public.support_messages from public, anon, authenticated, service_role;
 drop policy if exists st_select_own on public.support_tickets;
 drop policy if exists st_select_admin on public.support_tickets;
+drop policy if exists st_insert_own on public.support_tickets;
+drop policy if exists st_close_own on public.support_tickets;
+drop policy if exists st_update_admin on public.support_tickets;
 drop policy if exists sm_select_own on public.support_messages;
 drop policy if exists sm_select_admin on public.support_messages;
-grant select on public.support_tickets, public.support_messages to authenticated;
-grant insert (user_id, panel_role, subject) on public.support_tickets to authenticated;
-grant update (status) on public.support_tickets to authenticated;
-grant insert (ticket_id, sender_id, sender_type, body) on public.support_messages to authenticated;
-
-create policy st_select_own on public.support_tickets
-  for select to authenticated using (user_id = (select auth.uid()));
-create policy st_select_admin on public.support_tickets
-  for select to authenticated using ((select private.has_admin_permission('support.view')));
-create policy st_insert_own on public.support_tickets
-  for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.user_roles ur where ur.user_id = (select auth.uid()) and ur.role = panel_role)
-  );
--- Owners can only CLOSE their own open ticket; the guard trigger blocks reopening.
-create policy st_close_own on public.support_tickets
-  for update to authenticated
-  using (user_id = (select auth.uid()) and status <> 'closed')
-  with check (user_id = (select auth.uid()) and status = 'closed');
-create policy st_update_admin on public.support_tickets
-  for update to authenticated
-  using ((select private.has_admin_permission('support.reply')))
-  with check ((select private.has_admin_permission('support.reply')));
-
-create policy sm_select_own on public.support_messages
-  for select to authenticated
-  using (exists (select 1 from public.support_tickets t where t.id = ticket_id and t.user_id = (select auth.uid())));
-create policy sm_select_admin on public.support_messages
-  for select to authenticated using ((select private.has_admin_permission('support.view')));
-create policy sm_insert_user on public.support_messages
-  for insert to authenticated
-  with check (
-    sender_type = 'user' and sender_id = (select auth.uid())
-    and exists (select 1 from public.support_tickets t where t.id = ticket_id and t.user_id = (select auth.uid()))
-  );
-create policy sm_insert_admin on public.support_messages
-  for insert to authenticated
-  with check (
-    sender_type = 'admin' and sender_id = (select auth.uid())
-    and (select private.has_admin_permission('support.reply'))
-  );
+drop policy if exists sm_insert_user on public.support_messages;
+drop policy if exists sm_insert_admin on public.support_messages;
 
 -- -----------------------------------------------------------------------------
 -- 9. Notifications, announcements, guides, rules, settings, achievements
