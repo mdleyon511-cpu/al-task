@@ -102,6 +102,8 @@ test("A.4 scratch runner and invariants enforce the finance-excluded, disposable
   assert.match(invariants, /finance tables must not be present/);
   assert.match(invariants, /API-executable/);
   assert.match(acl, /finance-excluded ACL baseline/i);
+  assert.match(acl, /alter table public\\.profiles enable row level security/i);
+  assert.match(acl, /alter table public\\.network_account_evidence enable row level security/i);
   assert.match(bootstrap, /create schema if not exists auth/i);
   assert.match(bootstrap, /create schema if not exists storage/i);
   assert.match(bootstrap, /alter table storage\.objects enable row level security/i);
