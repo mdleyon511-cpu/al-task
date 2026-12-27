@@ -130,9 +130,9 @@ test("Phase 19.2 remains blocked because its paired rollback is missing and cont
   );
 
   assert.equal(matchingRollback, false, "do not claim the Phase 19.2 migration has a paired rollback");
-  assert.match(migration, /alter type public\\.pro_campaign_category add value if not exists/);
-  assert.match(migration, /create or replace function public\\.admin_review_pro_campaign_request/);
-  assert.match(migration, /private\\.apply_wallet_transaction/);
+  assert.ok(migration.includes("alter type public.pro_campaign_category add value if not exists"));
+  assert.ok(migration.includes("create or replace function public.admin_review_pro_campaign_request"));
+  assert.ok(migration.includes("private.apply_wallet_transaction"));
   assert.match(migration, /'campaign_charge'/);
 
   const report = await read("docs/audits/phase-a6.4-backup-restore-readiness.md");
