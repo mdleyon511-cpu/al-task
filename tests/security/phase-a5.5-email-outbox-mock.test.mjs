@@ -225,6 +225,8 @@ test("A5.5: mock validation suite does not execute a live SMTP adapter or publis
   assert.match(workflow, /permissions:[\s\S]*contents: read/);
   assert.doesNotMatch(workflow, /secrets\./i);
   assert.doesNotMatch(workflow, /SMTP_PASSWORD:|CRON_SECRET:|SUPABASE_SERVICE_ROLE_KEY:/i);
-  assert.match(workflow, /tests\/security\/phase-a5\.5-email-outbox-mock\.test\.mjs/);
+  assert.match(workflow, /npm run qa:phase-a5\.5-email-outbox-mock/);
+  const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.scripts["qa:phase-a5.5-email-outbox-mock"], "node --test tests/security/phase-a5.5-email-outbox-mock.test.mjs");
   assert.match(workflow, /tests\/admin\/email-infrastructure\.test\.mjs/);
 });
