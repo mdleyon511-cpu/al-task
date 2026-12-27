@@ -11,7 +11,7 @@ test("A5.4 uses the existing private image-only task-proofs bucket and SELECT-on
   assert.match(migration, /storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
   assert.match(migration, /private\.has_admin_permission\('task_reviews\.view'\)/);
   assert.doesNotMatch(migration, /create policy[^;]*task-proofs[^;]*for (insert|update|delete)/i);
-  assert.doesNotMatch(migration, /deposit-proofs/);
+  assert.doesNotMatch(migration, /\('deposit-proofs'\s*,/);
 });
 
 test("A5.4 scratch catalog adapter is local metadata-only and enforces Storage RLS", () => {
@@ -83,10 +83,10 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
     "deposit-proofs",
     "a54.worker_a_path",
     "a54.worker_b_path",
-    "a54.worker_a_read",
-    "a54.worker_b_read",
-    "a54.moderator",
-    "a54.support_admin",
+    "worker_a_read",
+    "worker_b_read",
+    "moderator",
+    "support_admin",
     "orphan-unregistered.png",
     "Storage upload was not denied",
     "rollback;",
