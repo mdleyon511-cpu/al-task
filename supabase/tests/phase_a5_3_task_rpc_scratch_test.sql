@@ -144,7 +144,11 @@ begin
 
   perform set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true);
   begin
-    perform public.submit_task(v_reservation,'synthetic-proof/foreign-owner.png','wrong owner');
+    perform public.submit_task(
+      v_reservation,
+      'a5300000-0000-4000-8000-000000000003/' || v_reservation::text || '/00000000-0000-4000-8000-000000000003.png',
+      'wrong owner'
+    );
   exception when no_data_found then
     v_wrong_user_denied := true;
   end;
