@@ -38,6 +38,7 @@ test("A6.2 runner is fixed to the local PostgreSQL scratch database and rejects 
   assert.match(runner, /SUPABASE_ACCESS_TOKEN/);
   assert.match(runner, /NEXT_PUBLIC_SUPABASE_URL/);
   assert.match(runner, /phase_a6_2_integrated_rls_storage_regression\.sql/);
+  assert.match(runner, /rlsAutoEnableEventTrigger: "deferred-not-applied-in-A4-A5-safe-replay-scope"/);
   assert.match(runner, /migrationsAppliedOnlyToDisposableScratch: true/);
   assert.match(runner, /stagingTouched: false/);
   assert.match(runner, /productionTouched: false/);
@@ -51,7 +52,6 @@ test("A6.2 SQL verifies all public tables have RLS, policy inventory, Admin cata
     "170012",
     "v_tables <> 39 or v_rls_tables <> 39 or v_public_policies <> 36",
     "v_anon_policies <> 0",
-    "public.rls_auto_enable()",
     "v_admin_roles <> 4 or v_admin_permissions < 43 or v_admin_role_links < 77",
     "v_admin_assignments <> 0",
     "v_admin_api_functions <> 0",
