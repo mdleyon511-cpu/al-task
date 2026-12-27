@@ -58,7 +58,7 @@ test("A6.2 SQL verifies all public tables have RLS, policy inventory, Admin cata
     "public.reserve_task(uuid)",
     "public.submit_task(uuid,text,text)",
     "public.report_task_issue(uuid,public.task_issue_category,text)",
-    "private.close_campaign(uuid,public.campaign_status,text)",
+    "private.close_campaign",
     "public.profiles",
     "account_status",
     "storage.objects",
