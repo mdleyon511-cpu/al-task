@@ -1,7 +1,7 @@
 # A.6.4 — Backup, Restore, Rollback & Final Technical Readiness
 
 **Date:** 27 December 2026  
-**Status:** Implementation and CI validation pending  
+**Status:** CI SUCCESS — synthetic PostgreSQL restore and automated readiness checks passed  
 **Parent:** A.6.3 Draft PR #92  
 **Release tracker:** Issue #72 remains open. Production remains NO-GO.
 
@@ -41,6 +41,36 @@ A complete Supabase restore remains outstanding until an authorized owner arrang
 - Existing Draft PRs remain unmerged pending review.
 - **Production remains NO-GO.**
 
-## CI evidence
+## Final CI evidence
 
-This section will be updated after the exact branch and PR workflow runs finish. Test counts, restore checks and any lint warnings/skipped tests will be reported without overstating local results as hosted recovery evidence.
+**Final branch run:** [GitHub Actions #52099275342 — SUCCESS](https://github.com/mdleyon511-cpu/al-task/actions/runs/52099275342). Every workflow step completed successfully, including the cleanup step for the ephemeral PostgreSQL service.
+
+| Validation | Result |
+|---|---:|
+| A.6.4 focused source/recovery tests | 7 passed, 0 failed, 0 skipped |
+| Full Node regression | 1,068 total; 994 passed; 0 failed; 74 skipped |
+| Integration-helper regression | 211 total; 172 passed; 0 failed; 39 skipped |
+| npm audit | 0 vulnerabilities |
+| ESLint | 0 errors; 30 warnings |
+| TypeScript | Passed |
+| Production build with local fake Supabase values | Passed |
+| Production release-safety source audit | Passed |
+| PostgreSQL 17.12 synthetic backup/restore | Passed |
+| Disposable resource cleanup verification | Passed |
+
+### Synthetic PostgreSQL archive and restore evidence
+
+- Source database rows: 2 parent / 3 child.
+- Restored database rows: 2 parent / 3 child.
+- Archive format: PostgreSQL custom-format logical dump; size 4,107 bytes.
+- SHA-256: `ccedc83293bd5d4d4f1e2b0f75b71e46b78f38fba3c84bdb1c20828f86980852`.
+- Restored invariants: RLS enabled = true; expected policy count = 1; foreign-key validation = true; synthetic payload rows = 3.
+- Cleanup assertion confirmed both fixed disposable databases were absent from `pg_database` and the temporary archive directory had been removed.
+
+### Interpretation
+
+This is evidence for a PostgreSQL 17.12 logical dump/archive/restore cycle using synthetic fixtures in one ephemeral GitHub Actions service. It is not a backup of an AL Task environment and does not verify an actual Supabase restore. No real Supabase credentials, Auth users, database records, Storage objects, production or staging data were read or written.
+
+The existing export manifest therefore remains `created_checksums_verified_restore_not_verified`. Full hosted Supabase Auth + database + Storage recovery is still **not performed** and remains a separate owner-approved, disposable non-production operation. No RPO/RTO, retention, encryption/key custody or off-site destination decision is inferred from CI.
+
+ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. Production remains NO-GO.
