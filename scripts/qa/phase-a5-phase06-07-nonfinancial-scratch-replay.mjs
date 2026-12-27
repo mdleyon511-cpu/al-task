@@ -215,10 +215,10 @@ export function adaptPhase06MigrationForFinanceExcludedScratch(sql) {
   return { sql: adapted, removed };
 }
 
-function applyFile(databaseUrl, path, sql, applied, note) {
+function applyFile(databaseUrl, path, sql, applied, note, sourcePath = path) {
   runPsql(databaseUrl, sql, path);
   applied.push({
-    path, sourceSha256: sha256(readRepoFile(path)), appliedSqlSha256: sha256(sql), status: "passed",
+    path, sourceSha256: sha256(readRepoFile(sourcePath)), appliedSqlSha256: sha256(sql), status: "passed",
     ...(note ? { note } : {}),
   });
 }
@@ -262,7 +262,8 @@ function main() {
   const triggerFunction = extractSqlFunction(businessFunctions, A4_TRIGGER_NAME);
   applyFile(databaseUrl, A4_TRIGGER_SOURCE + " :: exact extraction " + A4_TRIGGER_NAME,
     triggerFunction + A4_TRIGGER_SQL, applied,
-    "Only the exact Phase02 verification-attempt trigger is loaded; the all-in-one business migration is not executed.");
+    "Only the exact Phase02 verification-attempt trigger is loaded; the all-in-one business migration is not executed.",
+    A4_TRIGGER_SOURCE);
 
   for (const path of DEPENDENCY_GATED_PLAN) applyFile(databaseUrl, path, readRepoFile(path), applied);
   for (const path of DEPENDENCY_GATED_TESTS) {
@@ -287,7 +288,8 @@ function main() {
   const campaignPolicySql = extractCampaignTaskPolicySection(readRepoFile(BASE_ACL_PATH));
   applyFile(databaseUrl, BASE_ACL_PATH + " :: extracted campaigns/tasks policy section only",
     campaignPolicySql, applied,
-    "Exactly 13 base campaign/task grants and policies; broad finance/support grants and base public-RPC EXECUTE grants are excluded.");
+    "Exactly 13 base campaign/task grants and policies; broad finance/support grants and base public-RPC EXECUTE grants are excluded.",
+    BASE_ACL_PATH);
 
   const phase06Adapted = adaptPhase06MigrationForFinanceExcludedScratch(readRepoFile(PHASE06_PATH));
   applyFile(databaseUrl, PHASE06_PATH, phase06Adapted.sql, applied,
