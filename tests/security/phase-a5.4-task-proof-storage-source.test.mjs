@@ -30,6 +30,7 @@ test("A5.4 runner requires the fixed A4 scratch baseline and refuses hosted cred
   assert.match(runner, /validateScratchDatabaseUrl/);
   assert.match(runner, /REQUIRED_DATABASE = "al_task_a4_scratch"/);
   assert.match(runner, /storage-catalog-ready/);
+  assert.match(runner, /storageMigrationExecuted: false/);
   assert.match(runner, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(runner, /20261226153000_phase_a3_storage_ownership_policies\.sql/);
   assert.match(runner, /phase_a5_4_task_proof_storage_scratch_test\.sql/);
@@ -101,6 +102,8 @@ test("A5.4 SQL regression covers owner isolation, exact Admin scope, anonymous/w
     "worker_b_read",
     "moderator",
     "support_admin",
+    "al_support_read_own",
+    "al_support_read_admin",
     "orphan-unregistered.png",
     "Storage upload was not denied",
     "rollback;",
