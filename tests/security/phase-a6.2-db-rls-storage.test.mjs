@@ -14,7 +14,7 @@ test("A6.2 workflow replays the complete database dependency chain in order on d
     "npm run qa:phase-a5.3-task-rpc-scratch",
     "npm run qa:phase-a5.4-task-proof-storage-scratch",
     "npm run qa:phase-a6.2-db-rls-storage-scratch",
-    "tests/security/phase-a6.2-db-rls-storage.test.mjs",
+    "npm run qa:phase-a6.2-db-rls-storage-contract",
   ];
   let previous = -1;
   for (const command of ordered) {
