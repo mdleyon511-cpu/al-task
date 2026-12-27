@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase-a5-3-task-rpc-scratch-\${{ github.ref }}
+  group: phase-a5-3-task-rpc-scratch-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
