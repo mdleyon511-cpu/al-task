@@ -7,6 +7,7 @@ import {
   A5_PHASE02_FINANCIAL_FUNCTION_EXCLUSIONS,
   A5_SAFE_PHASE02_FUNCTIONS,
   A5_SKIPPED_MIGRATIONS,
+  adaptA4FinalInvariantsForA5Scratch,
   adaptPhase02CampaignSchemaForFinanceExcludedScratch,
   adaptPhase02ContentAuditForFinanceExcludedScratch,
   adaptPhase06MigrationForFinanceExcludedScratch,
@@ -36,6 +37,19 @@ test("A5 accepts only its exact loopback PostgreSQL 17.12 scratch target", () =>
   ]) {
     assert.throws(() => validateA5ScratchDatabaseUrl(value));
   }
+});
+
+test("A5 preserves A4 final invariants while adapting only the scratch database name", () => {
+  const source = read("tests/fixtures/phase-a4/final-invariants.sql");
+  const adapted = adaptA4FinalInvariantsForA5Scratch(source);
+
+  assert.match(source, /current_database\(\) <> 'al_task_a4_scratch'/);
+  assert.match(adapted, /current_database\(\) <> 'al_task_a5_scratch'/);
+  assert.doesNotMatch(adapted, /al_task_a4_scratch/);
+  assert.match(adapted, /expected 14 finance-excluded public tables/i);
+  assert.match(adapted, /expected 15 public non-financial policies/i);
+  assert.match(adapted, /expected exactly 3 private Storage SELECT policies/i);
+  assert.match(adapted, /Admin RPCs remain API-executable/i);
 });
 
 test("A5 Phase02 campaign schema removes only the two wallet foreign keys", () => {
