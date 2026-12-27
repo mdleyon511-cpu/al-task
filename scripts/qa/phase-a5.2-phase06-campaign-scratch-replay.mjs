@@ -196,10 +196,14 @@ export function adaptPhase06CampaignExtensionForFinanceExcludedScratch(sql) {
   const adminReviewComment = "comment on function public.admin_review_queue_submission(uuid, boolean, text) is 'RPC (admin: task_reviews.review): approve / reject an In Queue submission; reward credited exactly once.';\n";
   const campaignStatsComment = "comment on function public.get_my_campaign_stats(uuid) is 'RPC (authenticated): counts for ONE own campaign; pool/revenue only for regular campaigns.';\n";
   const dashboardComment = "comment on function public.admin_dashboard_stats() is 'RPC (admin: dashboard.view): live counts for the admin dashboard.';\n";
+  const proCreateComment = "comment on function public.create_pro_campaign_request(public.pro_campaign_category, text, text, text, text, integer, uuid) is 'RPC (authenticated advertiser): request a Pro campaign; idempotent by request id; nothing is charged until an Admin approves.';\n";
+  const proReviewComment = "comment on function public.admin_review_pro_campaign_request(uuid, boolean, text) is 'RPC (admin: pro_campaigns.review): approve (atomic fixed-price charge + campaign) or reject (no money moved).';\n";
   for (const [text, label] of [
     [adminReviewComment, "queue-review function comment"],
     [campaignStatsComment, "campaign financial aggregate comment"],
     [dashboardComment, "finance dashboard function comment"],
+    [proCreateComment, "excluded Pro request function comment"],
+    [proReviewComment, "excluded Pro review charge function comment"],
   ]) {
     adapted = requireOnce(adapted, text, "", label);
   }
