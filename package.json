@@ -18,7 +18,8 @@
     "qa:phase-a4-scratch": "node scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs",
     "qa:phase-a5-phase07-scratch": "node scripts/qa/phase-a5-phase07-support-scratch-replay.mjs",
     "qa:phase-a5.2-scratch": "node scripts/qa/phase-a5.2-phase06-campaign-scratch-replay.mjs",
-    "qa:phase-a5.3-task-rpc-scratch": "node scripts/qa/phase-a5.3-task-rpc-scratch-replay.mjs"
+    "qa:phase-a5.3-task-rpc-scratch": "node scripts/qa/phase-a5.3-task-rpc-scratch-replay.mjs",
+    "qa:phase-a5.4-task-proof-storage-scratch": "node scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

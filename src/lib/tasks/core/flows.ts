@@ -18,6 +18,7 @@ export const TASK_ERRORS: Readonly<Record<string, string>> = {
   campaign_not_active: "This task is no longer active.",
   proof_screenshot_already_used: "This screenshot was already used as proof. Please take a new one.",
   proof_screenshot_required: "Upload a screenshot as proof.",
+  proof_screenshot_path_invalid: "The screenshot could not be verified. Please upload it again.",
   reservation_expired: "Your time for this task ran out. The task was released.",
   reservation_not_active: "This task is not in progress any more.",
   reservation_not_found: "This task was not found.",
