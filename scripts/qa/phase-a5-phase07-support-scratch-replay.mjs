@@ -37,17 +37,21 @@ function ensureNoHostedCredentials() {
 
 export function adaptBase07ForFinanceExcludedScratch(sql) {
   if (typeof sql !== "string") throw new TypeError("Base Phase 02/07 migration SQL must be a string.");
-  const triggerList = \`  foreach t in array array[
-    'networks', 'services', 'service_instruction_templates', 'payment_methods',
-    'announcements', 'guide_categories', 'guides', 'platform_rules', 'platform_rule_versions',
-    'site_settings', 'achievement_definitions', 'admin_roles', 'admin_role_permissions',
-    'pro_campaign_details', 'task_issue_reports'
-  ] loop\`;
-  const safeTriggerList = \`  foreach t in array array[
-    'networks', 'services', 'service_instruction_templates',
-    'announcements', 'guide_categories', 'guides', 'platform_rules', 'platform_rule_versions',
-    'site_settings', 'achievement_definitions', 'admin_roles', 'admin_role_permissions'
-  ] loop\`;
+  const triggerList = [
+    "  foreach t in array array[",
+    "    'networks', 'services', 'service_instruction_templates', 'payment_methods',",
+    "    'announcements', 'guide_categories', 'guides', 'platform_rules', 'platform_rule_versions',",
+    "    'site_settings', 'achievement_definitions', 'admin_roles', 'admin_role_permissions',",
+    "    'pro_campaign_details', 'task_issue_reports'",
+    "  ] loop",
+  ].join("\n");
+  const safeTriggerList = [
+    "  foreach t in array array[",
+    "    'networks', 'services', 'service_instruction_templates',",
+    "    'announcements', 'guide_categories', 'guides', 'platform_rules', 'platform_rule_versions',",
+    "    'site_settings', 'achievement_definitions', 'admin_roles', 'admin_role_permissions'",
+    "  ] loop",
+  ].join("\n");
   if (sql.split(triggerList).length !== 2) throw new Error("A5 refuses an unexpected base Phase 07 admin-audit trigger list.");
   let adapted = sql.replace(triggerList, safeTriggerList);
 
@@ -63,7 +67,8 @@ export function adaptBase07ForFinanceExcludedScratch(sql) {
   adapted = adapted.slice(0, seedStart)
     + "-- A5 scratch adaptation: achievement catalogue inserts are omitted; no seed/reference rows are required for the support replay.\n\n"
     + adapted.slice(settingsMarker);
-  if (/payment_methods|pro_campaign_details|task_issue_reports/.test(adapted.slice(adapted.lastIndexOf("do $$")))) {
+  const auditTail = adapted.slice(adapted.lastIndexOf("do $$"));
+  if (["payment_methods", "pro_campaign_details", "task_issue_reports"].some((name) => auditTail.includes("'" + name + "'"))) {
     throw new Error("A5 base Phase 07 trigger adaptation retained a missing Phase06/finance table.");
   }
   return adapted;
@@ -71,7 +76,8 @@ export function adaptBase07ForFinanceExcludedScratch(sql) {
 
 export function adaptPhase07HelpdeskForAdminRpcClosedScratch(sql) {
   if (typeof sql !== "string") throw new TypeError("Phase 07 helpdesk SQL must be a string.");
-  const start = sql.lastIndexOf("\\ngrant execute on function\\n  public.support_create_ticket");
+  const marker = "\ngrant execute on function\n  public.support_create_ticket";
+  const start = sql.lastIndexOf(marker);
   if (start < 0) throw new Error("A5 could not locate the final Phase 07 public RPC grant block.");
   const originalGrant = sql.slice(start);
   const requiredNames = [
@@ -82,51 +88,56 @@ export function adaptPhase07HelpdeskForAdminRpcClosedScratch(sql) {
   if (!requiredNames.every((name) => originalGrant.includes(name))) {
     throw new Error("A5 refuses an unexpected Phase 07 public/Admin RPC grant contract.");
   }
-  const safeGrant = \`
--- A5 scratch adaptation: retain owner Support RPCs only. All admin_support_* RPCs
--- remain EXECUTE-revoked in keeping with the A3.6 default-deny Admin RPC boundary.
-grant execute on function
-  public.support_create_ticket(uuid, text, public.app_role, text, text, text, jsonb),
-  public.support_reply(uuid, text, text, jsonb),
-  public.support_close_ticket(uuid),
-  public.support_my_tickets(text, text, text, text, integer, integer),
-  public.support_my_ticket(uuid),
-  public.support_attachment_access(uuid, uuid)
-  to authenticated;
-\`;
+  const safeGrant = [
+    "",
+    "-- A5 scratch adaptation: retain owner Support RPCs only. All admin_support_* RPCs",
+    "-- remain EXECUTE-revoked in keeping with the A3.6 default-deny Admin RPC boundary.",
+    "grant execute on function",
+    "  public.support_create_ticket(uuid, text, public.app_role, text, text, text, jsonb),",
+    "  public.support_reply(uuid, text, text, jsonb),",
+    "  public.support_close_ticket(uuid),",
+    "  public.support_my_tickets(text, text, text, text, integer, integer),",
+    "  public.support_my_ticket(uuid),",
+    "  public.support_attachment_access(uuid, uuid)",
+    "  to authenticated;",
+    "",
+  ].join("\n");
   return sql.slice(0, start) + safeGrant;
 }
 
-export const ENABLE_RLS_FOR_ALL_PUBLIC_TABLES = \`
-do $a5_rls$
-declare v_table record;
-begin
-  for v_table in
-    select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
-    where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity
-  loop
-    execute format('alter table public.%I enable row level security', v_table.relname);
-  end loop;
-end;
-$a5_rls$;
-\`;
+export const ENABLE_RLS_FOR_ALL_PUBLIC_TABLES = [
+  "-- A5 scratch-only equivalent of Phase02 migration 9's RLS pass.",
+  "do $a5_rls$",
+  "declare v_table record;",
+  "begin",
+  "  for v_table in",
+  "    select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace",
+  "    where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity",
+  "  loop",
+  "    execute format('alter table public.%I enable row level security', v_table.relname);",
+  "  end loop;",
+  "end;",
+  "$a5_rls$;",
+  "",
+].join("\n");
 
 function assertA4Baseline(databaseUrl) {
-  const identity = runPsql(databaseUrl, \`
-select current_database() || '|' || current_setting('server_version_num') || '|'
-  || (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
-      where n.nspname='public' and c.relkind in ('r','p')) || '|'
-  || (select count(*) from pg_policies where schemaname='public');
-\`, "A4 baseline preflight");
+  const identity = runPsql(databaseUrl, [
+    "select current_database() || '|' || current_setting('server_version_num') || '|'",
+    "  || (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace",
+    "      where n.nspname='public' and c.relkind in ('r','p')) || '|'",
+    "  || (select count(*) from pg_policies where schemaname='public');",
+    "",
+  ].join("\n"), "A4 baseline preflight");
   if (identity !== REQUIRED_DATABASE + "|" + REQUIRED_VERSION + "|14|15") {
     throw new Error("A5 refuses an unverified A4 baseline. Received: " + identity);
   }
-  const finance = runPsql(databaseUrl, \`
-select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
-where n.nspname='public' and c.relkind in ('r','p')
-  and c.relname = any(array['wallets','wallet_transactions','payment_methods',
-    'exchange_rate_quotes','deposit_requests','withdrawal_requests']);
-\`, "finance exclusion preflight");
+  const finance = runPsql(databaseUrl, [
+    "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace",
+    "where n.nspname='public' and c.relkind in ('r','p')",
+    "  and c.relname = any(array['wallets','wallet_transactions','payment_methods',",
+    "    'exchange_rate_quotes','deposit_requests','withdrawal_requests']);",
+  ].join("\n"), "finance exclusion preflight");
   if (finance !== "0") throw new Error("A5 refuses a scratch database containing finance tables.");
 }
 
