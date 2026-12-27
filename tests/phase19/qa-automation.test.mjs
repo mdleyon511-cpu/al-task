@@ -55,8 +55,11 @@ test("production smoke starts the built app only on loopback and checks public/a
   assert.match(script, /\/signup/);
   assert.match(script, /\/api\/cron\/background-jobs/);
   assert.match(script, /\/api\/cron\/email-delivery/);
-  assert.match(script, /checkRoute\("\/api\/cron\/background-jobs", 503\)/);
-  assert.match(script, /checkRoute\("\/api\/cron\/email-delivery", 503\)/);
+  assert.match(script, /const cronRoutes = \[/);
+  assert.match(script, /"\/api\/cron\/background-jobs"/);
+  assert.match(script, /"\/api\/cron\/email-delivery"/);
+  assert.match(script, /"\/api\/cron\/announcements"/);
+  assert.match(script, /checkRoute\(path, 503, \{ html: false \}\)/);
   assert.match(script, /response\.arrayBuffer\(\)/);
   assert.match(script, /body\.byteLength > 1024 \* 1024/);
   assert.doesNotMatch(script, /response\.body\?\.cancel\(\)/);

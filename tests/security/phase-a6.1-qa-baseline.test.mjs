@@ -36,15 +36,18 @@ test("A6.1 build and route smoke use only local fake Supabase values", () => {
   assert.match(smoke, /delete serverEnv\.CRON_SECRET/);
   assert.match(smoke, /delete serverEnv\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(smoke, /delete serverEnv\.SUPABASE_ACCESS_TOKEN/);
-  assert.match(smoke, /\/api\/cron\/background-jobs", 503/);
-  assert.match(smoke, /\/api\/cron\/email-delivery", 503/);
+  assert.match(smoke, /const cronRoutes = \[/);
+  assert.match(smoke, /"\/api\/cron\/background-jobs"/);
+  assert.match(smoke, /"\/api\/cron\/email-delivery"/);
+  assert.match(smoke, /"\/api\/cron\/announcements"/);
+  assert.match(smoke, /checkRoute\(path, 503, \{ html: false \}\)/);
   assert.match(smoke, /const origin = "http:\/\/127\.0\.0\.1:"/);
   assert.doesNotMatch(smoke, /https:\/\/[a-z0-9-]+\.supabase\.co/);
 });
 
 test("A6.1 smoke/performance profile is capped and GET-only", () => {
   const smoke = read("scripts/qa/production-smoke.mjs");
-  assert.match(smoke, /AL_TASK_LOAD_PATHS:\s*"\/login,\/signup"/);
+  assert.match(smoke, /AL_TASK_LOAD_PATHS:\s*"\/,\/login,\/signup,\/support"/);
   assert.match(smoke, /AL_TASK_LOAD_CONCURRENCY:\s*"2"/);
   assert.match(smoke, /AL_TASK_LOAD_DURATION_SECONDS:\s*"15"/);
   assert.match(smoke, /AL_TASK_LOAD_MAX_REQUESTS:\s*"40"/);
