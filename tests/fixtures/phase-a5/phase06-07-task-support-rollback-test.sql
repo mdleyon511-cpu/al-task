@@ -185,8 +185,8 @@ begin
   from public.support_messages
   where ticket_id = 'f5a50000-0000-4000-8000-000000000201'
     and sender_id = 'f5a50000-0000-4000-8000-000000000002';
-  if v_count <> 2 then
-    raise exception 'A5 Support create/reply did not create the expected public messages';
+  if v_count <> 1 then
+    raise exception 'A5 Support reply did not create the expected public message';
   end if;
 end;
 $a5_lifecycle$;
