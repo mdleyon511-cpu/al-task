@@ -1,0 +1,73 @@
+name: AL Task — A.5 Phase06/07 Finance-Excluded Scratch Replay
+
+on:
+  push:
+    branches:
+      - audit/phase-a5-phase06-07-nonfinancial-replay-2026-12-27
+  pull_request:
+    branches:
+      - security/phase-a4-postgres-scratch-replay-2026-12-27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a5-postgres-scratch-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase06-07-nonfinancial-scratch:
+    name: PostgreSQL 17.12 Phase06/07 non-financial migration and RLS replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a5-local-only-password
+          POSTGRES_DB: al_task_a5_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d al_task_a5_scratch"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      A5_SCRATCH_DATABASE_URL: postgresql://postgres:a5-local-only-password@127.0.0.1:5432/al_task_a5_scratch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Install locked Node dependencies
+        run: npm ci
+
+      - name: Replay the A4 base and finance-excluded Phase06/07 application schema
+        run: npm run qa:phase-a5-scratch
+
+      - name: Verify A.5 scratch adaptation source contracts
+        run: node --test tests/security/phase-a5-phase06-07-scratch-source.test.mjs
+
+      - name: Run existing Phase06 and Phase07 application regression tests
+        run: >-
+          node --test
+          tests/phase06/cores.test.mjs
+          tests/phase06/pages-contract.test.mjs
+          tests/support/core.test.mjs
+          tests/support/security.test.mjs
+          tests/support/ui.test.mjs
