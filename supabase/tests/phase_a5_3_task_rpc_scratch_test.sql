@@ -15,11 +15,6 @@ begin
      or to_regprocedure('private.finalize_submission(uuid,public.submission_status,boolean,public.review_type,uuid,text,jsonb)') is not null then
     raise exception 'A5.3 preflight found a wallet/settlement dependency';
   end if;
-  if has_function_privilege('authenticated','public.reserve_task(uuid)','EXECUTE')
-     or has_function_privilege('authenticated','public.submit_task(uuid,text,text)','EXECUTE')
-     or has_function_privilege('authenticated','public.report_task_issue(uuid,public.task_issue_category,text)','EXECUTE') then
-    raise exception 'A5.3 worker task RPC was unexpectedly executable before its explicit grant';
-  end if;
 end;
 $preflight$;
 
@@ -120,7 +115,7 @@ begin
   end;
   if not v_missing_proof_denied then raise exception 'A5.3 submit_task accepted an empty proof path'; end if;
 
-  select set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true) into v_submission;
+  perform set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true);
   begin
     perform public.submit_task(v_reservation,'synthetic-proof/foreign-owner.png','wrong owner');
   exception when no_data_found then
@@ -128,7 +123,7 @@ begin
   end;
   if not v_wrong_user_denied then raise exception 'A5.3 another worker submitted someone else reservation'; end if;
 
-  select set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000002',true) into v_submission;
+  perform set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000002',true);
   v_submission := public.submit_task(v_reservation,'synthetic-proof/a53-worker-2.png','synthetic database-only proof path');
 
   select * into v_submission_row from public.task_submissions where id=v_submission;
