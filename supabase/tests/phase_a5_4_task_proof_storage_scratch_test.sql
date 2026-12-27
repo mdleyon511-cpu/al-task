@@ -68,6 +68,16 @@ begin
     raise exception 'A5.4 browser write policy exists for private task proofs';
   end if;
 
+  if (
+    select count(*) from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname=any(array['al_support_read_own','al_support_read_admin'])
+      and cmd='SELECT'
+      and roles=array['authenticated']::name[]
+  ) <> 2 then
+    raise exception 'A5.4 A5.1 Support Storage read policies must remain intact';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname='storage' and tablename='objects'
