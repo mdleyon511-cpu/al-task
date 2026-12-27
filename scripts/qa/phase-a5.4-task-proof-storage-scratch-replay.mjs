@@ -91,6 +91,16 @@ function main() {
   const storageMigrationPath = "supabase/migrations/20261226153000_phase_a3_storage_ownership_policies.sql";
   const storageMigration = readRepoFile(storageMigrationPath);
 
+  const pathBindingMigrationPath = "supabase/migrations/20261227120000_phase_a5_4_worker_proof_path_binding.sql";
+  const pathBindingMigration = readRepoFile(pathBindingMigrationPath);
+  if (!pathBindingMigration.includes("create or replace function public.submit_task(")
+      || !pathBindingMigration.includes("proof_screenshot_path_invalid")
+      || !pathBindingMigration.includes("split_part(v_path, '/', 1) <> v_uid::text")
+      || !pathBindingMigration.includes("split_part(v_path, '/', 2) <> p_reservation_id::text")) {
+    throw new Error("A5.4 refuses an unexpected forward-only Worker proof path migration.");
+  }
+  runPsql(databaseUrl, pathBindingMigration, pathBindingMigrationPath);
+
   const testPath = "supabase/tests/phase_a5_4_task_proof_storage_scratch_test.sql";
   const regression = readRepoFile(testPath);
   runPsql(databaseUrl, regression, testPath);
@@ -116,7 +126,10 @@ function main() {
     storageCatalogBootstrapSha256: sha256(bootstrap),
     storageMigrationPath,
     storageMigrationSha256: sha256(storageMigration),
-    storageMigrationExecuted: false,
+    a34StorageMigrationExecuted: false,
+    pathBindingMigrationPath,
+    pathBindingMigrationSha256: sha256(pathBindingMigration),
+    pathBindingMigrationExecuted: true,
     regressionPath: testPath,
     regressionSha256: sha256(regression),
     database: REQUIRED_DATABASE,
