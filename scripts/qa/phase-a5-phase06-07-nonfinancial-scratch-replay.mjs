@@ -20,6 +20,7 @@ export const A5_MIGRATION_FILES = Object.freeze([
   "supabase/migrations/20261105120600_campaigns_tasks.sql",
   "supabase/migrations/20261105120700_support_content_audit.sql",
   "supabase/migrations/20261105120900_rls_policies_grants.sql :: extracted section 7 only",
+  "supabase/migrations/20261105120800_business_functions.sql :: exact safe task lifecycle function extracts only",
   "supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql :: finance-excluded adaptation",
   "supabase/migrations/20261124120100_phase06_canonical_identifier.sql",
   "supabase/migrations/20261201120000_phase07_support_status_enum.sql",
@@ -29,7 +30,7 @@ export const A5_MIGRATION_FILES = Object.freeze([
 export const A5_SKIPPED_MIGRATIONS = Object.freeze([
   "supabase/migrations/20261124120200_phase06_storage.sql :: contains deposit-proofs and duplicates A3.4 network-evidence/task-proofs policies",
   "supabase/migrations/20261201120200_phase07_support_storage.sql :: A3.4 already created support-attachments and equivalent owner/Admin read boundary",
-  "supabase/migrations/20261105120800_business_functions.sql :: mixed application and financial RPCs; only the exact A4 verification trigger is imported",
+  "supabase/migrations/20261105120800_business_functions.sql :: all-in-one mixed migration is skipped; exact reviewed non-financial task lifecycle function extracts are imported separately",
   "supabase/migrations/20261105121000_analytics_views.sql :: aggregate references finance tables and later campaign/task objects",
   "supabase/migrations/20261105120900_rls_policies_grants.sql :: only the exact non-financial campaign/task section is extracted; broad finance and support grants are not run",
   "supabase/seed.sql and all Phase06/07 seeds",
@@ -44,6 +45,7 @@ export const A5_FINANCIAL_FUNCTION_EXCLUSIONS = Object.freeze([
 const BASE_CAMPAIGN_PATH = "supabase/migrations/20261105120600_campaigns_tasks.sql";
 const BASE_CONTENT_PATH = "supabase/migrations/20261105120700_support_content_audit.sql";
 const BASE_ACL_PATH = "supabase/migrations/20261105120900_rls_policies_grants.sql";
+const BASE_BUSINESS_PATH = "supabase/migrations/20261105120800_business_functions.sql";
 const PHASE06_PATH = "supabase/migrations/20261124120000_phase06_tasks_campaigns_admin.sql";
 const A5_RLS_PATH = "tests/fixtures/phase-a5/nonfinancial-app-rls-enable.sql";
 const A5_INVARIANTS_PATH = "tests/fixtures/phase-a5/phase06-07-final-invariants.sql";
@@ -184,6 +186,57 @@ function removeFunctionAndAclStatements(source, name, requiredBodyMarker) {
   return { sql: adapted, removed: { name, bodySha256: sha256(body), reason: requiredBodyMarker } };
 }
 
+export const A5_SAFE_PHASE02_FUNCTIONS = Object.freeze([
+  "private.close_campaign",
+  "public.cancel_campaign",
+  "public.admin_cancel_campaign",
+  "public.get_available_tasks",
+  "public.reserve_task",
+  "public.submit_task",
+  "public.report_task_issue",
+  "public.get_my_tasks",
+]);
+
+export const A5_PHASE02_FINANCIAL_FUNCTION_EXCLUSIONS = Object.freeze([
+  "public.launch_campaign",
+  "private.finalize_submission",
+  "public.complete_automatic_review",
+  "public.admin_review_submission",
+  "public.create_deposit_request",
+  "public.admin_review_deposit",
+  "public.request_withdrawal",
+  "public.admin_complete_withdrawal",
+  "public.admin_reject_withdrawal",
+  "public.admin_adjust_wallet",
+]);
+
+export function extractSafePhase02NonfinancialBusinessFunctions(sql) {
+  const functions = A5_SAFE_PHASE02_FUNCTIONS.map((name) => extractSqlFunction(sql, name));
+  const forbidden = [
+    "private.apply_wallet_transaction", "private.finalize_submission", "public.launch_campaign",
+    "public.complete_automatic_review", "public.admin_review_submission",
+    "public.create_deposit_request", "public.request_withdrawal",
+    "public.admin_adjust_wallet", "public.wallets", "public.wallet_transactions",
+  ];
+  const extracted = functions.join("\n\n") + "\n\n" + `
+grant execute on function
+  public.cancel_campaign(uuid),
+  public.get_available_tasks(integer, integer),
+  public.get_my_tasks(),
+  public.reserve_task(uuid),
+  public.submit_task(uuid, text, text),
+  public.report_task_issue(uuid, public.task_issue_category, text)
+  to authenticated;
+grant execute on function public.admin_cancel_campaign(uuid, text) to authenticated;
+`;
+  for (const marker of forbidden) {
+    if (extracted.toLowerCase().includes(marker.toLowerCase())) {
+      throw new Error("A5 safe Phase02 function extraction contains excluded path " + marker + ".");
+    }
+  }
+  return { sql: extracted, functions: [...A5_SAFE_PHASE02_FUNCTIONS] };
+}
+
 export function adaptPhase06MigrationForFinanceExcludedScratch(sql) {
   let adapted = sql;
   const removed = [];
@@ -296,6 +349,16 @@ function main() {
   applyFile(databaseUrl, PHASE06_PATH, phase06Adapted.sql, applied,
     "In-memory only: omit reward-credit, Pro campaign-charge, and wallet/deposit/withdrawal dashboard RPCs; retain safe non-financial Phase06 tables and RPCs.");
 
+  const safeBusinessSql = extractSafePhase02NonfinancialBusinessFunctions(readRepoFile(BASE_BUSINESS_PATH));
+  applyFile(
+    databaseUrl,
+    BASE_BUSINESS_PATH + " :: exact safe task lifecycle function extracts",
+    safeBusinessSql.sql,
+    applied,
+    "Only private.close_campaign plus owner-scoped cancel/get/reserve/submit/report task functions are extracted; launch, reward-credit, deposit and withdrawal RPCs remain excluded.",
+    BASE_BUSINESS_PATH,
+  );
+
   const canonicalPath = "supabase/migrations/20261124120100_phase06_canonical_identifier.sql";
   applyFile(databaseUrl, canonicalPath, readRepoFile(canonicalPath), applied);
 
@@ -318,7 +381,8 @@ function main() {
     a4BaseReplayPassed: true,
     migrationsAndAdaptations: applied,
     regressionTests: tests,
-    financialFunctionExclusions: [...A5_FINANCIAL_FUNCTION_EXCLUSIONS],
+    financialFunctionExclusions: [...A5_FINANCIAL_FUNCTION_EXCLUSIONS, ...A5_PHASE02_FINANCIAL_FUNCTION_EXCLUSIONS],
+    safePhase02FunctionsIncluded: [...A5_SAFE_PHASE02_FUNCTIONS],
     skippedMigrations: [...A5_SKIPPED_MIGRATIONS],
     financeExcluded: true,
     seedExecuted: false,
