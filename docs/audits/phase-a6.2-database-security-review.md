@@ -1,7 +1,7 @@
 # A.6.2 — Database, RLS, Admin Authorization & Storage Regression
 
 **Date:** 27 December 2026  
-**Status:** Scratch implementation committed; CI evidence pending  
+**Status:** Full PostgreSQL 17.12 scratch regression PASS; Draft PR pending independent review  
 **Parent:** A.6.1 Draft PR #90  
 **Release tracker:** Issue #72 remains open; Production release remains NO-GO.
 
@@ -21,6 +21,15 @@
 - Earlier A.4–A.5.4 replay scripts run only against the disposable local PostgreSQL service. Synthetic fixtures are transaction-scoped and rolled back by the existing suites.
 - No Staging or Production project is contacted or modified. No Storage API, SMTP, cron, background worker or real provider is invoked.
 - No wallet, ledger, campaign charge, reward settlement, deposit, withdrawal, crypto or real-money action is performed.
+
+## CI evidence
+
+- [GitHub Actions run #52092465041](https://github.com/mdleyon511-cpu/al-task/actions/runs/52092465041) — **SUCCESS** on the corrected implementation/test commit `9a4dcbfb8055aea510650e44870ec7b479473857`.
+- All 21 workflow steps, including setup/cleanup, completed successfully.
+- The complete A.4 → A.5.1 → A.5.2 → A.5.3 → A.5.4 replay and their source-contract/regression suites passed on a fresh ephemeral PostgreSQL 17.12 database.
+- A.6.2 cross-phase SQL result: baseline `al_task_a4_scratch|170012|39|36|39|3`; post-test state `al_task_a4_scratch|170012|39|0|0|0`.
+- The A.6.2 source-safety suite passed **4/4** tests. Existing Worker submission and Admin evidence tests passed.
+- The post-test state confirms 39 public tables still have RLS enabled, while Admin assignments, Auth test users and Storage objects are all zero after rollback.
 
 ## CI sequence
 
@@ -42,6 +51,11 @@
 - Finance/settlement schema remains absent.
 - Private Storage bucket and access-policy matrix remains intact with no public proof access.
 - All synthetic fixtures from earlier regression tests are rolled back.
+
+## Review status
+
+- Draft PR #91: [A.6.2 Database Security & Storage Scratch Regression](https://github.com/mdleyon511-cpu/al-task/pull/91).
+- Independent human review is still pending. This branch is intentionally not merged and remains stacked on A.6.1 Draft PR #90.
 
 ## Remaining limits
 
