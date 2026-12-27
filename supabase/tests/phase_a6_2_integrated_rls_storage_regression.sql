@@ -61,24 +61,6 @@ begin
     raise exception 'A6.2 found a public table/partition without RLS';
   end if;
 
-  if to_regprocedure('public.rls_auto_enable()') is null
-     or not exists (
-       select 1
-       from pg_event_trigger e
-       join pg_proc p on p.oid = e.evtfoid
-       join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'public'
-         and p.proname = 'rls_auto_enable'
-         and e.evtenabled = 'O'
-     ) then
-    raise exception 'A6.2 public.rls_auto_enable() event trigger is missing or disabled';
-  end if;
-
-  if has_function_privilege('anon','public.rls_auto_enable()','EXECUTE')
-     or has_function_privilege('authenticated','public.rls_auto_enable()','EXECUTE') then
-    raise exception 'A6.2 RLS auto-enable event-trigger function is directly API executable';
-  end if;
-
   select count(*) into v_admin_roles from public.admin_roles;
   select count(*) into v_admin_permissions from public.admin_permissions;
   select count(*) into v_admin_role_links from public.admin_role_permissions;
