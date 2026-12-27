@@ -287,12 +287,18 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (
-    select 1 from public.admin_user_roles aur join public.admin_roles ar on ar.id = aur.role_id
-    where aur.user_id = p_user
-      and (ar.code = 'super_admin' or exists (
-        select 1 from public.admin_role_permissions arp join public.admin_permissions ap on ap.id = arp.permission_id
-        where arp.role_id = ar.id and ap.code = p_permission)));
+  select p_user is not null and exists (
+    select 1
+      from public.admin_user_roles aur
+      join public.admin_roles ar on ar.id = aur.role_id
+      join public.profiles p on p.id = aur.user_id and p.account_status = 'active'
+     where aur.user_id = p_user
+       and (ar.code = 'super_admin' or exists (
+         select 1
+           from public.admin_role_permissions arp
+           join public.admin_permissions ap on ap.id = arp.permission_id
+          where arp.role_id = ar.id
+            and ap.code = p_permission)));
 $$;
 
 -- Validates and stores attachment metadata. The object path is derived HERE from authenticated ids, never accepted from callers.

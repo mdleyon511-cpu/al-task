@@ -15,7 +15,8 @@
     "qa:production-smoke": "node scripts/qa/production-smoke.mjs",
     "qa:release-preflight": "node scripts/release/preflight.mjs",
     "qa:production-safety": "node scripts/release/production-safety.mjs",
-    "qa:phase-a4-scratch": "node scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs"
+    "qa:phase-a4-scratch": "node scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs",
+    "qa:phase-a5-phase07-scratch": "node scripts/qa/phase-a5-phase07-support-scratch-replay.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
