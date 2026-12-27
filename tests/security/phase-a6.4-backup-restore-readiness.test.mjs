@@ -145,3 +145,25 @@ test("Phase 19.2 remains blocked because its paired rollback is missing and cont
   assert.match(report, /remains blocked pending/i);
   assert.match(runbook, /do not apply/i);
 });
+
+
+test("Phase 19.2 object-by-object recovery matrix remains non-executable and keeps the migration blocked", async () => {
+  const matrix = await read("docs/audits/phase19.2-migration-recovery-matrix.md");
+  for (const name of [
+    "private.available_tasks_for(uuid)",
+    "public.search_available_tasks(text, text, text, integer, integer)",
+    "public.admin_review_pro_campaign_request(uuid, boolean, text)",
+    "public.create_pro_campaign_request",
+    "public.admin_decide_verification",
+    "network-evidence",
+    "task-proofs",
+    "deposit-proofs",
+  ]) assert.ok(matrix.includes(name), "missing Phase 19.2 recovery inventory item: " + name);
+
+  assert.match(matrix, /DO NOT APPLY/);
+  assert.match(matrix, /campaign_charge/);
+  assert.match(matrix, /no paired rollback file/i);
+  assert.match(matrix, /not a substitute/i);
+  assert.match(matrix, /forward-only/i);
+  assert.match(matrix, /pre-migration definitions and privileges/i);
+});
