@@ -105,6 +105,9 @@ test("A5 removes the exact Phase06 wallet-credit/charge/dashboard RPCs but keeps
     "private.apply_wallet_transaction",
     "public.wallets",
   ]);
+  assert.doesNotMatch(sql, /^reward credited exactly once\\.';$/m);
+  assert.doesNotMatch(sql, /^RPC \\(admin: task_reviews.review\\): approve \\/ reject an In Queue submission; reward credited exactly once\\.';$/m);
+
   for (const forbidden of [
     "private.apply_wallet_transaction",
     "private.finalize_submission",
