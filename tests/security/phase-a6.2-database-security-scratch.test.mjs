@@ -32,7 +32,7 @@ test("A6.2 runner refuses hosted database targets and uses the exact loopback sc
   ]) assert.ok(runner.includes('"' + name + '"'), "missing refused env name " + name);
   assert.match(runner, /EXPECTED_DATABASE = "al_task_a4_scratch"/);
   assert.match(runner, /EXPECTED_VERSION = "170012"/);
-  assert.match(runner, /127\.0\.0\.1/);
+  assert.ok(runner.includes('"./phase-a4-nonfinancial-scratch-replay.mjs"'));
   assert.match(runner, /A6\.2 refuses an unverified A5\.4 baseline/);
   assert.match(runner, /begin read only/);
   assert.match(runner, /rollback/);
