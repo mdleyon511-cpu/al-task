@@ -36,12 +36,21 @@ A full drill requires a separate disposable non-production Supabase project expl
 
 **Never use the Production project as a restore target.** Do not copy Production data into the existing Staging environment as part of this drill.
 
+## Known unresolved migration rollback gap
+
+Repository review found no paired rollback file for `supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run.
+
+The migration defines `public.admin_review_pro_campaign_request`; its approval branch calls `private.apply_wallet_transaction` with `campaign_charge`. This financial path is excluded from A.6.4 and was not executed. The migration itself was not applied by the A.6.4 workflow.
+
+**Do not apply this Phase 19.2 migration in any environment** until an object-by-object, data-aware rollback or forward-recovery plan is prepared, the campaign-charge code path receives separate security/financial review, and an independent reviewer plus the project owner approve the plan. Do not invent a generic `DROP` script for it.
+
 ## Recovery and rollback principles
 
 - Keep database migrations and their reviewed rollback scripts paired.
 - Do not improvise a rollback against a live database. A rollback can remove newer objects/data or be irreversible after user writes.
 - First capture a fresh, authorized pre-change backup and verify its checksums.
 - Prefer a forward corrective migration for additive or data-bearing production changes; require an independent review and owner approval for destructive recovery.
+- For Phase 19.2 migration `20261224164549_phase19_2_db_integrity_restore.sql`, do not apply until its missing rollback/recovery plan and embedded `campaign_charge` path have been independently reviewed and approved.
 - Use the disposable restore target to prove the recovery sequence before scheduling any production operation.
 - Confirm application version, schema compatibility, Auth redirects/secrets, RLS, storage policy and object integrity before any separate release decision.
 
