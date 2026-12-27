@@ -53,7 +53,6 @@ function extractDollarFunction(sql, functionName, label) {
 export function buildPhase02NonFinancialTaskRpcSlice(sql) {
   if (typeof sql !== "string") throw new TypeError("Phase02 business-functions SQL must be a string.");
   const signatures = [
-    ["private.require_active_user", "active-account guard"],
     ["private.close_campaign", "non-financial campaign closure helper"],
     ["public.reserve_task", "worker reservation RPC"],
     ["public.submit_task", "worker proof submission RPC"],
@@ -108,6 +107,13 @@ function assertA52Baseline(databaseUrl) {
   if (identity !== REQUIRED_DATABASE + "|" + REQUIRED_VERSION + "|39|36|39") {
     throw new Error("A5.3 refuses an unverified A5.2 baseline. Received: " + identity);
   }
+  const accountGuard = runPsql(databaseUrl, [
+    "select case when to_regprocedure('private.require_active_user()') is not null",
+    "  and not has_function_privilege('authenticated','private.require_active_user()','EXECUTE')",
+    "  and not has_function_privilege('service_role','private.require_active_user()','EXECUTE')",
+    "  then '1' else '0' end;",
+  ].join("\n"), "A3.5 active-account guard preflight");
+  if (accountGuard !== "1") throw new Error("A5.3 requires the existing A3.5 private.require_active_user() guard with its API-denied ACL.");
   const finance = runPsql(databaseUrl, [
     "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace",
     "where n.nspname='public' and c.relkind in ('r','p')",
@@ -116,7 +122,7 @@ function assertA52Baseline(databaseUrl) {
   if (finance !== "0") throw new Error("A5.3 refuses a scratch database containing finance tables.");
   const absent = runPsql(databaseUrl, [
     "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace",
-    "where n.nspname in ('public','private') and p.proname=any(array['reserve_task','submit_task','report_task_issue','close_campaign','require_active_user']);",
+    "where n.nspname in ('public','private') and p.proname=any(array['reserve_task','submit_task','report_task_issue','close_campaign']);",
   ].join("\n"), "task RPC preflight");
   if (absent !== "0") throw new Error("A5.3 refuses a scratch baseline where a task RPC/helper already exists.");
 }
@@ -144,8 +150,7 @@ function main() {
     database: REQUIRED_DATABASE,
     postgresServerVersion: "17.12",
     extractedFunctions: [
-      "private.require_active_user()",
-      "private.close_campaign(uuid,public.campaign_status,text) [unspent financial metadata omitted]",
+      "private.close_campaign(uuid,public.campaign_status,text) [unspent financial metadata omitted; reuses A3.5 require_active_user guard]",
       "public.reserve_task(uuid)",
       "public.submit_task(uuid,text,text)",
       "public.report_task_issue(uuid,public.task_issue_category,text)",
