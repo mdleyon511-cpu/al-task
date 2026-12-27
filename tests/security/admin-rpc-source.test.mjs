@@ -266,3 +266,21 @@ test("A.3.7.3 narrows append-only network event history to owner/Admin safe colu
     /rollback;\s*$/i,
   ]) assert.match(sqlTest,assertion);
 });
+
+
+test("A.3 indexes the Admin assigner foreign key without widening access", () => {
+  const migration = read("supabase/migrations/20261227090000_phase_a3_admin_assigner_fk_index.sql");
+  const sqlTest = read("supabase/tests/phase_a3_admin_assigner_fk_index_test.sql");
+
+  assert.match(migration, /admin_user_roles_assigned_by_fkey/);
+  assert.match(migration, /confdeltype='n'/);
+  assert.match(migration, /create index if not exists admin_user_roles_assigned_by_idx/i);
+  assert.match(migration, /on public\.admin_user_roles\s*\(assigned_by\)/i);
+  assert.match(migration, /indisvalid and i\.indisready/i);
+  assert.doesNotMatch(migration, /\bgrant\b|\bcreate policy\b|\balter table\b/i,
+    "the performance fix must not change grants, RLS, or schema ownership");
+
+  assert.match(sqlTest, /admin_user_roles_assigned_by_idx/);
+  assert.match(sqlTest, /admin_user_roles_assigned_by_fkey/);
+  assert.match(sqlTest, /rollback;\s*$/i);
+});
