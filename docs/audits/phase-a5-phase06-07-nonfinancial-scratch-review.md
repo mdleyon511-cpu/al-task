@@ -5,7 +5,7 @@
 **Working branch:** `audit/phase-a5-phase06-07-nonfinancial-replay-2026-12-27`  
 **Base:** `security/phase-a4-postgres-scratch-replay-2026-12-27`  
 **Target:** Disposable GitHub Actions PostgreSQL 17.12 database `al_task_a5_scratch` only  
-**Status:** Implementation and CI verification in progress. No Staging or Production migration is part of this gate.
+**Status:** Implementation and CI verification in progress; rollback-only functional task and Support coverage is included in the current candidate. No Staging or Production migration is part of this gate.
 
 ## 1. Why this gate exists
 
@@ -18,6 +18,7 @@ This replay extends the A4 scratch baseline with the reviewed Phase02 campaign/t
 - Phase02 `20261105120600_campaigns_tasks.sql`: seven campaign/task tables, constraints, capacity rules and append-only review/report history.
 - Phase02 `20261105120700_support_content_audit.sql`: support ticket/message foundation, notifications/content/catalogue tables and Admin activity log. The payment-method audit-trigger target is omitted because finance tables are not present in the scratch target.
 - Phase02 `20261105120900_rls_policies_grants.sql`: only the exact campaign/task policy section (13 policies). Broad finance grants, support direct-table grants and base business-function RPC grants are not applied.
+- Phase02 `20261105120800_business_functions.sql`: the all-in-one migration is skipped, but eight individually extracted non-financial task lifecycle functions are replayed: `private.close_campaign`, owner-scoped campaign cancel, Admin cancel, task listing, reserve, submit, report, and own-task listing. Narrow EXECUTE grants are appended only for the intended authenticated RPCs. The exact bodies are source-extracted; the source migration is not edited.
 - Phase06 `20261124120000_phase06_tasks_campaigns_admin.sql`: non-financial verification pipeline, screenshots metadata, campaign events, task search/details/reservation cancellation, safe read/admin views and Pro campaign request creation.
 - Phase06 `20261124120100_phase06_canonical_identifier.sql`.
 - Phase07 `20261201120000_phase07_support_status_enum.sql`, committed separately before use.
@@ -40,12 +41,13 @@ The original repository migration files are never edited by the scratch runner. 
    - `public.admin_dashboard_stats` — it reads wallet, deposit and withdrawal aggregates.
    The remaining safe Phase06 objects and RPCs are kept.
 5. Phase07 enum labels and helpdesk migration are run in separate psql invocations so the new enum values are committed before they are used.
+6. A rollback-only functional SQL test runs the non-financial task lifecycle (reserve → submit pending/unpaid proof → own task listing → task issue report), confirms worker denial and Admin permission-gated campaign cancellation without a refund, and invokes Phase07 support-ticket create/reply RPCs. Owner-context assertions inspect protected audit/support tables only after resetting the API role.
 
 Each adapter asserts the source shape and required omitted body marker. Source-contract tests verify the intended objects remain and the named finance paths do not remain in the adapted SQL.
 
 ## 4. Migrations deliberately not imported
 
-- `20261105120500_wallet_payments.sql` and the full `20261105120800_business_functions.sql`.
+- `20261105120500_wallet_payments.sql` and the full `20261105120800_business_functions.sql`. Only the eight exact non-financial functions listed above are extracted; launch, automatic review, reward credit, deposit, withdrawal and wallet adjustment functions remain excluded.
 - `20261105121000_analytics_views.sql`, because the reporting function reads finance tables and later application schemas.
 - The full Phase02 migration 9; only the precise campaign/task policy section is extracted.
 - `20261124120200_phase06_storage.sql`: it creates `deposit-proofs` and duplicates network-evidence/task-proofs read policy work already represented by A3.4.
@@ -63,6 +65,8 @@ The workflow `.github/workflows/phase-a5-phase06-07-scratch.yml` runs against a 
 
 The workflow verifies:
 - the full A4 base replay and A4 final invariants before A5 application-schema additions;
+- exact-source extraction and narrow grants for the eight safe Phase02 task lifecycle functions, excluding launch and all wallet/payment/reward operations;
+- rollback-only authenticated task lifecycle and Support create/reply RPC execution, with protected audit and support rows checked as the database owner;
 - exact source-shape contracts for the two Phase02 adaptations, the 13-policy extraction and the three finance-sensitive Phase06 functions;
 - 40 public base tables with RLS and the expected 38 public policies;
 - finance tables and finance RPCs absent;
