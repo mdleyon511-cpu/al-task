@@ -287,3 +287,63 @@ The separate supabase/tests/phase_a3_admin_rpc_authorization_test.sql passed on 
 - Persistent Admin assignments: 0
 
 No wallet, deposit, withdrawal, payout, crypto or campaign-charge operation was invoked. The A.3.6 source patch is prepared and tested synthetically; it must only be applied after the exact finance-excluded Phase 13/19.2 prerequisites are installed and independently validated. PR #80 remains Draft/unmerged, Production is untouched, and public launch remains NO-GO.
+
+
+## 12. A.3 final engineering verification — 27 December 2026
+
+**Staging remains the only database target.** This final pass resumes the existing A.3 work and does not replay prior migrations or apply any production changes.
+
+### Re-run evidence
+
+The following six live Staging regression files were re-executed without SQL exceptions:
+- `supabase/tests/phase_a3_privilege_hardening_test.sql`
+- `supabase/tests/phase_a3_nonfinancial_rls_test.sql`
+- `supabase/tests/phase_a3_admin_authorization_test.sql`
+- `supabase/tests/phase_a3_storage_ownership_test.sql`
+- `supabase/tests/phase_a3_admin_rpc_authorization_test.sql`
+- `supabase/tests/phase_a3_service_profile_status_rpc_test.sql`
+
+The dependency-gated controls were also revalidated in isolated rollback-only transactions:
+- **A.3.7.2:** loaded the exact `private.verification_attempt_before_insert()` function body from the reviewed base business-function source, added the temporary `navat_before_insert` trigger, then ran the exact A.3.7.2 migration and SQL regression test. It passed the active/suspended profile, expiry, owner-path, attempt numbering, service-role-only RPC and zero direct table/column-grant assertions. The transaction rolled back; the trigger and RPCs were not left installed on partial Staging.
+- **A.3.7.3:** loaded the exact Phase05 `network_account_events` table/index/append-only trigger source and original grants/owner/Admin policies, then ran the exact A.3.7.3 migration and regression test in the same rollback-only transaction. Owner isolation, stranger denial, Moderator `verification.view` access, `actor_id`/sensitive-column denial, anon/service-role read denial, write/delete/truncate denial and Admin-RPC revocation all passed. The transaction rolled back; Phase05 objects and A.3.7.3 migration were not left installed on partial Staging.
+- **RLS event trigger:** a new public-table probe was created. `public.rls_auto_enable()` enabled RLS automatically, no API table-level privileges were inherited, and no API role could directly execute the event-trigger function. The probe table was rolled back.
+
+### Performance remediation
+
+The audit identified the only unindexed public foreign key as `public.admin_user_roles.assigned_by` referencing `public.profiles(id) ON DELETE SET NULL`. Added and applied the narrow index migration:
+- Repository: `supabase/migrations/20261227035229_phase_a3_admin_assigner_fk_index.sql`
+- Staging migration: `20261227035229` — `phase_a3_admin_assigner_fk_index`
+- Regression: `supabase/tests/phase_a3_admin_assigner_fk_index_test.sql`
+
+The migration adds only a valid btree index on `assigned_by`; it does not change grants, RLS, table contents, role mappings or RPC execution. Its SQL regression test passed. The unindexed public foreign-key count is now **0**. The 38 unused-index Advisor notices remain informational and were not acted on because the partial Staging database has no representative query history.
+
+### Final Staging inventory
+
+| Control | Verified result |
+|---|---:|
+| Public tables | 19 |
+| Public tables with RLS | 19 / 19 |
+| Non-financial public RLS policies | 14 |
+| API-executable Admin RPCs | 0 |
+| SECURITY DEFINER functions missing an expected pinned search_path | 0 |
+| Authenticated-executable private helpers | 3 — the intended caller-scoped predicates |
+| Unindexed public foreign keys | 0 |
+| Auth users / profiles / Admin assignments | 0 / 0 / 0 |
+| Wallets / wallet transactions / deposits / withdrawals | 0 / 0 / 0 / 0 |
+| Finance-table RLS policies | 0 — intentionally closed |
+| Private evidence Storage buckets | 3; no browser write policies |
+
+### Dependency-gated migrations — intentionally not applied to partial Staging
+
+- **A.3.6 Admin RPC/data-exposure migration:** requires the Phase13 analytics and Phase19.2 Admin dashboard/Pro-approval RPCs. Those source migrations are finance-sensitive and are not installed on the partial Staging schema. A.3.6 remains source-hardened and synthetic-tested; no Admin RPC EXECUTE grant is opened.
+- **A.3.7.2 service verification RPC migration:** requires the authoritative Phase02 verification-attempt trigger. The exact trigger + migration + regression was validated in a rollback-only dependency replay. Staging retains no direct service_role table access and the service verification RPCs are not installed there.
+- **A.3.7.3 event-history RLS migration:** requires the Phase05 event table and append-only triggers. The exact Phase05 prerequisite + migration + regression was validated in a rollback-only dependency replay. Staging retains no event-history table or broadened service_role access because the underlying Phase05 table is not installed.
+- **A.3.5 physical upload/download lifecycle:** source-level active-account and owner-path gates are implemented; real object upload/download/expiry still depends on the later Phase06/07 finance-excluded schema rollout. No physical file or real user attachment was uploaded.
+
+These are intentional dependency guards, not failed migrations. Removing those guards or applying the all-in-one base business/Phase05 migrations unchanged would reintroduce unreviewed finance/business paths into the partial Staging project.
+
+### A.3 completion decision
+
+**A.3 engineering/security work is complete for the currently installed partial Staging scope and the reviewed future-source paths:** active RLS/privilege controls, Admin authorization, service-role least privilege, storage ownership, event-trigger behavior, Admin RPC deny-by-default, event-history column boundaries, and the identified FK performance gap have all been covered by live or exact-source synthetic tests.
+
+**Release readiness is still NO-GO.** Before the broader application schema can be called integrated, the remaining finance-excluded Phase02/05/13/19.2 prerequisites must be rehearsed on a disposable PostgreSQL 17.12/Supabase scratch database and PR #80 must receive independent human review. A.1/A.2 owner-controlled environment, secrets, Auth redirect and reviewer gates also remain open. No Production changes, payment/wallet execution, email send, cron/job activation, seed execution or live-money test was performed.
