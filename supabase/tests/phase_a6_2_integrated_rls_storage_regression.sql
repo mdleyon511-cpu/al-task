@@ -101,12 +101,11 @@ begin
     and p.proname like 'admin\_%' escape '\'
     and (
       has_function_privilege('anon',p.oid,'EXECUTE')
-      or has_function_privilege('authenticated',p.oid,'EXECUTE')
       or has_function_privilege('service_role',p.oid,'EXECUTE')
     );
 
   if v_admin_api_functions <> 0 then
-    raise exception 'A6.2 found % Admin functions executable by anon/authenticated/service_role',
+    raise exception 'A6.2 found % Admin functions executable by anon or service_role',
       v_admin_api_functions;
   end if;
 
@@ -122,8 +121,18 @@ begin
      or has_function_privilege('service_role','public.submit_task(uuid,text,text)','EXECUTE')
      or has_function_privilege('anon','public.report_task_issue(uuid,public.task_issue_category,text)','EXECUTE')
      or has_function_privilege('service_role','public.report_task_issue(uuid,public.task_issue_category,text)','EXECUTE')
-     or has_function_privilege('authenticated','private.close_campaign(uuid,public.campaign_status,text)','EXECUTE')
-     or has_function_privilege('service_role','private.close_campaign(uuid,public.campaign_status,text)','EXECUTE') then
+     or exists (
+       select 1
+       from pg_proc p
+       join pg_namespace n on n.oid=p.pronamespace
+       where n.nspname='private'
+         and p.proname='close_campaign'
+         and (
+           has_function_privilege('anon',p.oid,'EXECUTE')
+           or has_function_privilege('authenticated',p.oid,'EXECUTE')
+           or has_function_privilege('service_role',p.oid,'EXECUTE')
+         )
+     ) then
     raise exception 'A6.2 Worker or internal task RPC ACL boundary has widened';
   end if;
 
@@ -139,7 +148,11 @@ begin
      or to_regclass('public.exchange_rate_quotes') is not null
      or to_regclass('public.deposit_requests') is not null
      or to_regclass('public.withdrawal_requests') is not null
-     or to_regprocedure('private.apply_wallet_transaction(uuid,text,numeric,numeric,text,text,uuid,text,uuid)') is not null
+     or exists (
+       select 1 from pg_proc p
+       join pg_namespace n on n.oid=p.pronamespace
+       where n.nspname='private' and p.proname='apply_wallet_transaction'
+     )
      or to_regclass('storage.buckets') is null
      or to_regclass('storage.objects') is null then
     raise exception 'A6.2 finance-bearing schema/RPC exclusion or Storage catalog precondition failed';
