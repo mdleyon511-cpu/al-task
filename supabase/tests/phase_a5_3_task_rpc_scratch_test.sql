@@ -100,7 +100,6 @@ declare
   v_missing_proof_denied boolean := false;
   v_submission_row public.task_submissions%rowtype;
   v_reservation_status public.reservation_status;
-  v_campaign public.campaigns%rowtype;
 begin
   v_reservation := public.reserve_task('a5310000-0000-4000-8000-000000000001');
   if not exists (
@@ -140,14 +139,23 @@ begin
     raise exception 'A5.3 task reservation was not completed after proof submission';
   end if;
 
+end;
+$reserve_submit$;
+
+-- Campaign rows are intentionally not directly readable by Worker sessions.
+reset role;
+do $submit_campaign_owner_check$
+declare v_campaign public.campaigns%rowtype;
+begin
   select * into v_campaign from public.campaigns where id='a5310000-0000-4000-8000-000000000001';
   if v_campaign.status <> 'completed' or v_campaign.submitted_count <> 1 then
     raise exception 'A5.3 campaign submitted_count/status was not updated atomically';
   end if;
 end;
-$reserve_submit$;
+$submit_campaign_owner_check$;
 
 -- Workers 3 and 13 take two reservations on the report-only campaign.
+set local role authenticated;
 select set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true);
 do $report_reserve$
 declare v_res uuid;
@@ -171,6 +179,7 @@ declare
   v_uid uuid;
   v_idx integer := 0;
   v_report uuid;
+  v_duplicate_denied boolean := false;
 begin
   for v_uid in
     select ('a5300000-0000-4000-8000-' || lpad(i::text,12,'0'))::uuid
@@ -184,12 +193,26 @@ begin
       'Synthetic A5.3 internal campaign report #' || (v_idx+1)::text
     );
     if v_report is null then raise exception 'A5.3 report_task_issue returned no report id'; end if;
+    if v_idx = 0 then
+      begin
+        perform public.report_task_issue(
+          'a5310000-0000-4000-8000-000000000002',
+          'other'::public.task_issue_category,
+          'duplicate report should be rejected'
+        );
+      exception when unique_violation then
+        v_duplicate_denied := true;
+      end;
+      if not v_duplicate_denied then raise exception 'A5.3 duplicate report was accepted'; end if;
+    end if;
     v_idx := v_idx + 1;
   end loop;
   if v_idx <> 10 then raise exception 'A5.3 expected ten unique reports; found %',v_idx; end if;
 end;
 $ten_reports$;
 
+-- Inspect campaign closure/event internals as the database owner, not from a Worker session.
+reset role;
 do $report_close$
 declare
   v_status public.campaign_status;
@@ -222,25 +245,6 @@ begin
   end if;
 end;
 $report_close$;
-
--- A repeated report by the same worker is rejected by the unique reporter/campaign constraint.
-select set_config('request.jwt.claim.sub','a5300000-0000-4000-8000-000000000003',true);
-do $duplicate_report$
-declare v_denied boolean := false;
-begin
-  begin
-    perform public.report_task_issue(
-      'a5310000-0000-4000-8000-000000000002',
-      'other'::public.task_issue_category,
-      'duplicate report'
-    );
-  exception when unique_violation then
-    v_denied := true;
-  end;
-  if not v_denied then raise exception 'A5.3 duplicate report was accepted'; end if;
-end;
-$duplicate_report$;
-reset role;
 
 -- The owner-context ACL checks confirm that these three RPCs are only for authenticated sessions.
 do $acl$
