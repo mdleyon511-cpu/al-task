@@ -34,8 +34,8 @@ function ensureNoHostedCredentials() {
   const present = forbidden.filter((name) => Boolean(process.env[name]));
   if (present.length > 0) throw new Error("A5.3 scratch process refuses hosted Supabase credentials/environment values: " + present.join(", "));
 }
-function extractDollarFunction(sql, signature, label) {
-  const marker = "create or replace function " + signature;
+function extractDollarFunction(sql, functionName, label) {
+  const marker = "create or replace function " + functionName + "(";
   const start = sql.indexOf(marker);
   if (start < 0 || sql.indexOf(marker, start + marker.length) >= 0) {
     throw new Error("A5.3 expected exactly one source function for " + label + ".");
@@ -53,11 +53,11 @@ function extractDollarFunction(sql, signature, label) {
 export function buildPhase02NonFinancialTaskRpcSlice(sql) {
   if (typeof sql !== "string") throw new TypeError("Phase02 business-functions SQL must be a string.");
   const signatures = [
-    ["private.require_active_user()", "active-account guard"],
-    ["private.close_campaign(uuid, public.campaign_status, text)", "non-financial campaign closure helper"],
-    ["public.reserve_task(uuid)", "worker reservation RPC"],
-    ["public.submit_task(uuid, text, text)", "worker proof submission RPC"],
-    ["public.report_task_issue(uuid, public.task_issue_category, text)", "worker task issue report RPC"],
+    ["private.require_active_user", "active-account guard"],
+    ["private.close_campaign", "non-financial campaign closure helper"],
+    ["public.reserve_task", "worker reservation RPC"],
+    ["public.submit_task", "worker proof submission RPC"],
+    ["public.report_task_issue", "worker task issue report RPC"],
   ];
   const functions = signatures.map(([signature, label]) => extractDollarFunction(sql, signature, label));
 
