@@ -66,7 +66,7 @@ function main() {
 
   ].join("\n"), "integrated baseline preflight");
   const fields = identity.split("|");
-  const validBaseline = fields.length === 13
+  const validBaseline = fields.length === 12
     && fields[0] === REQUIRED_DATABASE
     && fields[1] === REQUIRED_VERSION
     && fields[2] === "39"
