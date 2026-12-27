@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "
 test("A6.3 installs pinned Chromium harness dependencies and refuses an all-skipped browser run", () => {
   const workflow = read(".github/workflows/phase-a6.3-browser-performance-synthetic.yml");
   assert.match(workflow, /npm install --no-save --package-lock=false esbuild@0\.28\.2 playwright@1\.66\.1/);
-  assert.match(workflow, /npx playwright install --with-deps chromium/);
+  assert.match(workflow, /npx playwright install chromium/);
   assert.ok(workflow.indexOf("node scripts/qa/assert-browser-dependencies.mjs") < workflow.indexOf("npm run test:browser"));
   assert.ok(workflow.includes("npm run test:browser"));
   assert.match(workflow, /permissions:\s*\n\s+contents: read/);
