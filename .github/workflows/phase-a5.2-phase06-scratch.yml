@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase-a5-2-phase06-scratch-\${{ github.ref }}
+  group: phase-a5-2-phase06-scratch-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
