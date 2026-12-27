@@ -74,7 +74,7 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   assert.match(a373Migration, /grant select \([\s\S]*user_id[\s\S]*action[\s\S]*created_at[\s\S]*\) on table public\.network_account_events to authenticated/i);
   assert.doesNotMatch(a373Migration, /grant select on public\.network_account_events to service_role/i);
   assert.match(a373Migration, /p\.proname ~ '\^admin_'/);
-  assert.match(a373Test, /owner sees stranger event row/);
+  assert.match(a373Test, /owner can read stranger event row/);
   assert.match(a373Test, /stranger can read owner event/);
   assert.match(a373Test, /verification Admin sees/);
   assert.match(a373Test, /actor_id was directly selectable/);
