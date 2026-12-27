@@ -47,7 +47,7 @@ Before this migration is applied to any environment, it remains blocked pending:
 - separate review of the embedded campaign-charge path and its permission/transaction boundaries;
 - independent technical review and explicit project-owner approval.
 
-The automated PostgreSQL drill proves only the synthetic backup/restore harness. It does **not** prove a rollback for Phase 19.2. **Phase 19.2 rollback status: missing / not tested / not approved.**
+An initial, non-executable object-by-object inventory is now documented in `docs/audits/phase19.2-migration-recovery-matrix.md`. It separates enum additions, replaced function definitions and grants, RLS/policy state, trigger/index/table changes, Storage bucket settings, and data that must be preserved. This matrix is a review aid, not an executable down migration or an approved recovery script. The automated PostgreSQL drill proves only the synthetic backup/restore harness; it does **not** prove a rollback for Phase 19.2. **Phase 19.2 status: no paired rollback file; executable data-aware rollback/forward recovery not yet approved; not applied or tested.**
 
 ## Final release gates
 
