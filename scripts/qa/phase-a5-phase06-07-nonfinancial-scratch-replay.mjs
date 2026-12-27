@@ -183,7 +183,7 @@ function removeFunctionAndAclStatements(source, name, requiredBodyMarker) {
   if (!body.includes(requiredBodyMarker)) throw new Error("A5 refuses unexpected body for " + name + ".");
   let adapted = source.slice(0, start) + source.slice(bodyEnd);
 
-  for (const action of ["revoke all on function", "grant execute on function", "comment on function"]) {
+  for (const action of ["revoke all on function", "grant execute on function"]) {
     const pattern = new RegExp(
       "^[\\t ]*" + action.split(" ").join("\\s+") + "\\s+public\\." + name + "\\([^;\\r\\n]*;[\\t ]*(?:\\r?\\n)?",
       "gim",
@@ -191,6 +191,19 @@ function removeFunctionAndAclStatements(source, name, requiredBodyMarker) {
     let count = 0;
     adapted = adapted.replace(pattern, () => { count += 1; return ""; });
     if (count !== 1) throw new Error("A5 expected one " + action + " statement for " + name + ", found " + count + ".");
+  }
+
+  // SQL COMMENT text may contain semicolons inside a quoted string. The reviewed
+  // Phase06 source stores each COMMENT ON FUNCTION in one physical line, so remove
+  // the complete matching line rather than treating the first semicolon as terminator.
+  const commentPattern = new RegExp(
+    "^[\\t ]*comment\\s+on\\s+function\\s+public\\." + name + "\\([^\\r\\n]*\\r?\\n?",
+    "gim",
+  );
+  let commentCount = 0;
+  adapted = adapted.replace(commentPattern, () => { commentCount += 1; return ""; });
+  if (commentCount !== 1) {
+    throw new Error("A5 expected one complete COMMENT ON FUNCTION line for " + name + ", found " + commentCount + ".");
   }
   return { sql: adapted, removed: { name, bodySha256: sha256(body), reason: requiredBodyMarker } };
 }
