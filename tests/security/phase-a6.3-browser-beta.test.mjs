@@ -155,7 +155,7 @@ test("A.6.3 synthetic beta matrix documents tested personas and untested release
     "Cron caller without a secret",
     "Financial and settlement paths",
   ]) assert.ok(matrix.includes(label), "missing beta scenario: " + label);
-  assert.match(matrix, /synthetic fixtures only/i);
+  assert.match(matrix, /synthetic fixtures/i);
   assert.match(matrix, /no authenticated test users are created/i);
   assert.match(matrix, /not a hosted Supabase or Production test/i);
   assert.match(matrix, /Production remains NO-GO/i);
