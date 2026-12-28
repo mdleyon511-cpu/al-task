@@ -212,11 +212,11 @@ test("backup manifest accurately excludes managed Auth data and separates Storag
   const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
   const report = await read("docs/audits/phase-a6.4-backup-restore-readiness.md");
   const runbook = await read("docs/phase-a6.4-backup-restore-runbook.md");
-  assert.match(script, /auth_users_and_auth_data = "not included in data\\.sql/);
+  assert.match(script, /auth_users_and_auth_data = "not included in data\.sql/);
   assert.match(script, /storage_bucket_metadata = "exported separately through the Storage API/);
   for (const content of [report, runbook]) {
     assert.match(content, /CLI database dump excludes the managed/i);
-    assert.match(content, /not included in data\\.sql|does not include managed Auth users/i);
+    assert.match(content, /not included in data\.sql|does not include managed Auth users/i);
     assert.match(content, /not a complete managed-schema or Auth-user backup|not an Auth-user backup/i);
   }
 });
