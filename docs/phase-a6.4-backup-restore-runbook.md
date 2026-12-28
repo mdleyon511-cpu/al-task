@@ -4,15 +4,15 @@
 
 ## What the automated drill proves
 
-The A.6.4 CI drill uses a fresh PostgreSQL 17.12 service container. It creates two fixed databases containing synthetic parent/child rows, a foreign key, a check constraint, a row-level-security flag and one read policy. It creates a custom-format \`pg_dump\`, verifies its SHA-256 checksum, restores the archive into a second disposable database with a single transaction, checks counts/constraints/RLS metadata, then removes both databases and the temporary archive.
+The A.6.4 CI drill uses a fresh PostgreSQL 17.12 service container. It creates two fixed databases containing synthetic parent/child rows, a foreign key, a check constraint, a row-level-security flag and one read policy. It creates a custom-format `pg_dump`, verifies its SHA-256 checksum, restores the archive into a second disposable database with a single transaction, checks counts/constraints/RLS metadata, then removes both databases and the temporary archive.
 
 This proves the local PostgreSQL dump/archive/restore path works for that synthetic fixture. It does **not** verify Supabase Auth, managed schema behavior, Storage bucket configuration, Storage object bytes, hosted project settings, PITR or a complete Supabase recovery. Overall Supabase backup status remains **not restore-verified**.
 
 ## Before any real backup export
 
-The existing \`scripts/backup/create-supabase-logical-backup.ps1\` exports database roles/schema/data and a separate Auth/Storage review-source file; the Storage helper downloads object bytes and checks SHA-256. The ordinary Supabase CLI database dump excludes the managed \`auth\` and \`storage\` schemas, so \`data.sql\` must not be treated as an Auth-user export. The \`auth-storage.sql\` output is a review/extraction source for custom policies and triggers only, not a complete managed-schema or Auth-user backup. Storage bucket metadata and object bytes are captured separately by the Storage API manifest/export. These files are plaintext and include sensitive data.
+The existing `scripts/backup/create-supabase-logical-backup.ps1` exports database roles/schema/data and a separate Auth/Storage review-source file; the Storage helper downloads object bytes and checks SHA-256. The ordinary Supabase CLI database dump excludes the managed `auth` and `storage` schemas, so `data.sql` must not be treated as an Auth-user export. The `auth-storage.sql` output is a review/extraction source for custom policies and triggers only, not a complete managed-schema or Auth-user backup. Storage bucket metadata and object bytes are captured separately by the Storage API manifest/export. These files are plaintext and include sensitive data.
 
-The backup command now requires an explicit \`-ProjectRef\` (there is no default project), checks that \`SUPABASE_URL\` is exactly \`https://<ProjectRef>.supabase.co\`, checks the existing \`SUPABASE_PROJECT_REF\` if present, requires a protected-session \`SUPABASE_SERVICE_ROLE_KEY\`, and prompts for the exact text \`BACKUP SOURCE <ProjectRef>\` before invoking any remote export. The Storage helper independently enforces the URL/reference match, and the combined manifest is written only if the Storage manifest identifies the same project as the database dump.
+The backup command now requires an explicit `-ProjectRef` (there is no default project), checks that `SUPABASE_URL` is exactly `https://<ProjectRef>.supabase.co`, checks the existing `SUPABASE_PROJECT_REF` if present, requires a protected-session `SUPABASE_SERVICE_ROLE_KEY`, and prompts for the exact text `BACKUP SOURCE <ProjectRef>` before invoking any remote export. The Storage helper independently enforces the URL/reference match, and the combined manifest is written only if the Storage manifest identifies the same project as the database dump.
 
 A responsible project operator must, outside this CI workflow:
 
@@ -23,7 +23,7 @@ A responsible project operator must, outside this CI workflow:
 5. Arrange a separate supported Auth-record recovery/export path with the project owner; verify restored Auth accounts independently. Do not infer Auth-user coverage from data.sql.
 6. Preserve the manifest and record the source project label, date, operator and verification status without recording credentials.
 
-The PowerShell export command is operator-only. A safe command shape is \`.\scripts\backup\create-supabase-logical-backup.ps1 -ProjectRef <20-character-project-ref>\`. Do not run it from CI or without verifying the source project in the Supabase dashboard. Never share the service-role key in chat or commit it.
+The PowerShell export command is operator-only. A safe command shape is `.\scripts\backup\create-supabase-logical-backup.ps1 -ProjectRef <20-character-project-ref>`. Do not run it from CI or without verifying the source project in the Supabase dashboard. Never share the service-role key in chat or commit it.
 
 ## Full Supabase restore drill — separate non-production project only
 
@@ -31,13 +31,13 @@ A full drill requires a separate disposable non-production Supabase project expl
 
 Before the Storage restore helper can create a client, the operator must set:
 
-- \`SUPABASE_URL=https://<target-ref>.supabase.co\`
-- \`SUPABASE_PROJECT_REF=<target-ref>\`
-- \`AL_TASK_RESTORE_TARGET_CLASS=non-production-disposable\`
-- \`AL_TASK_DISPOSABLE_RESTORE_TARGET_REF=<same-target-ref>\`
-- \`SUPABASE_SERVICE_ROLE_KEY\` in a protected local session only
+- `SUPABASE_URL=https://<target-ref>.supabase.co`
+- `SUPABASE_PROJECT_REF=<target-ref>`
+- `AL_TASK_RESTORE_TARGET_CLASS=non-production-disposable`
+- `AL_TASK_DISPOSABLE_RESTORE_TARGET_REF=<same-target-ref>`
+- `SUPABASE_SERVICE_ROLE_KEY` in a protected local session only
 
-The helper rejects a non-HTTPS or mismatched URL/reference, a missing disposable-target declaration, a source/target reference match, malformed object paths, and any checksum mismatch before connecting. It requires the exact confirmation \`RESTORE NON-PRODUCTION DISPOSABLE <target-ref>\`; uploads use \`upsert: false\`, and existing objects are accepted only after their bytes match the source checksum. These are fail-closed operator assertions, not independent proof of project classification; an owner must verify the target project in the dashboard before setting the disposable-target declaration.
+The helper rejects a non-HTTPS or mismatched URL/reference, a missing disposable-target declaration, a source/target reference match, malformed object paths, and any checksum mismatch before connecting. It requires the exact confirmation `RESTORE NON-PRODUCTION DISPOSABLE <target-ref>`; uploads use `upsert: false`, and existing objects are accepted only after their bytes match the source checksum. These are fail-closed operator assertions, not independent proof of project classification; an owner must verify the target project in the dashboard before setting the disposable-target declaration.
 
 1. Verify the source backup manifest and encryption before access.
 2. Confirm the target project is disposable, non-production and has a different project reference from the source.
@@ -51,11 +51,11 @@ The helper rejects a non-HTTPS or mismatched URL/reference, a missing disposable
 
 ## Known unresolved migration rollback gap
 
-Repository review found no paired rollback file for \`supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql\`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run. A static, non-executable object-by-object inventory is available at \`docs/audits/phase19.2-migration-recovery-matrix.md\`; it is a reviewer aid, not an approved down migration.
+Repository review found no paired rollback file for `supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run. A static, non-executable object-by-object inventory is available at `docs/audits/phase19.2-migration-recovery-matrix.md`; it is a reviewer aid, not an approved down migration.
 
-The migration defines \`public.admin_review_pro_campaign_request\`; its approval branch calls \`private.apply_wallet_transaction\` with \`campaign_charge\`. This financial path is excluded from A.6.4 and was not executed. The migration itself was not applied by the A.6.4 workflow.
+The migration defines `public.admin_review_pro_campaign_request`; its approval branch calls `private.apply_wallet_transaction` with `campaign_charge`. This financial path is excluded from A.6.4 and was not executed. The migration itself was not applied by the A.6.4 workflow.
 
-**Do not apply this Phase 19.2 migration in any environment** until an object-by-object, data-aware rollback or forward-recovery plan is prepared, the campaign-charge code path receives separate security/financial review, and an independent reviewer plus the project owner approve the plan. Do not invent a generic \`DROP\` script for it.
+**Do not apply this Phase 19.2 migration in any environment** until an object-by-object, data-aware rollback or forward-recovery plan is prepared, the campaign-charge code path receives separate security/financial review, and an independent reviewer plus the project owner approve the plan. Do not invent a generic `DROP` script for it.
 
 ## Recovery and rollback principles
 
@@ -63,7 +63,7 @@ The migration defines \`public.admin_review_pro_campaign_request\`; its approval
 - Do not improvise a rollback against a live database. A rollback can remove newer objects/data or be irreversible after user writes.
 - First capture a fresh, authorized pre-change backup and verify its checksums.
 - Prefer a forward corrective migration for additive or data-bearing production changes; require an independent review and owner approval for destructive recovery.
-- For Phase 19.2 migration \`20261224164549_phase19_2_db_integrity_restore.sql\`, do not apply until its missing rollback/recovery plan and embedded \`campaign_charge\` path have been independently reviewed and approved.
+- For Phase 19.2 migration `20261224164549_phase19_2_db_integrity_restore.sql`, do not apply until its missing rollback/recovery plan and embedded `campaign_charge` path have been independently reviewed and approved.
 - Use the disposable restore target to prove the recovery sequence before scheduling any production operation.
 - Confirm application version, schema compatibility, Auth redirects/secrets, RLS, storage policy and object integrity before any separate release decision.
 
