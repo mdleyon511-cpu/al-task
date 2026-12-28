@@ -1,0 +1,92 @@
+name: AL Task — A.6.4 Backup, Restore & Recovery Readiness
+
+on:
+  push:
+    branches:
+      - security/a6.4-main-integration-2026-12-28
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-4-backup-restore-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backup-restore-readiness:
+    name: Synthetic PostgreSQL 17 dump, restore and recovery verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a64-local-only-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      AL_TASK_A64_ALLOW_LOCAL_DRILL: "true"
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGSSLMODE: disable
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Verify backup, restore and release-boundary source contracts
+        run: npm run qa:phase-a6.4-backup-restore
+
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
+
+      # The drill creates only two fixed synthetic databases inside the ephemeral
+      # postgres:17.12 Actions service and deletes both databases in its EXIT trap.
+      # It does not read Supabase keys, project URLs or repository secrets.
+      - name: Run disposable local PostgreSQL 17 logical dump/restore drill
+        run: npm run qa:phase-a6.4-local-postgres-drill
+
+      - name: Full Node regression suite
+        run: npm test
+
+      - name: Integration-helper regression suite
+        run: npm run test:integration-helper
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Production build with isolated local fake Supabase configuration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run build
+
+      - name: Production release workflow safety audit
+        run: npm run qa:production-safety
