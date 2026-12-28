@@ -109,3 +109,10 @@ The A.6.4 follow-up hardens this boundary:
 These are code-level guardrails, not proof that a target is disposable. An authorized owner must independently verify the target in the Supabase Dashboard before declaring it disposable. No remote backup, Storage export, restore, migration, Staging or Production operation was run during this follow-up.
 
 The new project-binding tests are included in the current PR-head CI validation; previous green runs apply only to the earlier head. Production remains NO-GO.
+
+
+## Follow-up correction — Supabase-managed Auth and Storage scope (28 December 2026)
+
+The earlier logical backup manifest described Auth user data as included in data.sql and Storage bucket metadata as included in the ordinary database dump. That description was too broad. This exporter invokes supabase db dump --data-only; the Supabase CLI reference lists auth and storage among managed schemas excluded from the ordinary dump. The manifest now explicitly records that Auth user data is not included in data.sql and that bucket metadata is recorded separately by the Storage API manifest. The separate auth-storage.sql output is a review/extraction source for custom policies and triggers only; it is not an Auth-user backup or an instruction to restore managed schemas wholesale.
+
+Consequently, the logical export set alone is not a complete Auth + Database + Storage backup. A.6.4's PostgreSQL fixture restore remains only a synthetic local database test. A complete hosted project recovery still requires a separately approved, supported Auth recovery path and independent verification of Auth records, custom Auth/Storage policies and triggers, bucket configuration, Storage object bytes, and application behavior. No Auth-record export, hosted restore, or Supabase project operation was run during this correction.
