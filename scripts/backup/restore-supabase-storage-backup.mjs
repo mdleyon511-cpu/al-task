@@ -58,14 +58,31 @@ if (manifest.source_project_ref === targetProjectRef) {
 }
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
+const sourceBucketIds = new Set();
+for (const sourceBucket of manifest.buckets) {
+  if (!sourceBucket || typeof sourceBucket.id !== "string"
+    || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(sourceBucket.id)
+    || typeof sourceBucket.name !== "string"
+    || sourceBucketIds.has(sourceBucket.id)) {
+    throw new Error("Backup manifest contains an invalid or duplicate Storage bucket record.");
+  }
+  sourceBucketIds.add(sourceBucket.id);
+}
 const prepared = [];
 for (const item of manifest.objects) {
-  if (typeof item.bucket_id !== "string" || typeof item.name !== "string" || typeof item.relative_path !== "string") {
+  if (typeof item.bucket_id !== "string" || !sourceBucketIds.has(item.bucket_id)
+    || typeof item.name !== "string" || typeof item.relative_path !== "string"
+    || !Number.isSafeInteger(item.bytes) || item.bytes < 0
+    || typeof item.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(item.sha256)) {
     throw new Error("Backup manifest contains an invalid Storage object record.");
   }
   const objectParts = item.name.split("/");
   if (item.name.startsWith("/") || item.name.includes("\\") || objectParts.some((part) => !part || part === "." || part === "..")) {
     throw new Error("Backup manifest contains an unsafe Storage object path.");
+  }
+  const expectedRelativePath = path.join("files", item.bucket_id, ...objectParts);
+  if (path.normalize(item.relative_path) !== path.normalize(expectedRelativePath)) {
+    throw new Error("Backup manifest Storage path does not match its bucket/object identity.");
   }
   const filePath = path.resolve(storageRoot, item.relative_path);
   if (filePath !== storageRoot && !filePath.startsWith(storageRoot + path.sep)) {
@@ -97,9 +114,6 @@ if (listError) throw new Error("Could not inspect target buckets: " + listError.
 const targetById = new Map((targetBuckets ?? []).map((bucket) => [bucket.id, bucket]));
 
 for (const sourceBucket of manifest.buckets) {
-  if (!sourceBucket || typeof sourceBucket.id !== "string" || typeof sourceBucket.name !== "string") {
-    throw new Error("Backup manifest contains an invalid Storage bucket record.");
-  }
   const current = targetById.get(sourceBucket.id);
   if (current) {
     const currentLimit = current.file_size_limit ?? current.fileSizeLimit ?? null;
