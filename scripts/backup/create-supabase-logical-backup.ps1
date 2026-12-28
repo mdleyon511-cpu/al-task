@@ -6,6 +6,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$previousProjectRef = $env:SUPABASE_PROJECT_REF
+$previousBackupDir = $env:AL_TASK_BACKUP_DIR
+$previousUrl = $env:SUPABASE_URL
 
 # Never silently export whichever project happens to be configured in the shell.
 if (-not $env:SUPABASE_SERVICE_ROLE_KEY) {
@@ -79,9 +82,7 @@ $schemaFile = Join-Path $destination "schema.sql"
 $dataFile = Join-Path $destination "data.sql"
 $authStorageFile = Join-Path $destination "auth-storage.sql"
 
-$previousProjectRef = $env:SUPABASE_PROJECT_REF
-$previousBackupDir = $env:AL_TASK_BACKUP_DIR
-$previousUrl = $env:SUPABASE_URL
+$completed = $false
 
 try {
   New-Item -ItemType Directory -Path $destination | Out-Null
@@ -149,12 +150,22 @@ try {
   $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
   Write-Host ""
+  $completed = $true
   Write-Host "Database + Storage export complete: $destination"
   Write-Host "Manifest: $manifestPath"
   Write-Warning "Exports are plaintext and contain sensitive Auth/database data. Encrypt before off-site storage. No restore drill has been performed."
 }
 catch {
   Write-Error $_.Exception.Message
+  if (-not $completed -and (Test-Path -LiteralPath $destination)) {
+    try {
+      Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
+      Write-Warning "Removed incomplete backup output after failure."
+    }
+    catch {
+      Write-Warning "Could not remove incomplete backup output automatically; treat it as sensitive and delete it securely after investigation."
+    }
+  }
   throw
 }
 finally {
