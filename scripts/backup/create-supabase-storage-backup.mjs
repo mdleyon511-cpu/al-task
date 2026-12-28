@@ -7,13 +7,35 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const projectRef = process.env.SUPABASE_PROJECT_REF || (supabaseUrl ? new URL(supabaseUrl).hostname.split(".")[0] : "");
+let parsedSupabaseUrl;
+try {
+  parsedSupabaseUrl = new URL(supabaseUrl);
+} catch {
+  throw new Error("SUPABASE_URL must be a valid absolute HTTPS Supabase project URL.");
+}
+const urlProjectRef = parsedSupabaseUrl.hostname.toLowerCase().endsWith(".supabase.co")
+  ? parsedSupabaseUrl.hostname.slice(0, -".supabase.co".length)
+  : "";
+const projectRef = process.env.SUPABASE_PROJECT_REF || urlProjectRef;
 
 if (!supabaseUrl || !serviceRoleKey || !projectRef) {
   throw new Error("Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_PROJECT_REF before creating a Storage backup.");
 }
 if (!/^[a-z0-9]{20}$/.test(projectRef)) {
   throw new Error("SUPABASE_PROJECT_REF must be the 20-character project reference.");
+}
+const expectedHost = projectRef + ".supabase.co";
+if (
+  parsedSupabaseUrl.protocol !== "https:" ||
+  parsedSupabaseUrl.hostname.toLowerCase() !== expectedHost ||
+  parsedSupabaseUrl.username ||
+  parsedSupabaseUrl.password ||
+  parsedSupabaseUrl.port ||
+  parsedSupabaseUrl.pathname !== "/" ||
+  parsedSupabaseUrl.search ||
+  parsedSupabaseUrl.hash
+) {
+  throw new Error("SUPABASE_URL must exactly match the HTTPS project URL for SUPABASE_PROJECT_REF; refusing a cross-project Storage export.");
 }
 
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
