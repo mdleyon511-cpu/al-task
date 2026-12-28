@@ -229,3 +229,16 @@ test("PowerShell failure cleanup runs before rethrow and avoids terminating Writ
   assert.ok(catchAt >= 0 && cleanupAt > catchAt && rethrowAt > cleanupAt);
   assert.doesNotMatch(script.slice(catchAt, script.indexOf("finally {", catchAt)), /Write-Error/);
 });
+
+
+test("Storage backup/restore binds object paths to validated manifest bucket identities", async () => {
+  const exporter = await read("scripts/backup/create-supabase-storage-backup.mjs");
+  const restore = await read("scripts/backup/restore-supabase-storage-backup.mjs");
+  assert.match(exporter, /function cleanBucketId\(value\)/);
+  assert.match(exporter, /id: cleanBucketId\(bucket\.id\)/);
+  assert.match(restore, /const sourceBucketIds = new Set\(\)/);
+  assert.match(restore, /sourceBucketIds\.has\(item\.bucket_id\)/);
+  assert.match(restore, /Number\.isSafeInteger\(item\.bytes\)/);
+  assert.match(restore, /\[a-f0-9\]\{64\}/);
+  assert.match(restore, /expectedRelativePath/);
+});
