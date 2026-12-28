@@ -12,12 +12,36 @@ if (!manifestArgument) {
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const targetProjectRef = process.env.SUPABASE_PROJECT_REF || (supabaseUrl ? new URL(supabaseUrl).hostname.split(".")[0] : "");
+const targetProjectRef = process.env.SUPABASE_PROJECT_REF;
+const declaredTargetRef = process.env.AL_TASK_DISPOSABLE_RESTORE_TARGET_REF;
+const targetClass = process.env.AL_TASK_RESTORE_TARGET_CLASS;
 if (!supabaseUrl || !serviceRoleKey || !targetProjectRef) {
   throw new Error("Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_PROJECT_REF for the target project.");
 }
 if (!/^[a-z0-9]{20}$/.test(targetProjectRef)) {
   throw new Error("Target SUPABASE_PROJECT_REF must be a 20-character project reference.");
+}
+if (targetClass !== "non-production-disposable" || declaredTargetRef !== targetProjectRef) {
+  throw new Error("Restore refused: set AL_TASK_RESTORE_TARGET_CLASS=non-production-disposable and AL_TASK_DISPOSABLE_RESTORE_TARGET_REF to the exact approved disposable target ref.");
+}
+let parsedSupabaseUrl;
+try {
+  parsedSupabaseUrl = new URL(supabaseUrl);
+} catch {
+  throw new Error("SUPABASE_URL must be a valid absolute HTTPS Supabase project URL.");
+}
+const expectedHost = targetProjectRef + ".supabase.co";
+if (
+  parsedSupabaseUrl.protocol !== "https:" ||
+  parsedSupabaseUrl.hostname.toLowerCase() !== expectedHost ||
+  parsedSupabaseUrl.username ||
+  parsedSupabaseUrl.password ||
+  parsedSupabaseUrl.port ||
+  parsedSupabaseUrl.pathname !== "/" ||
+  parsedSupabaseUrl.search ||
+  parsedSupabaseUrl.hash
+) {
+  throw new Error("SUPABASE_URL must exactly match the HTTPS target project URL; refusing a cross-project restore.");
 }
 
 const manifestPath = path.resolve(manifestArgument);
@@ -25,6 +49,9 @@ const storageRoot = path.dirname(manifestPath);
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 if (manifest.format !== "al-task-storage-backup" || manifest.version !== 1 || !Array.isArray(manifest.buckets) || !Array.isArray(manifest.objects)) {
   throw new Error("Unsupported or malformed AL Task Storage backup manifest.");
+}
+if (typeof manifest.source_project_ref !== "string" || !/^[a-z0-9]{20}$/.test(manifest.source_project_ref)) {
+  throw new Error("Backup manifest source project reference is invalid.");
 }
 if (manifest.source_project_ref === targetProjectRef) {
   throw new Error("Restore refused: source and target project references are identical.");
@@ -53,12 +80,12 @@ for (const item of manifest.objects) {
 
 const prompt = readline.createInterface({ input, output });
 const confirmation = await prompt.question(
-  "WARNING: restore will add objects to target " + targetProjectRef +
-  "; it will never overwrite existing files. Do not use a production target. Type \"RESTORE NON-PRODUCTION " +
+  "WARNING: restore will add objects to disposable non-production target " + targetProjectRef +
+  "; it will never overwrite existing files. Type \"RESTORE NON-PRODUCTION DISPOSABLE " +
   targetProjectRef + "\" to continue: ",
 );
 prompt.close();
-if (confirmation !== "RESTORE NON-PRODUCTION " + targetProjectRef) {
+if (confirmation !== "RESTORE NON-PRODUCTION DISPOSABLE " + targetProjectRef) {
   throw new Error("Restore cancelled: confirmation text did not match.");
 }
 
@@ -70,11 +97,15 @@ if (listError) throw new Error("Could not inspect target buckets: " + listError.
 const targetById = new Map((targetBuckets ?? []).map((bucket) => [bucket.id, bucket]));
 
 for (const sourceBucket of manifest.buckets) {
+  if (!sourceBucket || typeof sourceBucket.id !== "string" || typeof sourceBucket.name !== "string") {
+    throw new Error("Backup manifest contains an invalid Storage bucket record.");
+  }
   const current = targetById.get(sourceBucket.id);
   if (current) {
     const currentLimit = current.file_size_limit ?? current.fileSizeLimit ?? null;
     const currentTypes = current.allowed_mime_types ?? current.allowedMimeTypes ?? null;
-    if (Boolean(current.public) !== Boolean(sourceBucket.public)
+    if (current.name !== sourceBucket.name
+      || Boolean(current.public) !== Boolean(sourceBucket.public)
       || currentLimit !== sourceBucket.file_size_limit
       || JSON.stringify(currentTypes) !== JSON.stringify(sourceBucket.allowed_mime_types)) {
       throw new Error("Target bucket " + sourceBucket.id + " has different settings. No bucket settings were changed.");
