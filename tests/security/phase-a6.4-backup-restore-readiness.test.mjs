@@ -83,7 +83,7 @@ test("PowerShell logical backup requires an explicit source, validates URL ident
   assert.match(script, /expectedHost/);
   assert.match(script, /BACKUP SOURCE/);
   assert.match(script, /Storage manifest source project does not match/);
-  assert.match(script, /refusing a cross-project backup/);
+  assert.match(script, /refusing a cross-project backup/i);
 });
 
 test("Storage export verifies safe object paths and SHA-256 bytes under the ignored backup root", async () => {
