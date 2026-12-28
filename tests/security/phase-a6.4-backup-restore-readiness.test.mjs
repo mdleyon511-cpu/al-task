@@ -74,6 +74,18 @@ test("logical database export keeps roles, schema, data and Auth/Storage review-
   assert.match(script, /review source|review\/extraction/i);
 });
 
+test("PowerShell logical backup requires an explicit source, validates URL identity and requires exact confirmation", async () => {
+  const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
+  assert.match(script, /\[Parameter\(Mandatory = \$true\)\]/);
+  assert.match(script, /\[ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)\]/);
+  assert.doesNotMatch(script, /ProjectRef\s*=\s*"wcflyotjvxekzfwgrzmr"/);
+  assert.match(script, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(script, /expectedHost/);
+  assert.match(script, /BACKUP SOURCE/);
+  assert.match(script, /Storage manifest source project does not match/);
+  assert.match(script, /refusing a cross-project backup/);
+});
+
 test("Storage export verifies safe object paths and SHA-256 bytes under the ignored backup root", async () => {
   const script = await read("scripts/backup/create-supabase-storage-backup.mjs");
   const gitignore = await read(".gitignore");
@@ -86,6 +98,8 @@ test("Storage export verifies safe object paths and SHA-256 bytes under the igno
   assert.match(script, /storage\.from\(bucketId\)\.download/);
   assert.match(script, /flag: "wx"/);
   assert.match(script, /Final Storage backup checksum verification failed/);
+  assert.match(script, /parsedSupabaseUrl\.hostname\.toLowerCase\(\) !== expectedHost/);
+  assert.match(script, /refusing a cross-project Storage export/);
   assert.match(gitignore, /^\/backups\//m);
 });
 
@@ -95,12 +109,25 @@ test("Storage restore validates manifest and checksum before connecting, refuses
   const clientAt = script.indexOf("createClient(supabaseUrl, serviceRoleKey");
   assert.ok(promptAt > 0 && clientAt > promptAt, "operator confirmation must happen before remote client creation");
   assert.match(script, /manifest\.source_project_ref === targetProjectRef/);
-  assert.match(script, /RESTORE NON-PRODUCTION/);
+  assert.match(script, /RESTORE NON-PRODUCTION DISPOSABLE/);
+  assert.match(script, /AL_TASK_RESTORE_TARGET_CLASS/);
+  assert.match(script, /AL_TASK_DISPOSABLE_RESTORE_TARGET_REF/);
+  assert.match(script, /parsedSupabaseUrl\.hostname\.toLowerCase\(\) !== expectedHost/);
   assert.match(script, /upsert: false/);
   assert.match(script, /sha256\(restored\)/);
   assert.match(script, /sha256\(existing\)/);
   assert.match(script, /path escapes its backup directory/);
   assert.doesNotMatch(script, /upsert:\s*true/);
+});
+
+test("logical backup and restore reject a mismatched Supabase URL before any remote client or CLI action", async () => {
+  const exporter = await read("scripts/backup/create-supabase-storage-backup.mjs");
+  const restore = await read("scripts/backup/restore-supabase-storage-backup.mjs");
+  assert.match(exporter, /parsedSupabaseUrl\.protocol !== "https:"/);
+  assert.match(exporter, /SUPABASE_PROJECT_REF/);
+  assert.match(restore, /parsedSupabaseUrl\.protocol !== "https:"/);
+  assert.match(restore, /SUPABASE_PROJECT_REF/);
+  assert.match(restore, /refusing a cross-project restore/);
 });
 
 test("the runbook and report do not mislabel a local PostgreSQL restore as full Supabase recovery", async () => {
@@ -119,7 +146,6 @@ test("the runbook and report do not mislabel a local PostgreSQL restore as full 
   assert.match(report, /RPO.*not established/i);
   assert.match(report, /RTO.*not established/i);
 });
-
 
 test("Phase 19.2 remains blocked because its paired rollback is missing and contains a campaign-charge RPC path", async () => {
   const migrationPath = "supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql";
@@ -145,7 +171,6 @@ test("Phase 19.2 remains blocked because its paired rollback is missing and cont
   assert.match(report, /remains blocked pending/i);
   assert.match(runbook, /do not apply/i);
 });
-
 
 test("Phase 19.2 object-by-object recovery matrix remains non-executable and keeps the migration blocked", async () => {
   const matrix = await read("docs/audits/phase19.2-migration-recovery-matrix.md");
