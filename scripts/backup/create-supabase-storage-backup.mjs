@@ -55,6 +55,13 @@ const client = createClient(supabaseUrl, serviceRoleKey, {
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
 
+function cleanBucketId(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value)) {
+    throw new Error("Storage returned an invalid bucket identifier.");
+  }
+  return value;
+}
+
 function cleanObjectName(value) {
   if (typeof value !== "string" || value.length === 0 || value.startsWith("/") || value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error("Storage returned an invalid object name.");
@@ -135,7 +142,7 @@ if (bucketError) throw new Error("Could not list Storage buckets: " + bucketErro
 if (!Array.isArray(bucketRows)) throw new Error("Storage bucket list response was invalid.");
 
 const buckets = bucketRows.map((bucket) => ({
-  id: bucket.id,
+  id: cleanBucketId(bucket.id),
   name: bucket.name,
   public: Boolean(bucket.public),
   file_size_limit: bucket.file_size_limit ?? bucket.fileSizeLimit ?? null,
