@@ -49,13 +49,21 @@ The helper rejects a non-HTTPS or mismatched URL/reference, a missing disposable
 
 **Never use the Production project as a restore target.** Do not copy Production data into the existing Staging environment as part of this drill.
 
+## Phase 19.2 migration — verified environment state (28 December 2026)
+
+A read-only check of the connected Supabase migration ledgers confirms that Production (`al-task`) has **50 applied migrations**, including `20261224164549_phase19_2_db_integrity_restore`. Staging (`al-task-staging`) has **13 recorded migrations** and does **not** include Phase 19.2. The A.6.4 workflow did not run or apply this migration; it only checked the existing hosted migration history. This is ledger evidence of deployment history, not proof that the migration's rollback or a full hosted restore has been verified.
+
+Staging is therefore not schema-equivalent to Production for Phase 19.2 and must not be treated as a Production recovery clone or as evidence that the migration is safely reversible. Do not replay the migration in Production, or propagate it to Staging/another environment, until the object-by-object recovery plan, campaign-charge security review and independent owner/reviewer approval are complete.
+
+No pre-migration Production backup or restore point was exported or verified as part of A.6.4. The live post-migration catalog cannot by itself reconstruct overwritten pre-migration function bodies, trigger definitions, ACLs or policy expressions. Any historical rollback must first establish whether a verified pre-migration backup/PITR restore point exists; do not invent prior definitions or write a generic destructive down migration.
+
 ## Known unresolved migration rollback gap
 
 Repository review found no paired rollback file for `supabase/migrations/20261224164549_phase19_2_db_integrity_restore.sql`. Although this migration is additive in intent, it creates/reconciles enum values, tables, functions, indexes, grants/policies and Storage bucket/policy configuration. A blanket reverse migration could destroy pre-existing data or objects. No ad hoc rollback has been created or run. A static, non-executable object-by-object inventory is available at `docs/audits/phase19.2-migration-recovery-matrix.md`; it is a reviewer aid, not an approved down migration.
 
 The migration defines `public.admin_review_pro_campaign_request`; its approval branch calls `private.apply_wallet_transaction` with `campaign_charge`. This financial path is excluded from A.6.4 and was not executed. The migration itself was not applied by the A.6.4 workflow.
 
-**Do not apply this Phase 19.2 migration in any environment** until an object-by-object, data-aware rollback or forward-recovery plan is prepared, the campaign-charge code path receives separate security/financial review, and an independent reviewer plus the project owner approve the plan. Do not invent a generic `DROP` script for it.
+**Because Phase 19.2 is already recorded as applied in Production, do not re-run it there or propagate it to Staging/another environment** until an object-by-object, data-aware recovery plan is prepared, the campaign-charge code path receives separate security/financial review, and an independent reviewer plus the project owner approve the plan. Do not invent a generic `DROP` script for it.
 
 ## Recovery and rollback principles
 
@@ -63,7 +71,7 @@ The migration defines `public.admin_review_pro_campaign_request`; its approval b
 - Do not improvise a rollback against a live database. A rollback can remove newer objects/data or be irreversible after user writes.
 - First capture a fresh, authorized pre-change backup and verify its checksums.
 - Prefer a forward corrective migration for additive or data-bearing production changes; require an independent review and owner approval for destructive recovery.
-- For Phase 19.2 migration `20261224164549_phase19_2_db_integrity_restore.sql`, do not apply until its missing rollback/recovery plan and embedded `campaign_charge` path have been independently reviewed and approved.
+- For Phase 19.2 migration `20261224164549_phase19_2_db_integrity_restore.sql`, which is already present in the Production migration ledger but absent from Staging's ledger, do not re-run or propagate until its missing rollback/recovery plan and embedded `campaign_charge` path have been independently reviewed and approved.
 - Use the disposable restore target to prove the recovery sequence before scheduling any production operation.
 - Confirm application version, schema compatibility, Auth redirects/secrets, RLS, storage policy and object integrity before any separate release decision.
 
