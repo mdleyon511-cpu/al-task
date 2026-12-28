@@ -91,3 +91,21 @@ This is evidence for a PostgreSQL 17.12 logical dump/archive/restore cycle using
 The existing export manifest therefore remains `created_checksums_verified_restore_not_verified`. Full hosted Supabase Auth + database + Storage recovery is still **not performed** and remains a separate owner-approved, disposable non-production operation. No RPO/RTO, retention, encryption/key custody or off-site destination decision is inferred from CI.
 
 ESLint completed with zero errors and 30 warnings. The regression suites report the skipped tests explicitly above; no skipped test is counted as a pass. The branch and PR validation runs above include the rollback-gap guard test. The report evidence summary is a documentation-only update; its resulting PR head is being revalidated separately. Production remains NO-GO.
+
+
+## Follow-up hardening — explicit project binding (28 December 2026)
+
+A deeper source review found that the original PowerShell wrapper could rely on a configured default project reference and could inherit a different \`SUPABASE_URL\` for the Storage export. The database dump used the explicit \`--remote\` reference while the Storage helper used the URL environment variable; without a strict equality check the two halves of one backup could refer to different projects.
+
+The A.6.4 follow-up hardens this boundary:
+
+- PowerShell now requires an explicit 20-character \`-ProjectRef\`; there is no embedded default project.
+- It requires a protected operator-session service-role key, rejects an existing \`SUPABASE_PROJECT_REF\` mismatch, validates the exact HTTPS project URL, and requires \`BACKUP SOURCE <ProjectRef>\` confirmation before remote export.
+- The Storage export helper independently verifies HTTPS URL/ref identity. The combined backup manifest is written only when the Storage manifest source reference matches the database dump project.
+- The Storage restore helper requires an explicit disposable non-production target declaration and matching target ref, exact URL/ref identity, a nonmatching source ref, checksum validation before client creation, and target-specific confirmation. It remains additive/no-overwrite.
+- Incomplete plaintext export output is removed on failure when possible, and the caller's environment is restored after the run.
+- Additional source-contract tests cover the project-binding and fail-closed requirements.
+
+These are code-level guardrails, not proof that a target is disposable. An authorized owner must independently verify the target in the Supabase Dashboard before declaring it disposable. No remote backup, Storage export, restore, migration, Staging or Production operation was run during this follow-up.
+
+The new project-binding tests are included in the current PR-head CI validation; previous green runs apply only to the earlier head. Production remains NO-GO.
