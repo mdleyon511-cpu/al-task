@@ -95,12 +95,12 @@ ESLint completed with zero errors and 30 warnings. The regression suites report 
 
 ## Follow-up hardening — explicit project binding (28 December 2026)
 
-A deeper source review found that the original PowerShell wrapper could rely on a configured default project reference and could inherit a different \`SUPABASE_URL\` for the Storage export. The database dump used the explicit \`--remote\` reference while the Storage helper used the URL environment variable; without a strict equality check the two halves of one backup could refer to different projects.
+A deeper source review found that the original PowerShell wrapper could rely on a configured default project reference and could inherit a different `SUPABASE_URL` for the Storage export. The database dump used the explicit `--remote` reference while the Storage helper used the URL environment variable; without a strict equality check the two halves of one backup could refer to different projects.
 
 The A.6.4 follow-up hardens this boundary:
 
-- PowerShell now requires an explicit 20-character \`-ProjectRef\`; there is no embedded default project.
-- It requires a protected operator-session service-role key, rejects an existing \`SUPABASE_PROJECT_REF\` mismatch, validates the exact HTTPS project URL, and requires \`BACKUP SOURCE <ProjectRef>\` confirmation before remote export.
+- PowerShell now requires an explicit 20-character `-ProjectRef`; there is no embedded default project.
+- It requires a protected operator-session service-role key, rejects an existing `SUPABASE_PROJECT_REF` mismatch, validates the exact HTTPS project URL, and requires `BACKUP SOURCE <ProjectRef>` confirmation before remote export.
 - The Storage export helper independently verifies HTTPS URL/ref identity. The combined backup manifest is written only when the Storage manifest source reference matches the database dump project.
 - The Storage restore helper requires an explicit disposable non-production target declaration and matching target ref, exact URL/ref identity, a nonmatching source ref, checksum validation before client creation, and target-specific confirmation. It remains additive/no-overwrite.
 - Incomplete plaintext export output is removed on failure when possible, and the caller's environment is restored after the run.
