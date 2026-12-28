@@ -7,13 +7,35 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const projectRef = process.env.SUPABASE_PROJECT_REF || (supabaseUrl ? new URL(supabaseUrl).hostname.split(".")[0] : "");
+let parsedSupabaseUrl;
+try {
+  parsedSupabaseUrl = new URL(supabaseUrl);
+} catch {
+  throw new Error("SUPABASE_URL must be a valid absolute HTTPS Supabase project URL.");
+}
+const urlProjectRef = parsedSupabaseUrl.hostname.toLowerCase().endsWith(".supabase.co")
+  ? parsedSupabaseUrl.hostname.slice(0, -".supabase.co".length)
+  : "";
+const projectRef = process.env.SUPABASE_PROJECT_REF || urlProjectRef;
 
 if (!supabaseUrl || !serviceRoleKey || !projectRef) {
   throw new Error("Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_PROJECT_REF before creating a Storage backup.");
 }
 if (!/^[a-z0-9]{20}$/.test(projectRef)) {
   throw new Error("SUPABASE_PROJECT_REF must be the 20-character project reference.");
+}
+const expectedHost = projectRef + ".supabase.co";
+if (
+  parsedSupabaseUrl.protocol !== "https:" ||
+  parsedSupabaseUrl.hostname.toLowerCase() !== expectedHost ||
+  parsedSupabaseUrl.username ||
+  parsedSupabaseUrl.password ||
+  parsedSupabaseUrl.port ||
+  parsedSupabaseUrl.pathname !== "/" ||
+  parsedSupabaseUrl.search ||
+  parsedSupabaseUrl.hash
+) {
+  throw new Error("SUPABASE_URL must exactly match the HTTPS project URL for SUPABASE_PROJECT_REF; refusing a cross-project Storage export.");
 }
 
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -32,6 +54,13 @@ const client = createClient(supabaseUrl, serviceRoleKey, {
 });
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
+
+function cleanBucketId(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value)) {
+    throw new Error("Storage returned an invalid bucket identifier.");
+  }
+  return value;
+}
 
 function cleanObjectName(value) {
   if (typeof value !== "string" || value.length === 0 || value.startsWith("/") || value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -113,7 +142,7 @@ if (bucketError) throw new Error("Could not list Storage buckets: " + bucketErro
 if (!Array.isArray(bucketRows)) throw new Error("Storage bucket list response was invalid.");
 
 const buckets = bucketRows.map((bucket) => ({
-  id: bucket.id,
+  id: cleanBucketId(bucket.id),
   name: bucket.name,
   public: Boolean(bucket.public),
   file_size_limit: bucket.file_size_limit ?? bucket.fileSizeLimit ?? null,

@@ -14,7 +14,9 @@
     "test:browser": "node --test tests/dashboard/browser/*.browser.test.mjs tests/networks/browser/*.browser.test.mjs",
     "qa:production-smoke": "node scripts/qa/production-smoke.mjs",
     "qa:release-preflight": "node scripts/release/preflight.mjs",
-    "qa:production-safety": "node scripts/release/production-safety.mjs"
+    "qa:production-safety": "node scripts/release/production-safety.mjs",
+    "qa:phase-a6.4-backup-restore": "node --test tests/security/phase-a6.4-backup-restore-readiness.test.mjs",
+    "qa:phase-a6.4-local-postgres-drill": "bash scripts/backup/phase-a6.4-local-postgres-drill.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
