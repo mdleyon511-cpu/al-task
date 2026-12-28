@@ -10,7 +10,7 @@ This proves the local PostgreSQL dump/archive/restore path works for that synthe
 
 ## Before any real backup export
 
-The existing \`scripts/backup/create-supabase-logical-backup.ps1\` exports database roles/schema/data and an Auth/Storage review-source file; the Storage helper downloads object bytes and checks SHA-256. These exports are plaintext and include sensitive database/Auth data.
+The existing \`scripts/backup/create-supabase-logical-backup.ps1\` exports database roles/schema/data and a separate Auth/Storage review-source file; the Storage helper downloads object bytes and checks SHA-256. The ordinary Supabase CLI database dump excludes the managed \`auth\` and \`storage\` schemas, so \`data.sql\` must not be treated as an Auth-user export. The \`auth-storage.sql\` output is a review/extraction source for custom policies and triggers only, not a complete managed-schema or Auth-user backup. Storage bucket metadata and object bytes are captured separately by the Storage API manifest/export. These files are plaintext and include sensitive data.
 
 The backup command now requires an explicit \`-ProjectRef\` (there is no default project), checks that \`SUPABASE_URL\` is exactly \`https://<ProjectRef>.supabase.co\`, checks the existing \`SUPABASE_PROJECT_REF\` if present, requires a protected-session \`SUPABASE_SERVICE_ROLE_KEY\`, and prompts for the exact text \`BACKUP SOURCE <ProjectRef>\` before invoking any remote export. The Storage helper independently enforces the URL/reference match, and the combined manifest is written only if the Storage manifest identifies the same project as the database dump.
 
@@ -20,7 +20,8 @@ A responsible project operator must, outside this CI workflow:
 2. Confirm the backup purpose, retention period, secure local destination and approved off-device storage.
 3. Restrict file-system access and encrypt the archive before off-site transfer. Keep the encryption key separately; never commit, upload publicly or paste exports/keys into chat.
 4. Verify every SQL file and Storage object against its SHA-256 manifest.
-5. Preserve the manifest and record the source project label, date, operator and verification status without recording credentials.
+5. Arrange a separate supported Auth-record recovery/export path with the project owner; verify restored Auth accounts independently. Do not infer Auth-user coverage from data.sql.
+6. Preserve the manifest and record the source project label, date, operator and verification status without recording credentials.
 
 The PowerShell export command is operator-only. A safe command shape is \`.\scripts\backup\create-supabase-logical-backup.ps1 -ProjectRef <20-character-project-ref>\`. Do not run it from CI or without verifying the source project in the Supabase dashboard. Never share the service-role key in chat or commit it.
 
@@ -40,9 +41,9 @@ The helper rejects a non-HTTPS or mismatched URL/reference, a missing disposable
 
 1. Verify the source backup manifest and encryption before access.
 2. Confirm the target project is disposable, non-production and has a different project reference from the source.
-3. Restore database roles/schema/data using the current official Supabase restore procedure. Review \`auth-storage.sql\` for selective custom policy/trigger extraction; never restore that managed Auth/Storage schema source wholesale.
-4. Restore Storage bucket settings and object bytes using the guarded Storage restore helper. It checks source/target separation, validates local checksums before connecting and never enables upsert.
-5. Verify schema/table counts, required constraints/indexes, RLS enabled state and policies, grants, Admin roles/assignments, Auth records, Storage bucket visibility/settings and sampled object hashes.
+3. Restore database roles/schema/data using the current official Supabase restore procedure. The ordinary CLI data.sql export does not include managed Auth users. Use a separate supported Auth recovery/export path approved by the owner; review auth-storage.sql for selective custom policy/trigger extraction and never restore it wholesale.
+4. Restore Storage bucket settings and object bytes using the guarded Storage restore helper. The helper checks source/target separation, validates local checksums before connecting and never enables upsert. Review and restore custom Storage policies separately under independent review; object restore does not recreate database policy definitions.
+5. Verify schema/table counts, required constraints/indexes, RLS enabled state and policies, grants, Admin roles/assignments, Auth records from the separately approved recovery path, Storage bucket visibility/settings, custom Auth/Storage policies and triggers, and sampled object hashes.
 6. Run non-financial application smoke and synthetic tests only. Do not send email, enable Cron, activate workers or invoke wallet/payment/crypto/settlement paths.
 7. Record the target label, start/end timestamps, elapsed duration, checks performed, results, discrepancies and cleanup confirmation. Do not record secrets.
 
