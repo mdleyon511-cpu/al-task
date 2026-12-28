@@ -138,8 +138,8 @@ try {
     scope = [ordered]@{
       database_schema_and_data = "included"
       custom_roles = "separate roles.sql export"
-      auth_users_and_auth_data = "included in data.sql per current Supabase platform restore guide; not independently restore-tested"
-      storage_bucket_metadata = "database metadata included; bucket configuration also recorded in storage/manifest.json"
+      auth_users_and_auth_data = "not included in data.sql; the standard Supabase CLI database dump excludes the managed auth schema; requires a separate supported, owner-approved recovery path"
+      storage_bucket_metadata = "exported separately through the Storage API and recorded in storage/manifest.json; not included in the ordinary CLI database dump"
       storage_object_bytes = "exported separately under storage/files with per-object SHA-256"
       auth_storage_schema_source = "auth-storage.sql is for review/extraction of custom policies and triggers only; do not restore it wholesale"
       extension_managed_schemas = "filtered by Supabase CLI"
@@ -156,7 +156,7 @@ try {
   Write-Warning "Exports are plaintext and contain sensitive Auth/database data. Encrypt before off-site storage. No restore drill has been performed."
 }
 catch {
-  Write-Error $_.Exception.Message
+  $failure = $_
   if (-not $completed -and (Test-Path -LiteralPath $destination)) {
     try {
       Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
@@ -166,7 +166,7 @@ catch {
       Write-Warning "Could not remove incomplete backup output automatically; treat it as sensitive and delete it securely after investigation."
     }
   }
-  throw
+  throw $failure
 }
 finally {
   if ($null -eq $previousProjectRef) { Remove-Item Env:SUPABASE_PROJECT_REF -ErrorAction SilentlyContinue } else { $env:SUPABASE_PROJECT_REF = $previousProjectRef }
