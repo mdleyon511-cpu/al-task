@@ -192,3 +192,17 @@ test("Phase 19.2 object-by-object recovery matrix remains non-executable and kee
   assert.match(matrix, /forward-only/i);
   assert.match(matrix, /pre-migration definitions and privileges/i);
 });
+
+
+test("PowerShell backup restores the caller environment and removes incomplete plaintext output on failure", async () => {
+  const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
+  const previousEnvAt = script.indexOf("$previousUrl = $env:SUPABASE_URL");
+  const configuredUrlAt = script.indexOf("if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL))");
+  const finallyAt = script.indexOf("finally {");
+  assert.ok(previousEnvAt > 0 && configuredUrlAt > previousEnvAt, "capture original environment before setting the default project URL");
+  assert.ok(finallyAt > configuredUrlAt);
+  assert.match(script, /if \(-not \$completed -and \(Test-Path -LiteralPath \$destination\)\)/);
+  assert.match(script, /Remove-Item -LiteralPath \$destination -Recurse -Force/);
+  assert.match(script, /\$completed = \$true/);
+});
+
