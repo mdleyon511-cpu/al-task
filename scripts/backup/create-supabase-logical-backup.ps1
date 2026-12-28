@@ -20,11 +20,13 @@ if ($env:SUPABASE_PROJECT_REF -and $env:SUPABASE_PROJECT_REF -cne $ProjectRef) {
 
 $expectedHost = "$ProjectRef.supabase.co"
 $expectedUrl = "https://$expectedHost"
-if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL)) {
-  $env:SUPABASE_URL = $expectedUrl
+$backupSupabaseUrl = if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL)) {
+  $expectedUrl
+} else {
+  $env:SUPABASE_URL
 }
 try {
-  $supabaseUri = [System.Uri]$env:SUPABASE_URL
+  $supabaseUri = [System.Uri]$backupSupabaseUrl
 }
 catch {
   throw "SUPABASE_URL is not a valid absolute URL."
@@ -85,6 +87,7 @@ $authStorageFile = Join-Path $destination "auth-storage.sql"
 $completed = $false
 
 try {
+  $env:SUPABASE_URL = $backupSupabaseUrl
   New-Item -ItemType Directory -Path $destination | Out-Null
   $env:SUPABASE_PROJECT_REF = $ProjectRef
   $env:AL_TASK_BACKUP_DIR = $destination
