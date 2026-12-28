@@ -21,6 +21,7 @@ test("A.6.4 CI uses a disposable PostgreSQL 17.12 service and read-only reposito
   const workflow = await read(".github/workflows/phase-a6.4-backup-restore-readiness.yml");
   assert.match(workflow, /permissions:\s*\n\s+contents: read/);
   assert.match(workflow, /image: postgres:17\.12/);
+  assert.match(workflow, /node-version:\s*26/);
   assert.match(workflow, /AL_TASK_A64_ALLOW_LOCAL_DRILL: "true"/);
   assert.match(workflow, /PGHOST: 127\.0\.0\.1/);
   assert.match(workflow, /npm run qa:phase-a6\.4-backup-restore/);
