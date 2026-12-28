@@ -141,8 +141,8 @@ try {
     scope = [ordered]@{
       database_schema_and_data = "included"
       custom_roles = "separate roles.sql export"
-      auth_users_and_auth_data = "not included in data.sql; the standard Supabase CLI database dump excludes the managed auth schema; requires a separate supported, owner-approved recovery path"
-      storage_bucket_metadata = "exported separately through the Storage API and recorded in storage/manifest.json; not included in the ordinary CLI database dump"
+      auth_users_and_auth_data = "included in data.sql (Auth data includes auth.users, password hashes, MFA factor secrets, and active refresh tokens); managed schema definitions and custom policies/triggers require separate handling"
+      storage_bucket_metadata = "Storage schema metadata included in data.sql; bucket configuration is also inventoried in storage/manifest.json"
       storage_object_bytes = "exported separately under storage/files with per-object SHA-256"
       auth_storage_schema_source = "auth-storage.sql is for review/extraction of custom policies and triggers only; do not restore it wholesale"
       extension_managed_schemas = "filtered by Supabase CLI"
