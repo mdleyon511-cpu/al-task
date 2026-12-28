@@ -206,3 +206,26 @@ test("PowerShell backup restores the caller environment and removes incomplete p
   assert.match(script, /\$completed = \$true/);
 });
 
+
+
+test("backup manifest accurately excludes managed Auth data and separates Storage metadata", async () => {
+  const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
+  const report = await read("docs/audits/phase-a6.4-backup-restore-readiness.md");
+  const runbook = await read("docs/phase-a6.4-backup-restore-runbook.md");
+  assert.match(script, /auth_users_and_auth_data = "not included in data\\.sql/);
+  assert.match(script, /storage_bucket_metadata = "exported separately through the Storage API/);
+  for (const content of [report, runbook]) {
+    assert.match(content, /CLI database dump excludes the managed/i);
+    assert.match(content, /not included in data\\.sql|does not include managed Auth users/i);
+    assert.match(content, /not a complete managed-schema or Auth-user backup|not an Auth-user backup/i);
+  }
+});
+
+test("PowerShell failure cleanup runs before rethrow and avoids terminating Write-Error", async () => {
+  const script = await read("scripts/backup/create-supabase-logical-backup.ps1");
+  const catchAt = script.indexOf("catch {");
+  const cleanupAt = script.indexOf("Remove-Item -LiteralPath $destination -Recurse -Force", catchAt);
+  const rethrowAt = script.indexOf("throw $failure", catchAt);
+  assert.ok(catchAt >= 0 && cleanupAt > catchAt && rethrowAt > cleanupAt);
+  assert.doesNotMatch(script.slice(catchAt, script.indexOf("finally {", catchAt)), /Write-Error/);
+});
