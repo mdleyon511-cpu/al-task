@@ -74,8 +74,24 @@ The broad Phase 06 migration is not replayed. This repair contains no wallet, de
 ## Verification still required
 
 - Node test suite and CI for the isolated PR.
-- Run the new 42-assertion pgTAP file and all existing Phase 06 verification tests against a disposable local PostgreSQL 17.12 database after applying the full migration chain.
+- Run the new 42-assertion pgTAP file and the existing Phase 06 verification regression against a disposable local PostgreSQL 17 Supabase database using the dependency-focused Phase 02–06 + Phase 17.3 + Phase 20.5 migration set. This does not close the separate full-history replay gap.
 - Review the migration diff and privilege/RLS behavior independently.
 - Obtain an approved, non-production deployment/restore plan before any hosted migration.
 
 The current Staging project is not schema-equivalent to Production and must not be treated as a disposable restore target. No paid Supabase project/branch was created. This PR is not approval to run the migration against Production.
+
+
+## Focused local migration verification and full-history limitation
+
+The initial CI attempt tried a clean replay of every repository migration. It stopped before Phase 20.5 at `20261223075156_phase16_4_cleanup_report_processing_analytics_refresh.sql`, because that migration alters `public.account_reports`, which does not exist in the clean database created from the tracked migration files.
+
+This is a pre-existing source-history limitation, not a Phase 20.5 migration error:
+
+- The Phase 10 live database contract records that the original account-appeal / account-report base schema was already installed in Supabase and that its SQL source files were not present in the repository when the integration began.
+- The older Phase 10 draft migration files were intentionally removed because they used different draft table and RPC names; the regression test explicitly asserts those stale filenames remain absent.
+- Production has `account_reports`, `account_report_events` and `account_report_internal_notes`, including their RLS metadata, but the tracked migration history has no creation migration for those tables.
+- The Phase 16.4 precheck itself expects `account_reports` to exist before applying that migration.
+
+The CI database test therefore uses an explicit, disposable, dependency-focused set: Phase 02 base migrations, Phase 05 account management, Phase 06 verification/tasks, Phase 06 Storage, Phase 17.3 shared rate-limiter infrastructure, and this Phase 20.5 repair. It then runs only the existing Phase 06 verification regression (test 17) and this PR's 42-assertion parity test (test 47). The original repository migration and SQL test source trees are restored in the CI checkout before the Node regression suite runs.
+
+**This focused database test is not a full migration-chain replay and is not a Production restore or migration approval.** The full-history replay remains blocked until the original Phase 10 live schema source or an independently validated canonical baseline artifact is recovered. No synthetic `account_reports` placeholder is created, no hosted schema is changed, and no user data is read or modified.
