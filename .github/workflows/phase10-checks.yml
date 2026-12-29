@@ -111,6 +111,8 @@ jobs:
           mkdir -p supabase/tests/database
           cp /tmp/al-task-ci-source-backup/tests/database/17_phase06_verification_pipeline.test.sql supabase/tests/database/
           cp /tmp/al-task-ci-source-backup/tests/database/47_phase20_5_verification_rpc_parity.test.sql supabase/tests/database/
+      - name: Run Phase 06 verification and Phase 20.5 parity pgTAP tests
+        run: supabase test db
       - name: Restore complete repository source tree after database test setup
         run: |
           rm -rf supabase/migrations supabase/tests
@@ -120,8 +122,6 @@ jobs:
           test -f supabase/migrations/20261229125300_phase20_5_verification_rpc_parity_repair.sql
       # supabase test db only runs the two staged pgTAP files against the current
       # local schema. It does not reset/reapply the restored full migration source.
-      - name: Run Phase 06 verification and Phase 20.5 parity pgTAP tests
-        run: supabase test db
       - name: Restore canonical Supabase config after focused database tests
         run: cp /tmp/al-task-ci-source-backup/config.toml supabase/config.toml
       - name: Dependency vulnerability audit
