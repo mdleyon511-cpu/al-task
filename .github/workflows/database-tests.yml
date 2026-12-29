@@ -29,6 +29,10 @@ jobs:
       # This creates only the local Docker-backed Supabase stack on the ephemeral
       # GitHub runner. No access token, project reference, database password or
       # hosted credentials are configured in this workflow.
+      # Avoid the preinstalled runner service bound to Supabase's default 54322 port.
+      - name: Select a dedicated local PostgreSQL port
+        run: sed -i '/^\[db\]$/,/^\[/{s/^port = 54322$/port = 55422/;}' supabase/config.toml
+
       - name: Start isolated local Supabase
         run: supabase start
 
