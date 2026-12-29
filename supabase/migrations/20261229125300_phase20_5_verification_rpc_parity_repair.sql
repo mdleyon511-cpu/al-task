@@ -11,7 +11,7 @@ create unique index if not exists navr_code_hash_key
 
 -- Append-only metadata for private network-evidence Storage objects.
 -- Upload bytes remain in the existing private Storage bucket; this table stores only metadata/path.
-create table public.network_account_screenshots (
+create table if not exists public.network_account_screenshots (
   id                       uuid primary key default gen_random_uuid(),
   request_id               uuid not null references public.network_account_verification_requests (id) on delete restrict,
   user_network_account_id  uuid not null references public.user_network_accounts (id) on delete restrict,
@@ -39,10 +39,8 @@ create table public.network_account_screenshots (
   constraint nas_dimensions check (width between 200 and 8000 and height between 200 and 8000),
   constraint nas_ocr_status check (ocr_status in ('ok', 'unclear', 'unavailable')),
   constraint nas_confidence check (ocr_confidence is null or ocr_confidence between 0 and 100),
-  constraint nas_adapter check (char_length(adapter) between 1 and 40),
   constraint nas_outcome check (adapter_outcome in ('verified', 'mismatch', 'unsupported', 'unavailable', 'ocr_only')),
   constraint nas_decision check (decision in ('verified', 'retry', 'manual_review')),
-  constraint nas_attempt check (attempt_number is null or attempt_number between 1 and 3),
   constraint nas_path_shape check (
     char_length(storage_path) <= 512
     and storage_path !~ '[[:cntrl:]]'
@@ -51,13 +49,15 @@ create table public.network_account_screenshots (
   )
 );
 
-create index nas_request_idx on public.network_account_screenshots (request_id, created_at);
-create index nas_account_idx on public.network_account_screenshots (user_network_account_id, created_at desc);
-create index nas_user_idx on public.network_account_screenshots (user_id);
+create index if not exists nas_request_idx on public.network_account_screenshots (request_id, created_at);
+create index if not exists nas_account_idx on public.network_account_screenshots (user_network_account_id, created_at desc);
+create index if not exists nas_user_idx on public.network_account_screenshots (user_id);
 
+drop trigger if exists nas_append_only on public.network_account_screenshots;
 create trigger nas_append_only
   before update or delete on public.network_account_screenshots
   for each row execute function private.prevent_mutation();
+drop trigger if exists nas_no_truncate on public.network_account_screenshots;
 create trigger nas_no_truncate
   before truncate on public.network_account_screenshots
   for each statement execute function private.prevent_mutation();
@@ -66,9 +66,11 @@ alter table public.network_account_screenshots enable row level security;
 revoke all on table public.network_account_screenshots from public, anon, authenticated, service_role;
 grant select on table public.network_account_screenshots to authenticated, service_role;
 
+drop policy if exists nas_select_own on public.network_account_screenshots;
 create policy nas_select_own on public.network_account_screenshots
   for select to authenticated
   using ((select auth.uid()) = user_id);
+drop policy if exists nas_select_admin on public.network_account_screenshots;
 create policy nas_select_admin on public.network_account_screenshots
   for select to authenticated
   using ((select private.has_admin_permission('verification.view')));
@@ -173,10 +175,6 @@ begin
   if (select auth.jwt() ->> 'role') is distinct from 'service_role' then
     raise exception 'not_authorised' using errcode = '42501';
   end if;
-  if p_reason is null or p_reason not in ('unsupported', 'unavailable', 'ocr_only') then
-    raise exception 'invalid_manual_review_reason' using errcode = 'check_violation';
-  end if;
-
   select * into v_req
     from public.network_account_verification_requests r
    where r.id = p_request_id
