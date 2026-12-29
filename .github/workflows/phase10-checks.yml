@@ -48,7 +48,7 @@ jobs:
               start = source.find(marker)
               if start < 0:
                   raise SystemExit(f'missing config section: {section_name}')
-              end = source.find('\\n[', start + len(marker))
+              end = source.find('\n[', start + len(marker))
               if end < 0:
                   end = len(source)
               section = source[start:end]
@@ -58,7 +58,7 @@ jobs:
               if len(indexes) != 1:
                   raise SystemExit(f'expected one {key} setting in [{section_name}]')
               lines[indexes[0]] = f'{key} = {value}'
-              return source[:start] + '\\n'.join(lines) + source[end:]
+              return source[:start] + '\n'.join(lines) + source[end:]
 
           content = set_value(content, 'db.seed', 'enabled', 'false')
           content = set_value(content, 'db', 'port', '55422')
