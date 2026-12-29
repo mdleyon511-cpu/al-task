@@ -14,7 +14,14 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 }
 
 const origin = "http://127.0.0.1:" + port;
-const supabaseMockPort = 54321;
+// Prefer an OS-assigned loopback port so a local Supabase stack (or another
+// service) cannot collide with the isolated HTTP stub used by this smoke test.
+const configuredSupabaseMockPort = process.env.AL_TASK_QA_SUPABASE_MOCK_PORT;
+const supabaseMockPort = configuredSupabaseMockPort === undefined ? 0 : Number(configuredSupabaseMockPort);
+if (!Number.isInteger(supabaseMockPort) || supabaseMockPort < 0 || supabaseMockPort > 65535 ||
+    (supabaseMockPort !== 0 && supabaseMockPort < 1024)) {
+  throw new Error("AL_TASK_QA_SUPABASE_MOCK_PORT must be 0 (ephemeral) or an integer between 1024 and 65535.");
+}
 const supabaseMock = createServer((request, response) => {
   response.setHeader("Cache-Control", "no-store");
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -40,22 +47,29 @@ const supabaseMock = createServer((request, response) => {
   response.writeHead(404).end(JSON.stringify({ code: "qa_stub_not_found" }));
 });
 const nextCli = resolve(root, "node_modules", "next", "dist", "bin", "next");
+
+await new Promise((resolveListen, reject) => {
+  supabaseMock.once("error", reject);
+  supabaseMock.listen(supabaseMockPort, "127.0.0.1", resolveListen);
+});
+
+const mockAddress = supabaseMock.address();
+if (!mockAddress || typeof mockAddress === "string") {
+  await new Promise((resolveClose) => supabaseMock.close(() => resolveClose()));
+  throw new Error("The isolated Supabase HTTP stub did not expose a TCP address.");
+}
+
 const serverEnv = {
   ...process.env,
   HOSTNAME: "127.0.0.1",
   PORT: String(port),
-  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + supabaseMockPort,
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + mockAddress.port,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "example-publishable-key",
 };
 // The smoke server never inherits privileged credentials from the invoking shell.
 delete serverEnv.CRON_SECRET;
 delete serverEnv.SUPABASE_SERVICE_ROLE_KEY;
 delete serverEnv.SUPABASE_ACCESS_TOKEN;
-
-await new Promise((resolveListen, reject) => {
-  supabaseMock.once("error", reject);
-  supabaseMock.listen(supabaseMockPort, "127.0.0.1", resolveListen);
-});
 
 const child = spawn(
   process.execPath,
