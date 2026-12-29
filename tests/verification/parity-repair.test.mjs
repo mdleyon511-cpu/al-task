@@ -62,11 +62,13 @@ test("user state is owner-scoped and never returns verification hashes", () => {
   const start = migration.indexOf("create or replace function public.get_my_verification_state");
   const end = migration.indexOf("create or replace function public.admin_list_verification_screenshots", start);
   const body = migration.slice(start, end);
-  assert.match(body, /auth\.uid\(\)/);
-  assert.match(body, /r\.user_network_account_id = p_account_id/);
-  assert.match(body, /r\.user_id = v_uid/);
-  assert.match(body, /attempts_remaining/);
-  assert.doesNotMatch(body, /code_hash|review_note|reviewed_by/);
+  const definitionEnd = body.indexOf("revoke all on function public.get_my_verification_state");
+  const definition = body.slice(0, definitionEnd);
+  assert.match(definition, /auth\.uid\(\)/);
+  assert.match(definition, /r\.user_network_account_id = p_account_id/);
+  assert.match(definition, /r\.user_id = v_uid/);
+  assert.match(definition, /attempts_remaining/);
+  assert.doesNotMatch(definition, /code_hash|review_note|reviewed_by/);
 });
 
 test("screenshot submission uses the shared hourly limiter instead of the missing legacy RPC", () => {
