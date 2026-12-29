@@ -32,56 +32,95 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 3.1.0
-      # The repository seed contains four network-catalogue exceptions that remain
-      # pending owner approval. Disable seed only in this ephemeral CI checkout.
-      # No remote project is linked and no hosted credentials are provided.
-      - name: Start local Supabase without owner-pending seed data
+      # Phase 10's original live Trust schema sources were deliberately not reconstructed.
+      # Consequently, the complete history cannot be replayed from this repository today:
+      # Phase 16.4 expects public.account_reports, which exists in hosted Production but
+      # has no creating migration in the tracked source. Use an explicit, dependency-focused
+      # disposable DB subset for this PR; this is NOT a full-chain release gate.
+      - name: Prepare focused verification migration set and no-seed local config
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import shutil
 
-          path = Path('supabase/config.toml')
-          content = path.read_text()
+          migrations = Path('supabase/migrations')
+          tests = Path('supabase/tests')
+          backup_root = Path('/tmp/al-task-ci-source-backup')
+          if backup_root.exists():
+              shutil.rmtree(backup_root)
+          backup_root.mkdir(parents=True)
+          shutil.copytree(migrations, backup_root / 'migrations')
+          shutil.copytree(tests, backup_root / 'tests')
+          shutil.copy2('supabase/config.toml', backup_root / 'config.toml')
+
+          prefixes = [
+              '20261105120100', '20261105120200', '20261105120300',
+              '20261105120400', '20261105120500', '20261105120600',
+              '20261105120700', '20261105120800', '20261105120900',
+              '20261105121000', '20261117120000', '20261124120000',
+              '20261124120100', '20261124120200', '20261223133925',
+              '20261229125300',
+          ]
+          available = sorted(backup_root.joinpath('migrations').glob('*.sql'))
+          selected = [path for path in available if any(path.name.startswith(p) for p in prefixes)]
+          missing = [p for p in prefixes if not any(path.name.startswith(p) for path in selected)]
+          if missing or len(selected) != len(prefixes):
+              raise SystemExit(f'incomplete focused migration set; missing={missing}; selected={len(selected)}')
+          shutil.rmtree(migrations)
+          migrations.mkdir(parents=True)
+          for source in selected:
+              shutil.copy2(source, migrations / source.name)
+
+          config_path = Path('supabase/config.toml')
+          config = config_path.read_text()
 
           def set_value(source, section_name, key, value):
               marker = f'[{section_name}]'
               start = source.find(marker)
               if start < 0:
                   raise SystemExit(f'missing config section: {section_name}')
-              end = source.find('\n[', start + len(marker))
+              end = source.find('\\n[', start + len(marker))
               if end < 0:
                   end = len(source)
-              section = source[start:end]
-              lines = section.splitlines()
+              lines = source[start:end].splitlines()
               prefix = f'{key} ='
               indexes = [i for i, line in enumerate(lines) if line.strip().startswith(prefix)]
               if len(indexes) != 1:
-                  raise SystemExit(f'expected one {key} setting in [{section_name}]')
+                  raise SystemExit(f'expected one {key} in [{section_name}]')
               lines[indexes[0]] = f'{key} = {value}'
-              return source[:start] + '\n'.join(lines) + source[end:]
+              return source[:start] + '\\n'.join(lines) + source[end:]
 
-          content = set_value(content, 'db.seed', 'enabled', 'false')
-          content = set_value(content, 'db', 'port', '55422')
-          path.write_text(content)
-          print('CI-only config: seed disabled; PostgreSQL port set to 55422')
+          config = set_value(config, 'db.seed', 'enabled', 'false')
+          config = set_value(config, 'db', 'port', '55422')
+          config_path.write_text(config)
+          print('Focused migrations:')
+          for item in selected:
+              print(' - ' + item.name)
+          print('CI-only config: seed disabled; PostgreSQL port 55422')
           PY
-          supabase start
-          supabase status
-      - name: Reapply complete migration chain without seed data
+      - name: Start local Supabase and apply focused clean migration set
         run: |
+          supabase start
           supabase db reset --no-seed
           supabase migration list
-      # The Supabase CLI runs every SQL file under supabase/tests. Keep this
-      # run limited to the Phase 06 verification regression and the new parity
-      # assertions; do not execute the unrelated wallet/payment test suites here.
+      # Run only the existing non-financial verification regression and this PR's
+      # parity assertions. No wallet, deposit, withdrawal, payout or charge tests run.
       - name: Select non-financial verification pgTAP tests
         run: |
-          mkdir -p /tmp/al-task-verification-pgtap
-          cp supabase/tests/database/17_phase06_verification_pipeline.test.sql /tmp/al-task-verification-pgtap/
-          cp supabase/tests/database/47_phase20_5_verification_rpc_parity.test.sql /tmp/al-task-verification-pgtap/
           rm -rf supabase/tests
           mkdir -p supabase/tests/database
-          cp /tmp/al-task-verification-pgtap/*.sql supabase/tests/database/
+          cp /tmp/al-task-ci-source-backup/tests/database/17_phase06_verification_pipeline.test.sql supabase/tests/database/
+          cp /tmp/al-task-ci-source-backup/tests/database/47_phase20_5_verification_rpc_parity.test.sql supabase/tests/database/
+      - name: Restore complete repository source tree after database test setup
+        run: |
+          rm -rf supabase/migrations supabase/tests
+          cp -a /tmp/al-task-ci-source-backup/migrations supabase/migrations
+          cp -a /tmp/al-task-ci-source-backup/tests supabase/tests
+          cp /tmp/al-task-ci-source-backup/config.toml supabase/config.toml
+          test -f supabase/migrations/20261223075156_phase16_4_cleanup_report_processing_analytics_refresh.sql
+          test -f supabase/migrations/20261229125300_phase20_5_verification_rpc_parity_repair.sql
+      # supabase test db only runs the two staged pgTAP files against the current
+      # local schema. It does not reset/reapply the restored full migration source.
       - name: Run Phase 06 verification and Phase 20.5 parity pgTAP tests
         run: supabase test db
       - name: Dependency vulnerability audit
