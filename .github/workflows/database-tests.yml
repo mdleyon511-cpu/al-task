@@ -1,0 +1,41 @@
+name: AL Task — Supabase Database & pgTAP Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-tests:
+    name: Clean local Supabase migrations and pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.1.0
+
+      # This creates only the local Docker-backed Supabase stack on the ephemeral
+      # GitHub runner. No access token, project reference, database password or
+      # hosted credentials are configured in this workflow.
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Verify local migration target
+        run: |
+          supabase status
+          supabase migration list --local
+
+      - name: Execute all database pgTAP tests against the clean local schema
+        run: supabase test db
