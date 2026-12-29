@@ -201,15 +201,20 @@ export async function submitScreenshotFlow(d: VerifyDeps, raw: SubmitInput): Pro
       decision = "manual_review";
     }
 
-    const rec = await d.service.rpc("record_network_account_screenshot", {
-      p_request_id: state.request_id, p_storage_path: storedPath, p_sha256: img.sha256, p_mime: img.mime, p_size: img.size, p_width: img.width, p_height: img.height,
-      p_ocr_status: ocr.status, p_ocr_code_found: ocr.codeFound, p_ocr_username_found: ocr.usernameFound, p_ocr_confidence: ocr.confidence,
-      p_adapter: cap?.adapter ?? "manual", p_outcome: adapterOutcome, p_decision: decision, p_attempt_number: attemptNumber,
-    });
-    // A failed evidence record after a decision is made is logged by the caller; the decision itself is already committed.
-    if (rec.error) {
-      // The verification attempt may already be committed. Keep its private file/evidence reference intact;
-      // report the audit metadata failure without converting a successful decision into a false rollback.
+    let auditWriteFailed = false;
+    try {
+      const rec = await d.service.rpc("record_network_account_screenshot", {
+        p_request_id: state.request_id, p_storage_path: storedPath, p_sha256: img.sha256, p_mime: img.mime, p_size: img.size, p_width: img.width, p_height: img.height,
+        p_ocr_status: ocr.status, p_ocr_code_found: ocr.codeFound, p_ocr_username_found: ocr.usernameFound, p_ocr_confidence: ocr.confidence,
+        p_adapter: cap?.adapter ?? "manual", p_outcome: adapterOutcome, p_decision: decision, p_attempt_number: attemptNumber,
+      });
+      auditWriteFailed = !!rec.error;
+    } catch {
+      auditWriteFailed = true;
+    }
+    // The verification attempt/decision may already be committed. Preserve its private evidence file
+    // and return the decision; only emit a safe operational marker if metadata logging failed.
+    if (auditWriteFailed) {
       try { d.onError?.(new Error("verification_screenshot_audit_write_failed")); } catch { /* logging must never change the decision */ }
     }
 
