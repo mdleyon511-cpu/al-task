@@ -22,7 +22,7 @@ test("verification parity migration restores only the missing non-financial veri
   ]) {
     assert.match(migration, new RegExp("create or replace function public\\." + name + "\\b"), name);
   }
-  assert.match(migration, /create table public\.network_account_screenshots/);
+  assert.match(migration, /create table if not exists public\.network_account_screenshots/);
   assert.match(migration, /create unique index if not exists navr_code_hash_key/);
   assert.doesNotMatch(migration, /create or replace function public\.consume_rate_limit/i);
   assert.doesNotMatch(migration, /apply_wallet_transaction|admin_adjust_wallet|admin_complete_withdrawal|admin_review_deposit|admin_review_pro_campaign_request/i);
@@ -79,6 +79,8 @@ test("screenshot submission uses the shared hourly limiter instead of the missin
 });
 
 test("post-decision screenshot metadata failure is logged without pretending the committed decision rolled back", () => {
-  assert.match(pipeline, /if \(rec\.error\) \{[\s\S]*?verification_screenshot_audit_write_failed[\s\S]*?logging must never change the decision/);
+  assert.match(pipeline, /auditWriteFailed = !!rec\.error/);
+  assert.match(pipeline, /catch \{\s*auditWriteFailed = true;/);
+  assert.match(pipeline, /verification_screenshot_audit_write_failed[\s\S]*?logging must never change the decision/);
   assert.doesNotMatch(pipeline, /void rec;/);
 });
