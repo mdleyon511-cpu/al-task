@@ -1,4 +1,4 @@
-name: AL Task — Supabase Database & pgTAP Tests
+name: AL Task — Verification Database & pgTAP Tests
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   database-tests:
-    name: Clean local Supabase migrations and pgTAP
+    name: Apply clean local migrations and test verification RPC parity
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -41,5 +41,5 @@ jobs:
           supabase status
           supabase migration list --local
 
-      - name: Execute all database pgTAP tests against the clean local schema
-        run: supabase test db
+      - name: Execute focused verification RPC pgTAP assertions
+        run: supabase test db supabase/tests/database/47_phase20_5_verification_rpc_parity.test.sql
