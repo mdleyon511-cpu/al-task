@@ -48,7 +48,7 @@ jobs:
               start = source.find(marker)
               if start < 0:
                   raise SystemExit(f'missing config section: {section_name}')
-              end = source.find('\n[', start + len(marker))
+              end = source.find('\\n[', start + len(marker))
               if end < 0:
                   end = len(source)
               section = source[start:end]
@@ -58,87 +58,13 @@ jobs:
               if len(indexes) != 1:
                   raise SystemExit(f'expected one {key} setting in [{section_name}]')
               lines[indexes[0]] = f'{key} = {value}'
-              return source[:start] + '\n'.join(lines) + source[end:]
+              return source[:start] + '\\n'.join(lines) + source[end:]
 
           content = set_value(content, 'db.seed', 'enabled', 'false')
           content = set_value(content, 'db', 'port', '55422')
           path.write_text(content)
           print('CI-only config: seed disabled; PostgreSQL port set to 55422')
           PY
-          supabase start
-          supabase status
-      - name: Reapply complete migration chain without seed data
-        run: |
-          supabase db reset --no-seed
-          supabase migration list
-      # The Supabase CLI runs every SQL file under supabase/tests. Keep this
-      # run limited to the Phase 06 verification regression and the new parity
-      # assertions; do not execute the unrelated wallet/payment test suites here.
-      - name: Select non-financial verification pgTAP tests
-        run: |
-          mkdir -p /tmp/al-task-verification-pgtap
-          cp supabase/tests/database/17_phase06_verification_pipeline.test.sql /tmp/al-task-verification-pgtap/
-          cp supabase/tests/database/47_phase20_5_verification_rpc_parity.test.sql /tmp/al-task-verification-pgtap/
-          rm -rf supabase/tests
-          mkdir -p supabase/tests/database
-          cp /tmp/al-task-verification-pgtap/*.sql supabase/tests/database/
-      - name: Run Phase 06 verification and Phase 20.5 parity pgTAP tests
-        run: supabase test db
-      - name: Set up Supabase CLI for isolated PostgreSQL 17 migration tests
-        uses: supabase/setup-cli@v1
-        with:
-          version: 3.1.0
-      # The repository seed contains four network-catalogue exceptions that remain
-      # pending owner approval. Disable seed only in this ephemeral CI checkout.
-      # No remote project is linked and no hosted credentials are provided.
-      - name: Start local Supabase without owner-pending seed data
-        run: |
-          sed -i '/^\\[db\\.seed\\]$/,/^\\[/{s/^enabled = true$/enabled = false/;}' supabase/config.toml
-          sed -i '/^\\[db\\]$/,/^\\[/{s/^port = 54322$/port = 55422/;}' supabase/config.toml
-          grep -A3 '^\\[db.seed\\]      - name: Dependency vulnerability audit
-        run: npm audit --audit-level=high
-      - name: Unit and regression tests
-        run: npm test
-      - name: Integration-helper regression tests
-        run: npm run test:integration-helper
-      - name: ESLint
-        run: npm run lint
-      - name: TypeScript
-        run: npm run typecheck
-      - name: Production build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
-        run: npm run build
-      - name: Production route smoke and bounded local GET performance check
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
-        run: npm run qa:production-smoke
-
-  browser:
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install locked project dependencies
-        run: npm ci
-      - name: Install pinned browser-test-only tooling
-        run: npm install --no-save --package-lock=false esbuild@0.28.2 playwright@1.66.1
-      - name: Install Chromium and Linux browser dependencies
-        run: npx playwright install chromium --with-deps
-      - name: Ensure the browser suite cannot silently skip
-        run: node scripts/qa/assert-browser-dependencies.mjs
-      - name: Run real Chromium interaction tests
-        run: npm run test:browser
- supabase/config.toml
           supabase start
           supabase status
       - name: Reapply complete migration chain without seed data
