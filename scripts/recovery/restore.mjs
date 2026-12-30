@@ -36,7 +36,7 @@ try {
   if (tables !== "0" || users !== "0" || objects !== "0") throw new Error("Restore refused: target is not blank.");
 
   const f = (name) => path.join(work, name);
-  psql(dbUrl, ["--single-transaction", "-f", f("roles.sql"), "-f", f("schema.sql"),
+  psql(dbUrl, ["--single-transaction", "-f", sql("privileges.sql"), "-f", f("roles.sql"), "-f", f("schema.sql"),
     "-c", "set session_replication_role = replica", "-f", f("data.sql")]);
   psql(dbUrl, ["--single-transaction", "-f", f("history_schema.sql"), "-f", f("history_data.sql")]);
   psql(dbUrl, ["--single-transaction", "-f", f("custom.sql")]);
@@ -69,7 +69,9 @@ try {
   writeFileSync(report, JSON.stringify(result, null, 2) + "\n");
   console.log(`Restore ${result.passed ? "VERIFIED" : "FAILED"}: ${result.schema_objects_checked} schema objects, ${result.tables_counted} table counts, ${fks.length} foreign keys, ${verifiedObjects} Storage checksums.`);
   if (!result.passed) {
-    console.error(JSON.stringify({ schema, data, orphans }).slice(0, 6000));
+    const lines = Object.entries({ schema, data }).flatMap(([area, d]) =>
+      Object.entries(d).filter(([, list]) => list.length).map(([k, list]) => `${area} ${k} (${list.length}): ${list.slice(0, 25).join("; ")}`));
+    console.error([...lines, `fk orphans: ${orphans.join(", ") || "none"}`].join("\n"));
     process.exitCode = 1;
   }
 } catch (error) {

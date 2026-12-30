@@ -14,10 +14,15 @@ if (process.env.AL_TASK_ALLOW_LOCAL_DRILL !== "true") throw new Error("Refusing 
 const supabase = path.join(REPO_ROOT, "node_modules/.bin/supabase");
 const cli = (cwd, ...a) => run(supabase, a, { cwd, stdio: ["ignore", "pipe", "pipe"] });
 const scratch = mkdtempSync(path.join(tmpdir(), "al-task-drill-"));
+const lines = [];
 const summary = (line) => {
   console.log(line);
-  console.log(`::notice title=Recovery drill::${line}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n\n");
+  lines.push(line);
+};
+// GitHub keeps only a few annotations per step, so everything goes into one.
+const publish = () => {
+  if (lines.length) console.log(`::notice title=Recovery drill::${lines.join("%0A")}`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n\n") + "\n");
 };
 const start = (cwd) => cli(cwd, "start", "-x", "studio,realtime,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor");
 const status = (cwd) => {
@@ -44,7 +49,11 @@ try {
   const drift = diffRows(expected, query(source.db, ["-f", sql("fingerprint.sql")]));
   summary(`Replay vs Production schema (${expected.length} objects): ${drift.missing.length} missing, ${drift.extra.length} extra, ${drift.changed.length} different.`);
   for (const [label, list] of Object.entries(drift)) {
-    if (list.length) summary(`Drift ${label}: ${list.slice(0, 60).join("; ")}${list.length > 60 ? " ..." : ""}`);
+    const perKind = Object.groupBy(list, (k) => k.split(" ")[0]);
+    if (list.length) summary(`Drift ${label}: ${Object.entries(perKind).map(([k, v]) => `${k}=${v.length}`).join(", ")}`);
+    for (const kind of ["table", "view", "function", "policy", "trigger", "enum", "bucket", "table_grant", "function_grant"]) {
+      if (perKind[kind] && !(kind === "function_grant" && label === "extra")) summary(`  ${label} ${kind}: ${perKind[kind].map((k) => k.slice(kind.length + 1).replace(/\(.*/, "")).join(", ")}`);
+    }
   }
 
   // 2. Synthetic Auth users and Storage objects.
@@ -132,6 +141,7 @@ try {
   console.log(`::error title=Recovery drill::${String(error.message).replace(/\r?\n/g, "%0A").slice(-3500)}`);
   process.exitCode = 1;
 } finally {
+  publish();
   try { cli(REPO_ROOT, "stop", "--no-backup"); } catch { /* stack already stopped */ }
   rmSync(scratch, { recursive: true, force: true });
 }
