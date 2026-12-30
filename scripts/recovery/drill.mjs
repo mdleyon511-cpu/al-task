@@ -115,6 +115,16 @@ try {
   summary(`Restore into blank stack: ${r.schema_objects_checked} schema objects, ${r.tables_counted} table row counts and ${r.foreign_keys_checked} foreign keys matched; ${r.storage_objects_verified} Storage checksums matched; ${r.seconds}s.`);
 
   // 7. Behaviour after restore.
+  // The blocking child processes above left dead keep-alive sockets to the old stack in fetch's pool.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await fetch(`${target.api}/auth/v1/health`, { headers: { apikey: target.anon } });
+      break;
+    } catch (error) {
+      if (attempt === 10) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
   for (const [i, email] of emails.entries()) {
     const user = client(target.api, target.anon);
     const { data, error } = await user.auth.signInWithPassword({ email, password });
