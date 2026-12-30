@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { PRODUCTION_REF, assertEndpoints, assertRestoreTarget, diffRows, redact, safeObjectPath, sha256, verifyFiles } from "../../scripts/recovery/lib.mjs";
+import { sanitizeAuthConfig } from "../../scripts/recovery/auth-config-inventory.mjs";
+
+// MD5 of supabase_migrations.schema_migrations.statements in Production, captured 2026-12-30.
+const RECOVERED = {
+  "20261219055922_phase10_account_appeals_trust.sql": "11cb55eef97fbcda3ae2f16a586a755d",
+  "20261219071843_phase10_trust_user_read_api.sql": "fba08b9f900f9cd1fad5a432b0202d06",
+  "20261219072030_phase10_evidence_path_hardening.sql": "8256626ebea25546422dc452234c6f37",
+  "20261219072908_phase10_restriction_state_safety.sql": "4bdbef09c23b8ed6989d4b39bacd91ac",
+};
+const OTHER = "abcdefghijklmnopqrst";
+
+test("recovered Phase 10 migrations still match the Production ledger byte for byte", () => {
+  for (const [file, md5] of Object.entries(RECOVERED)) {
+    const bytes = readFileSync(new URL(`../../supabase/migrations/${file}`, import.meta.url));
+    assert.equal(createHash("md5").update(bytes.toString("utf8").replaceAll("\r\n", "\n")).digest("hex"), md5, file);
+  }
+});
+
+test("restore never targets Production and hosted targets need explicit approval", () => {
+  assert.throws(() => assertRestoreTarget({ ref: PRODUCTION_REF, sourceRef: "local", approvedRef: PRODUCTION_REF }), /never a restore target/);
+  assert.throws(() => assertRestoreTarget({ ref: OTHER, sourceRef: OTHER, approvedRef: OTHER }), /same project/);
+  assert.throws(() => assertRestoreTarget({ ref: OTHER, sourceRef: PRODUCTION_REF }), /approved disposable target/);
+  assert.doesNotThrow(() => assertRestoreTarget({ ref: OTHER, sourceRef: PRODUCTION_REF, approvedRef: OTHER }));
+});
+
+test("database and API URLs must both belong to the declared project", () => {
+  const api = `https://${OTHER}.supabase.co`;
+  assert.doesNotThrow(() => assertEndpoints({ ref: OTHER, apiUrl: api, dbUrl: `postgresql://postgres.${OTHER}:x@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres` }));
+  assert.throws(() => assertEndpoints({ ref: OTHER, apiUrl: api, dbUrl: `postgresql://postgres:x@db.${PRODUCTION_REF}.supabase.co:5432/postgres` }), /Database URL/);
+  assert.throws(() => assertEndpoints({ ref: "local", apiUrl: api, dbUrl: "postgresql://postgres:x@127.0.0.1:54322/postgres" }), /local/);
+});
+
+test("tampered or escaping bundle files are rejected", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "al-task-test-"));
+  try {
+    writeFileSync(path.join(dir, "data.sql"), "synthetic");
+    await verifyFiles(dir, { files: [{ path: "data.sql", sha256: sha256("synthetic") }] });
+    await assert.rejects(verifyFiles(dir, { files: [{ path: "data.sql", sha256: sha256("other") }] }), /Checksum mismatch/);
+    await assert.rejects(verifyFiles(dir, { files: [{ path: "../x", sha256: sha256("x") }] }), /escapes/);
+    assert.throws(() => safeObjectPath(dir, "bucket", "a/../../x"), /Unsafe/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("errors and the Auth inventory never carry secrets", () => {
+  assert.doesNotMatch(redact("failed postgresql://postgres:hunter2@host/db eyJa.bbb.ccc"), /hunter2|eyJa/);
+  const out = sanitizeAuthConfig({ smtp_pass: "hunter2", external_google_secret: "s3cr3t", external_google_enabled: true, jwt_exp: 3600, hook_custom_uri: "" });
+  assert.deepEqual(out, { external_google_enabled: true, external_google_secret: "set", hook_custom_uri: "not set", jwt_exp: 3600, smtp_pass: "set" });
+});
+
+test("differences are reported as missing, extra and changed", () => {
+  assert.deepEqual(diffRows([["t", "a", "1"], ["t", "b", "2"]], [["t", "b", "3"], ["t", "c", "1"]]), { missing: ["t a"], extra: ["t c"], changed: ["t b"] });
+});

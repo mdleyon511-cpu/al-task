@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Restore a bundle into a BLANK, non-Production target and verify it.
+// Usage: node scripts/recovery/restore.mjs --ref <ref|local> --bundle <file.tar.age> --identity <age key file> --report <file>
+// Env:   TARGET_DB_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, AL_TASK_DISPOSABLE_RESTORE_TARGET_REF (hosted only).
+import { createClient } from "@supabase/supabase-js";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { assertEndpoints, assertRestoreTarget, diffRows, parseArgs, psql, query, readJson, redact, requireEnv, run, safeObjectPath, sha256, sql, verifyFiles } from "./lib.mjs";
+
+const args = parseArgs(process.argv.slice(2));
+const { ref, bundle, identity, report } = args;
+if (!ref || !bundle || !identity || !report) throw new Error("--ref, --bundle, --identity and --report are required.");
+const dbUrl = requireEnv("TARGET_DB_URL");
+const apiUrl = requireEnv("SUPABASE_URL");
+const serviceKey = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+assertEndpoints({ ref, dbUrl, apiUrl });
+
+process.umask(0o077);
+const work = mkdtempSync(path.join(tmpdir(), "al-task-restore-"));
+const startedAt = Date.now();
+const lit = (v) => (v === null ? "null" : `'${String(v).replaceAll("'", "''")}'`);
+
+try {
+  const tar = path.join(work, "bundle.tar");
+  run("age", ["-d", "-i", identity, "-o", tar, bundle]);
+  run("tar", ["-C", work, "-xf", tar]);
+  rmSync(tar);
+  const manifest = readJson(path.join(work, "manifest.json"));
+  if (manifest.format !== "al-task-recovery" || manifest.version !== 1) throw new Error("Unsupported bundle.");
+  assertRestoreTarget({ ref, sourceRef: manifest.source_ref, approvedRef: process.env.AL_TASK_DISPOSABLE_RESTORE_TARGET_REF });
+  await verifyFiles(work, manifest);
+
+  const [[tables, users, objects]] = query(dbUrl, ["-c",
+    "select (select count(*) from pg_tables where schemaname in ('public','private')), (select count(*) from auth.users), (select count(*) from storage.objects)"]);
+  if (tables !== "0" || users !== "0" || objects !== "0") throw new Error("Restore refused: target is not blank.");
+
+  const f = (name) => path.join(work, name);
+  psql(dbUrl, ["--single-transaction", "-f", f("roles.sql"), "-f", f("schema.sql"),
+    "-c", "set session_replication_role = replica", "-f", f("data.sql")]);
+  psql(dbUrl, ["--single-transaction", "-f", f("history_schema.sql"), "-f", f("history_data.sql")]);
+  psql(dbUrl, ["--single-transaction", "-f", f("custom.sql")]);
+
+  const client = createClient(apiUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  let verifiedObjects = 0;
+  for (const o of manifest.objects) {
+    const bytes = readFileSync(safeObjectPath(path.join(work, "storage"), o.bucket, o.name));
+    const options = { upsert: false, contentType: o.type || "application/octet-stream" };
+    const cache = /max-age=(\d+)/.exec(o.cache || "");
+    if (cache) options.cacheControl = cache[1];
+    const { error } = await client.storage.from(o.bucket).upload(o.name, bytes, options);
+    if (error) throw new Error(`Storage upload failed in bucket ${o.bucket}: ${error.message}`);
+    const { data, error: readError } = await client.storage.from(o.bucket).download(o.name);
+    if (readError || sha256(Buffer.from(await data.arrayBuffer())) !== o.sha256) throw new Error(`Restored checksum mismatch in bucket ${o.bucket}.`);
+    psql(dbUrl, ["-c", `update storage.objects set owner_id = ${lit(o.owner_id)} where bucket_id = ${lit(o.bucket)} and name = ${lit(o.name)}`]);
+    verifiedObjects += 1;
+  }
+
+  const schema = diffRows(manifest.fingerprint, query(dbUrl, ["-f", sql("fingerprint.sql")]));
+  const data = diffRows(manifest.counts, query(dbUrl, ["-f", sql("data-checks.sql")]));
+  const fks = query(dbUrl, ["-f", sql("fk-orphans.sql")]);
+  const orphans = fks.filter((r) => r[1] !== "0").map((r) => r[0]);
+  const problems = [...Object.values(schema), ...Object.values(data)].reduce((n, a) => n + a.length, orphans.length);
+  const result = {
+    bundle_id: manifest.id, target_ref: ref, passed: problems === 0, seconds: Math.round((Date.now() - startedAt) / 1000),
+    schema_objects_checked: manifest.fingerprint.length, tables_counted: manifest.counts.length, foreign_keys_checked: fks.length,
+    storage_objects_verified: verifiedObjects, schema, data, fk_orphans: orphans,
+  };
+  writeFileSync(report, JSON.stringify(result, null, 2) + "\n");
+  console.log(`Restore ${result.passed ? "VERIFIED" : "FAILED"}: ${result.schema_objects_checked} schema objects, ${result.tables_counted} table counts, ${fks.length} foreign keys, ${verifiedObjects} Storage checksums.`);
+  if (!result.passed) {
+    console.error(JSON.stringify({ schema, data, orphans }).slice(0, 6000));
+    process.exitCode = 1;
+  }
+} catch (error) {
+  console.error(`Restore FAILED: ${redact(error.message)}`);
+  process.exitCode = 1;
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}

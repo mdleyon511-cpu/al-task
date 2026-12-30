@@ -53,4 +53,4 @@ The permission codes are `trust_appeals.view`, `trust_appeals.review`, `trust_re
 - Evidence is served only after the caller's session, permission/ownership, and registered object path are verified; signed links expire quickly.
 - Restricted users can open and reply to a dedicated Support review ticket, without unlocking general Worker or Advertiser actions.
 
-The original Phase 10 base schema migrations were already applied in Supabase when this code integration began and were not present in the Git repository. They have not been reconstructed from guesses. The repository includes the exact additive migration for the restricted-account Support path applied on 19 December 2026.
+The four original Phase 10 base migrations were missing from Git until 2026-12-30. They were then recovered byte-for-byte from `supabase_migrations.schema_migrations.statements` in the Production project (read-only query, MD5 verified). Nothing was reconstructed by hand. They are already applied in Production: never re-run them there.
