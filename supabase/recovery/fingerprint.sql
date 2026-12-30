@@ -12,10 +12,7 @@ items(kind, name, def) as (
     left join pg_attrdef d on d.adrelid=r.oid and d.adnum=a.attnum where r.relkind in ('r','p','v','m')
   union all select 'view', r.nspname||'.'||r.relname, pg_get_viewdef(r.oid)||coalesce(r.reloptions::text,'') from rel r where r.relkind in ('v','m')
   union all select 'index', i.schemaname||'.'||i.indexname, i.indexdef from pg_indexes i where i.schemaname in (select nsp from app)
-  -- A dump/reload re-brackets AND chains (BETWEEN), so brackets are ignored only where no OR / NOT (...) exists.
-  union all select 'constraint', r.nspname||'.'||r.relname||'.'||c.conname,
-      case when pg_get_constraintdef(c.oid) !~ '( OR |NOT \()' then regexp_replace(pg_get_constraintdef(c.oid), '[()]', '', 'g') else pg_get_constraintdef(c.oid) end
-    from pg_constraint c join rel r on r.oid=c.conrelid
+  union all select 'constraint', r.nspname||'.'||r.relname||'.'||c.conname, pg_get_constraintdef(c.oid) from pg_constraint c join rel r on r.oid=c.conrelid
   union all select 'function', n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', pg_get_functiondef(p.oid)
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in (select nsp from app) and p.prokind in ('f','p')
       and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')
