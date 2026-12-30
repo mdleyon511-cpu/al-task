@@ -59,6 +59,16 @@ try {
   const schema = diffRows(manifest.fingerprint, query(dbUrl, ["-f", sql("fingerprint.sql")]));
   const data = diffRows(manifest.counts, query(dbUrl, ["-f", sql("data-checks.sql")]));
   const fks = query(dbUrl, ["-f", sql("fk-orphans.sql")]);
+  // A dump/reload can re-bracket a CHECK. Re-parse the source text on the target: an equal result means
+  // the difference is only formatting; anything else stays a failure.
+  schema.changed = schema.changed.filter((key) => {
+    const check = manifest.checks.find((c) => key === `constraint ${c.name}`);
+    if (!check) return true;
+    const table = check.name.split(".");
+    const [reparsed] = query(dbUrl, ["-c", `begin; set local search_path = ''; create temp table al_task_check (like ${check.table}); alter table pg_temp.al_task_check add constraint al_task_c ${check.def}; select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'pg_temp.al_task_check'::regclass and conname = 'al_task_c'; rollback;`]);
+    const [actual] = query(dbUrl, ["-c", `begin; set local search_path = ''; select pg_get_constraintdef(oid) from pg_constraint where conrelid = ${lit(check.table)}::regclass and conname = ${lit(table[2])}; rollback;`]);
+    return !reparsed || !actual || reparsed.join("\t") !== actual.join("\t");
+  });
   const orphans = fks.filter((r) => r[1] !== "0").map((r) => r[0]);
   const problems = [...Object.values(schema), ...Object.values(data)].reduce((n, a) => n + a.length, orphans.length);
   const result = {

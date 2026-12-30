@@ -38,6 +38,11 @@ try {
   const fingerprint = query(dbUrl, ["-f", sql("fingerprint.sql")]);
   const counts = query(dbUrl, ["-f", sql("data-checks.sql")]);
 
+  // Text of every CHECK constraint, so the restore can tell re-bracketing from a real change.
+  const checks = query(dbUrl, ["-c",
+    "set search_path = ''; select json_build_object('name', n.nspname||'.'||c.relname||'.'||k.conname, 'table', format('%I.%I', n.nspname, c.relname), 'def', pg_get_constraintdef(k.oid)) from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where k.contype='c' and n.nspname in ('public','private')",
+  ]).map((r) => JSON.parse(r.join("\t")));
+
   // Object list comes from the database, so nothing is silently skipped by API paging.
   const objects = query(dbUrl, ["-c",
     "select json_build_object('bucket',bucket_id,'name',name,'owner_id',owner_id,'type',metadata->>'mimetype','size',(metadata->>'size')::bigint,'cache',metadata->>'cacheControl') from storage.objects order by bucket_id,name",
@@ -60,7 +65,7 @@ try {
   for (const o of objects) files.push({ path: path.posix.join("storage", o.bucket, o.name), sha256: o.sha256 });
   writeFileSync(path.join(work, "manifest.json"), JSON.stringify({
     format: "al-task-recovery", version: 1, id, source_ref: ref, started_at: startedAt, finished_at: new Date().toISOString(),
-    git_commit: run("git", ["-C", REPO_ROOT, "rev-parse", "HEAD"]).trim(), files, objects, counts, fingerprint,
+    git_commit: run("git", ["-C", REPO_ROOT, "rev-parse", "HEAD"]).trim(), files, objects, counts, fingerprint, checks,
   }));
 
   mkdirSync(out, { recursive: true });
