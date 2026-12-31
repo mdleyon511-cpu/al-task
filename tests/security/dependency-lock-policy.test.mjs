@@ -37,7 +37,7 @@ test("all locked js-yaml versions include the December 2026 resource-exhaustion 
   }
 });
 
-test("all locked minimatch v11 instances include both December 2026 security fixes", () => {
+test("all locked minimatch v11 instances include both December 2026 security fixes and its matcher dependency range", () => {
   const entries = lockedPackages("minimatch").filter(([, info]) => info.version.startsWith("11."));
   assert.ok(entries.length > 0, "the ESLint toolchain's minimatch v11 dependency must be locked");
   for (const [path, info] of entries) {
@@ -53,8 +53,8 @@ test("@isaacs/nonrecursive-glob-match is locked to the patched DFA-cache impleme
   assert.ok(entries.length > 0, "the minimatch DFA implementation must be present in the lockfile");
   for (const [path, info] of entries) {
     assert.ok(
-      compareVersion(info.version, "1.1.11") >= 0,
-      `${path} is ${info.version}; expected at least 1.1.11`,
+      compareVersion(info.version, "1.1.14") >= 0,
+      `${path} is ${info.version}; expected at least 1.1.14`,
     );
   }
 });
@@ -64,7 +64,7 @@ test("root dependency overrides pin the patched versions without upgrading unrel
     await readFile(new URL("../../package.json", import.meta.url), "utf8"),
   );
   assert.equal(pkg.overrides["js-yaml"], "4.3.3");
-  assert.equal(pkg.overrides["@isaacs/nonrecursive-glob-match"], "1.1.11");
+  assert.equal(pkg.overrides["@isaacs/nonrecursive-glob-match"], "1.1.14");
   assert.equal(
     pkg.overrides["@typescript-eslint/typescript-estree"].minimatch,
     "11.0.25",
