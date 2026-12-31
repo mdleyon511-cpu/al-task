@@ -34,12 +34,20 @@ try {
   if (manifest.format !== "al-task-recovery" || manifest.version !== 1) throw new Error("Unsupported bundle.");
   assertRestoreTarget({ ref, sourceRef: manifest.source_ref, approvedRef: process.env.AL_TASK_DISPOSABLE_RESTORE_TARGET_REF });
   const required = ["roles.sql", "schema.sql", "data.sql", "history_schema.sql", "history_data.sql", "custom.sql"];
-  if (required.some((n) => !manifest.files.some((f) => f.path === n)) || !manifest.fingerprint?.length || !manifest.counts?.length) throw new Error("Bundle is incomplete.");
+  if (required.some((n) => !manifest.files.some((f) => f.path === n))
+    || !manifest.fingerprint?.length || !manifest.counts?.length
+    || !Array.isArray(manifest.storage_reference_audit) || !manifest.storage_reference_audit.length) {
+    throw new Error("Bundle is incomplete: schema, data, or Storage reference audit is missing.");
+  }
   await verifyFiles(work, manifest);
 
-  const [[tables, users, objects]] = query(dbUrl, ["-c",
-    "select (select count(*) from pg_tables where schemaname in ('public','private')), (select count(*) from auth.users), (select count(*) from storage.objects)"]);
-  if (tables !== "0" || users !== "0" || objects !== "0") throw new Error("Restore refused: target is not blank.");
+  const [[tables, users, identities, sessions, objects, buckets]] = query(dbUrl, ["-c",
+    "select (select count(*) from pg_tables where schemaname in ('public','private')), " +
+    "(select count(*) from auth.users), (select count(*) from auth.identities), " +
+    "(select count(*) from auth.sessions), (select count(*) from storage.objects), (select count(*) from storage.buckets)"]);
+  if ([tables, users, identities, sessions, objects, buckets].some((count) => count !== "0")) {
+    throw new Error("Restore refused: target has application tables, Auth records, Storage objects, or bucket configuration; target is not blank.");
+  }
 
   const f = (name) => path.join(work, name);
   psql(dbUrl, ["--single-transaction", "-f", sql("privileges.sql"), "-f", f("roles.sql"), "-f", f("schema.sql"),
@@ -78,14 +86,29 @@ try {
     return !reparsed || !actual || reparsed.join("\t") !== actual.join("\t");
   });
   const orphans = fks.filter((r) => r[1] !== "0").map((r) => r[0]);
-  const problems = [...Object.values(schema), ...Object.values(data)].reduce((n, a) => n + a.length, orphans.length);
+  // Re-run the source-to-object reference audit after upload. A successful byte checksum alone
+  // is insufficient if application rows still point at missing Storage objects.
+  const storageReferences = query(dbUrl, ["-f", sql("storage-references.sql")]);
+  const storageReferenceDiff = diffRows(manifest.storage_reference_audit, storageReferences);
+  const unavailableOrMissingReferences = storageReferences.filter(([, available, , missing]) =>
+    available !== "t" || Number(missing) > 0);
+  const storageReferenceDiffCount = Object.values(storageReferenceDiff).reduce((n, rows) => n + rows.length, 0);
+  const problems = [...Object.values(schema), ...Object.values(data)].reduce((n, a) => n + a.length, orphans.length)
+    + storageReferenceDiffCount + unavailableOrMissingReferences.length;
   const result = {
     bundle_id: manifest.id, target_ref: ref, passed: problems === 0, seconds: Math.round((Date.now() - startedAt) / 1000),
     schema_objects_checked: manifest.fingerprint.length, tables_and_sequences_compared: manifest.counts.length, foreign_keys_checked: fks.length,
-    storage_objects_verified: verifiedObjects, schema, data, fk_orphans: orphans,
+    storage_objects_verified: verifiedObjects,
+    storage_reference_sources_checked: storageReferences.length,
+    storage_references_checked: storageReferences.reduce((n, row) => n + Number(row[2]), 0),
+    storage_reference_audit: { expected: manifest.storage_reference_audit, actual: storageReferences, diff: storageReferenceDiff,
+      unavailable_or_missing: unavailableOrMissingReferences.map(([source, available, , missing]) => ({
+        source, source_available: available === "t", missing_objects: Number(missing),
+      })) },
+    schema, data, fk_orphans: orphans,
   };
   writeFileSync(report, JSON.stringify(result, null, 2) + "\n");
-  console.log(`Restore ${result.passed ? "VERIFIED" : "FAILED"}: ${result.schema_objects_checked} schema objects, ${result.tables_and_sequences_compared} table contents/sequences, ${fks.length} foreign keys, ${verifiedObjects} Storage checksums.`);
+  console.log(`Restore ${result.passed ? "VERIFIED" : "FAILED"}: ${result.schema_objects_checked} schema objects, ${result.tables_and_sequences_compared} table contents/sequences, ${fks.length} foreign keys, ${verifiedObjects} Storage checksums, ${result.storage_references_checked} referenced objects across ${storageReferences.length} source(s).`);
   if (!result.passed) {
     const lines = Object.entries({ schema, data }).flatMap(([area, d]) =>
       Object.entries(d).filter(([, list]) => list.length).map(([k, list]) => `${area} ${k} (${list.length}): ${list.slice(0, 25).join("; ")}`));

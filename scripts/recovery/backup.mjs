@@ -28,9 +28,22 @@ try {
   if (unsupported !== "0") throw new Error("Vault secrets or cron jobs exist. This tool does not back them up, so it stops instead of omitting them.");
 
   // The dumps run one after another. State is captured before and after; any write in between fails the backup.
+  // Every known AL Task file-path column is checked against storage.objects before any bytes are exported.
+  // The SQL returns only source names and aggregate counts; object paths and user identifiers never enter logs.
+  const storageReferenceAudit = () => {
+    const rows = query(dbUrl, ["-f", sql("storage-references.sql")]);
+    const gaps = rows.filter(([, available, , missing]) => available !== "t" || Number(missing) > 0);
+    if (gaps.length) {
+      const details = gaps.map(([source, available, , missing]) =>
+        available !== "t" ? `${source}: source table/column unavailable` : `${source}: ${missing} referenced object(s) missing`);
+      throw new Error(`Storage reference audit failed: ${details.join("; ")}. Restore readiness is incomplete.`);
+    }
+    return rows;
+  };
   const snapshot = () => ({
     counts: query(dbUrl, ["-f", sql("data-checks.sql")]),
     objects: query(dbUrl, ["-c", "select bucket_id, name, md5(row(owner_id, updated_at, metadata)::text) from storage.objects order by 1, 2"]),
+    storageReferences: storageReferenceAudit(),
   });
   const before = snapshot();
 
@@ -72,7 +85,8 @@ try {
   }
 
   const after = snapshot();
-  const moved = [diffRows(before.counts, after.counts), diffRows(before.objects, after.objects)].flatMap((d) => Object.values(d).flat());
+  const moved = [diffRows(before.counts, after.counts), diffRows(before.objects, after.objects),
+    diffRows(before.storageReferences, after.storageReferences)].flatMap((d) => Object.values(d).flat());
   if (moved.length) throw new Error(`Data changed while the backup ran (${moved.slice(0, 10).join("; ")}). Turn on maintenance mode, stop jobs and retry.`);
   const counts = before.counts;
 
@@ -83,6 +97,7 @@ try {
   writeFileSync(path.join(work, "manifest.json"), JSON.stringify({
     format: "al-task-recovery", version: 1, id, source_ref: ref, started_at: startedAt, finished_at: new Date().toISOString(),
     git_commit: run("git", ["-C", REPO_ROOT, "rev-parse", "HEAD"]).trim(), files, objects, counts, fingerprint, checks,
+    storage_reference_audit: before.storageReferences,
   }));
 
   mkdirSync(out, { recursive: true });
@@ -99,6 +114,8 @@ try {
     id, source_ref: ref, started_at: startedAt, finished_at: new Date().toISOString(),
     bundle_sha256: await sha256File(bundle), bundle_bytes: statSync(bundle).size,
     storage_objects: objects.length, storage_bytes: objects.reduce((n, o) => n + o.size, 0),
+    storage_reference_sources_checked: before.storageReferences.length,
+    storage_references_checked: before.storageReferences.reduce((n, row) => n + Number(row[2]), 0),
   }, null, 2) + "\n");
   console.log("NOT included: Auth settings and provider secrets, JWT signing keys, Edge Function secrets, project settings, object user metadata and timestamps.");
   console.log(`Backup created: ${path.basename(bundle)} (${objects.length} Storage objects). Restore is NOT yet verified.`);

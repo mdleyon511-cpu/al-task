@@ -20,6 +20,8 @@ Status of each item: [STATUS.md](STATUS.md). No hosted backup or restore has bee
 
 The bundle is age-encrypted. It still contains credentials material, so treat the private key and the file as Production access.
 
+Before creating a bundle, the backup checks every allow-listed AL Task Storage reference against `storage.objects`. Covered sources are profile avatars, legacy network-verification screenshots/evidence, Phase 06 verification screenshot metadata, task proof screenshots, deposit proof screenshots, support attachments, account-appeal evidence, and active temporary-file cleanup references. The backup stops if any source table/column is unavailable or a referenced object is missing. Restore repeats the audit after upload and includes the source/count-only result in its verification report.
+
 ## One-time setup (owner)
 1. On a trusted computer: `age-keygen -o al-task-recovery.key`. Keep two offline copies. Only the `age1...` public line goes to GitHub. Losing the key makes every backup unreadable.
 2. Create a **private** GitHub repository. Copy `private-backup-workflow.yml` to `.github/workflows/backup.yml`.
@@ -75,5 +77,5 @@ Owner decision. In addition to the restore: re-enter Auth settings from the inve
 ## Known limits
 - Dumps are sequential, not one snapshot. Changes are detected by comparing state before and after, so writes must be paused.
 - The Supabase CLI receives the database URL as a command argument; run on an ephemeral runner or single-user host.
-- Missing files for database rows that reference Storage paths are not detected.
+- The Storage reference audit is allow-listed, not automatic schema discovery. If a migration adds a new Storage path column or the application stores paths in a new JSON/custom field, add it to `supabase/recovery/storage-references.sql` and the synthetic guard test before relying on backups.
 - The weekly synthetic drill reports Production schema drift but does not fail on it, and compares with a committed snapshot (`supabase/recovery/production-fingerprint.tsv`, 2026-12-30/31).

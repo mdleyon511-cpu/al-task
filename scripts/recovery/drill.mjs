@@ -7,6 +7,7 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { PRODUCTION_REF, REPO_ROOT, diffRows, psql, query, readJson, run, sha256, sql } from "./lib.mjs";
 
 if (process.env.AL_TASK_ALLOW_LOCAL_DRILL !== "true") throw new Error("Refusing to run: set AL_TASK_ALLOW_LOCAL_DRILL=true (this destroys the local stack).");
@@ -75,12 +76,22 @@ try {
   }
   psql(source.db, ["-c", `update storage.objects set owner_id = split_part(name,'/',1)`]);
 
-  // 3. Encrypted backup.
+  // 3. Prove a known application reference to a missing Storage object blocks backup.
   const identity = path.join(scratch, "identity.txt");
   run("age-keygen", ["-o", identity]);
   const recipient = run("age-keygen", ["-y", identity]).trim();
   const out = path.join(scratch, "out");
   const node = (script, args, env) => run(process.execPath, [path.join(REPO_ROOT, "scripts/recovery", script), ...args], { env: { ...process.env, ...env } });
+  const avatarPath = `${ids[0]}/${randomUUID()}.png`;
+  psql(source.db, ["-c", `update public.profiles set avatar_url = '${avatarPath}' where id = '${ids[0]}'`]);
+  assert.throws(() => node("backup.mjs", ["--ref", "local", "--recipient", recipient, "--out", path.join(scratch, "missing-out")],
+    { SOURCE_DB_URL: source.db, SUPABASE_URL: source.api, SUPABASE_SERVICE_ROLE_KEY: source.service }), /Storage reference audit failed/);
+  summary("Storage reference guard: a profile path without a matching object refused the backup.");
+  const avatarUpload = await admin.storage.from("profile-avatars").upload(avatarPath, PNG, { contentType: "image/png" });
+  if (avatarUpload.error) throw new Error("Synthetic profile avatar upload failed.");
+  summary("Storage reference guard: the same profile path passed once its object existed.");
+
+  // 4. Encrypted backup.
   const backupStarted = Date.now();
   node("backup.mjs", ["--ref", "local", "--recipient", recipient, "--out", out],
     { SOURCE_DB_URL: source.db, SUPABASE_URL: source.api, SUPABASE_SERVICE_ROLE_KEY: source.service });

@@ -15,12 +15,35 @@ const RECOVERED = {
   "20261219072908_phase10_restriction_state_safety.sql": "4bdbef09c23b8ed6989d4b39bacd91ac",
 };
 const OTHER = "abcdefghijklmnopqrst";
+const STORAGE_REFERENCE_SQL = readFileSync(new URL("../../supabase/recovery/storage-references.sql", import.meta.url), "utf8");
 
 test("recovered Phase 10 migrations still match the Production ledger byte for byte", () => {
   for (const [file, md5] of Object.entries(RECOVERED)) {
     const bytes = readFileSync(new URL(`../../supabase/migrations/${file}`, import.meta.url));
     assert.equal(createHash("md5").update(bytes.toString("utf8").replaceAll("\r\n", "\n")).digest("hex"), md5, file);
   }
+});
+
+test("Storage reference audit covers every AL Task file-path column without returning object paths", () => {
+  for (const source of [
+    "public.profiles.avatar_url",
+    "public.network_account_verification_requests.screenshot_path",
+    "public.network_account_verification_attempts.screenshot_path",
+    "public.network_account_evidence.evidence_screenshot_path",
+    "public.network_account_screenshots.storage_path",
+    "public.task_submissions.proof_screenshot_path",
+    "public.deposit_requests.screenshot_path",
+    "public.support_attachments.bucket/object_path",
+    "public.account_appeal_evidence.bucket/object_path",
+    "private.temporary_file_cleanup_queue.bucket_id/object_path",
+  ]) {
+    assert.ok(STORAGE_REFERENCE_SQL.includes(source), `missing Storage reference source: ${source}`);
+  }
+  assert.match(STORAGE_REFERENCE_SQL, /left join storage\.objects/i);
+  assert.match(STORAGE_REFERENCE_SQL, /where o\.name is null/i);
+  assert.match(STORAGE_REFERENCE_SQL, /select s\.source/i);
+  assert.doesNotMatch(STORAGE_REFERENCE_SQL.split(/select s\.source/i).at(-1), /r\.object_path\s*,/i,
+    "the query result must expose aggregate counts, not object paths");
 });
 
 test("restore never targets Production and hosted targets need explicit approval", () => {
