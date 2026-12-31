@@ -25,6 +25,13 @@ create index if not exists nae2_network_idx on public.network_account_events (ne
 create index if not exists nae2_actor_idx on public.network_account_events (actor_id) where actor_id is not null;
 create index if not exists nae2_replaces_idx on public.network_account_events (replaces_account_id) where replaces_account_id is not null;
 
+drop trigger if exists nae2_append_only on public.network_account_events;
+drop trigger if exists nae2_no_truncate on public.network_account_events;
+create trigger nae2_append_only before update or delete on public.network_account_events
+  for each row execute function private.prevent_mutation();
+create trigger nae2_no_truncate before truncate on public.network_account_events
+  for each statement execute function private.prevent_mutation();
+
 create or replace function private.record_network_account_event()
 returns trigger
 language plpgsql
