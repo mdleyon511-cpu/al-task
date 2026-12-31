@@ -18,7 +18,7 @@ Status of each item: [STATUS.md](STATUS.md). No hosted backup or restore has bee
 | Custom triggers and policies on `auth` / `storage` | Vault secrets, cron jobs (backup stops if any exist) |
 | Storage object bytes, SHA-256, owner | Object ids, timestamps, user metadata |
 
-The bundle is age-encrypted. It still contains credentials material, so treat the private key and the file as Production access.
+The bundle is age-encrypted. It still contains credentials material, so treat the private key and the file as Production access. PostgreSQL diagnostics and Storage object paths are suppressed from CI error messages to avoid leaking user-controlled values into logs.
 
 Before creating a bundle, the backup checks every allow-listed AL Task Storage reference against `storage.objects`. Covered sources are profile avatars, legacy network-verification screenshots/evidence, Phase 06 verification screenshot metadata, task proof screenshots, deposit proof screenshots, support attachments, account-appeal evidence, and active temporary-file cleanup references. The backup stops if any source table/column is unavailable or a referenced object is missing. Restore repeats the audit after upload and includes the source/count-only result in its verification report.
 

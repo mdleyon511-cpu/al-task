@@ -64,7 +64,12 @@ export function psql(dbUrl, args) {
     PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: u.pathname.slice(1) || "postgres",
     PGSSLMODE: LOCAL.has(u.hostname) ? "disable" : ca ? "verify-full" : "require",
   };
-  return run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], { env });
+  try {
+    return run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], { env });
+  } catch {
+    // PostgreSQL diagnostics can echo row values or user-controlled text; never send them to CI logs.
+    throw new Error("PostgreSQL command failed; detailed diagnostics were suppressed to protect database contents.");
+  }
 }
 
 export const query = (dbUrl, args) => psql(dbUrl, ["-A", "-t", "-F", "\t", ...args]).split("\n").filter(Boolean).map((l) => l.split("\t"));
@@ -102,7 +107,7 @@ export function safeObjectPath(root, bucket, name) {
 export async function verifyFiles(dir, manifest) {
   for (const f of manifest.files) {
     const file = path.resolve(dir, f.path);
-    if (!file.startsWith(path.resolve(dir) + path.sep)) throw new Error("Manifest path escapes the bundle.");
+    if (!file.startsWith(path.resolve(dir) + path.sep)) throw new Error("Recovery bundle contains an unsafe file path; restore stopped.");
     if ((await sha256File(file)) !== f.sha256) throw new Error(`Checksum mismatch: ${f.path}. Restore stopped.`);
   }
 }

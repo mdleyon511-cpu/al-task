@@ -17,6 +17,7 @@ const RECOVERED = {
 const OTHER = "abcdefghijklmnopqrst";
 const STORAGE_REFERENCE_SQL = readFileSync(new URL("../../supabase/recovery/storage-references.sql", import.meta.url), "utf8");
 const PHASE0506_PRECHECK = readFileSync(new URL("../../supabase/prechecks/phase05_06_reconciliation_precheck.sql", import.meta.url), "utf8");
+const RECOVERY_LIB = readFileSync(new URL("../../scripts/recovery/lib.mjs", import.meta.url), "utf8");
 
 test("recovered Phase 10 migrations still match the Production ledger byte for byte", () => {
   for (const [file, md5] of Object.entries(RECOVERED)) {
@@ -89,12 +90,25 @@ test("tampered or escaping bundle files are rejected", async () => {
   try {
     writeFileSync(path.join(dir, "data.sql"), "synthetic");
     await verifyFiles(dir, { files: [{ path: "data.sql", sha256: sha256("synthetic") }] });
-    await assert.rejects(verifyFiles(dir, { files: [{ path: "data.sql", sha256: sha256("other") }] }), /Checksum mismatch/);
+    await assert.rejects(
+      verifyFiles(dir, { files: [{ path: "data.sql", sha256: sha256("other") }] }),
+      (error) => {
+        assert.match(error.message, /checksum mismatch/i);
+        assert.doesNotMatch(error.message, /data\.sql/, "checksum errors must not disclose object/file paths");
+        return true;
+      },
+    );
     await assert.rejects(verifyFiles(dir, { files: [{ path: "../x", sha256: sha256("x") }] }), /escapes/);
     assert.throws(() => safeObjectPath(dir, "bucket", "a/../../x"), /Unsafe/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("database and file-integrity errors suppress user data and Storage paths", () => {
+  assert.match(RECOVERY_LIB, /PostgreSQL command failed; detailed diagnostics were suppressed/);
+  assert.match(RECOVERY_LIB, /Recovery bundle checksum mismatch; restore stopped/);
+  assert.doesNotMatch(RECOVERY_LIB, /Checksum mismatch: \$\{f\.path\}/);
 });
 
 test("errors and the Auth inventory never carry secrets", () => {

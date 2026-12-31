@@ -64,7 +64,7 @@ try {
     const cache = /max-age=(\d+)/.exec(o.cache || "");
     if (cache) options.cacheControl = cache[1];
     const { error } = await client.storage.from(o.bucket).upload(o.name, bytes, options);
-    if (error) throw new Error(`Storage upload failed in bucket ${o.bucket}: ${error.message}`);
+    if (error) throw new Error(`Storage upload failed in bucket ${o.bucket}; details suppressed to protect object paths.`);
     const { data, error: readError } = await client.storage.from(o.bucket).download(o.name);
     if (readError || sha256(Buffer.from(await data.arrayBuffer())) !== o.sha256) throw new Error(`Restored checksum mismatch in bucket ${o.bucket}.`);
     const updated = query(dbUrl, ["-c", `update storage.objects set owner_id = ${lit(o.owner_id)} where bucket_id = ${lit(o.bucket)} and name = ${lit(o.name)} returning 1`]);
