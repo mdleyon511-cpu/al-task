@@ -61,16 +61,17 @@ test("Phase 05/06 Production reconciliation precheck is strictly read-only and c
   assert.match(executable, /select\s+has_column_privilege/i);
   assert.doesNotMatch(executable, /(?:^|;)\s*(?:insert|update|delete|create|alter|drop|truncate|grant|revoke|call|copy)\b/i,
     "precheck may contain only SELECT or WITH statements");
-  for (const objectName of [
-    "public.network_account_events",
-    "public.network_account_screenshots",
-    "public.campaign_events",
-    "public.pro_campaign_requests",
-    "private.rate_limits",
-    "private.identifier_backfill_log",
-    "private.rate_limit_buckets",
+  for (const [schemaName, objectName] of [
+    ["public", "network_account_events"],
+    ["public", "network_account_screenshots"],
+    ["public", "campaign_events"],
+    ["public", "pro_campaign_requests"],
+    ["private", "rate_limits"],
+    ["private", "identifier_backfill_log"],
+    ["private", "rate_limit_buckets"],
   ]) {
-    assert.ok(PHASE0506_PRECHECK.includes(objectName), `missing reconciliation inventory item: ${objectName}`);
+    assert.ok(PHASE0506_PRECHECK.includes(`('${schemaName}','${objectName}',`),
+      `missing reconciliation inventory item: ${schemaName}.${objectName}`);
   }
   assert.match(PHASE0506_PRECHECK, /duplicate_verification_code_hash_groups/);
   assert.match(PHASE0506_PRECHECK, /live_identifier_rows_with_percent_escapes/);
