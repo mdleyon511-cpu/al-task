@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REPO_ROOT, assertEndpoints, parseArgs, query, redact, requireEnv, run, safeObjectPath, sha256, sha256File, sql } from "./lib.mjs";
+import { REPO_ROOT, assertEndpoints, parseArgs, query, redact, requireEnv, run, safeObjectPath, sha256, sha256File, sql, checkInterrupted, diffRows, trapSignals } from "./lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const { ref, recipient, out } = args;
@@ -16,12 +16,24 @@ const apiUrl = requireEnv("SUPABASE_URL");
 const serviceKey = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
 assertEndpoints({ ref, dbUrl, apiUrl });
 
+trapSignals();
 process.umask(0o077);
 const work = mkdtempSync(path.join(tmpdir(), "al-task-backup-"));
 const id = `${ref}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const startedAt = new Date().toISOString();
 
 try {
+  const [[unsupported]] = query(dbUrl, ["-c",
+    "select (select count(*) from vault.secrets) + coalesce((xpath('/row/c/text()', query_to_xml(case when to_regclass('cron.job') is null then 'select 0 c' else 'select count(*) c from cron.job' end, false, true, '')))[1]::text::int, 0)"]);
+  if (unsupported !== "0") throw new Error("Vault secrets or cron jobs exist. This tool does not back them up, so it stops instead of omitting them.");
+
+  // The dumps run one after another. State is captured before and after; any write in between fails the backup.
+  const snapshot = () => ({
+    counts: query(dbUrl, ["-f", sql("data-checks.sql")]),
+    objects: query(dbUrl, ["-c", "select bucket_id, name, md5(row(owner_id, updated_at, metadata)::text) from storage.objects order by 1, 2"]),
+  });
+  const before = snapshot();
+
   const cli = path.join(REPO_ROOT, "node_modules/.bin/supabase");
   const dump = (file, extra) => {
     run(cli, ["db", "dump", `--remote=${dbUrl}`, `--file=${path.join(work, file)}`, ...extra]);
@@ -36,7 +48,6 @@ try {
   writeFileSync(path.join(work, "custom.sql"), query(dbUrl, ["-f", sql("custom-auth-storage.sql")]).map((r) => r.join("\t")).join("\n") + "\n");
 
   const fingerprint = query(dbUrl, ["-f", sql("fingerprint.sql")]);
-  const counts = query(dbUrl, ["-f", sql("data-checks.sql")]);
 
   // Text of every CHECK constraint, so the restore can tell re-bracketing from a real change.
   const checks = query(dbUrl, ["-c",
@@ -49,6 +60,7 @@ try {
   ]).map((r) => JSON.parse(r.join("\t")));
   const client = createClient(apiUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   for (const o of objects) {
+    checkInterrupted();
     const { data, error } = await client.storage.from(o.bucket).download(o.name);
     if (error) throw new Error(`Storage download failed in bucket ${o.bucket}.`);
     const bytes = Buffer.from(await data.arrayBuffer());
@@ -58,6 +70,11 @@ try {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, bytes, { flag: "wx" });
   }
+
+  const after = snapshot();
+  const moved = [diffRows(before.counts, after.counts), diffRows(before.objects, after.objects)].flatMap((d) => Object.values(d).flat());
+  if (moved.length) throw new Error(`Data changed while the backup ran (${moved.slice(0, 10).join("; ")}). Turn on maintenance mode, stop jobs and retry.`);
+  const counts = before.counts;
 
   const names = ["roles.sql", "schema.sql", "data.sql", "history_schema.sql", "history_data.sql", "custom.sql"];
   const files = [];
@@ -83,6 +100,7 @@ try {
     bundle_sha256: await sha256File(bundle), bundle_bytes: statSync(bundle).size,
     storage_objects: objects.length, storage_bytes: objects.reduce((n, o) => n + o.size, 0),
   }, null, 2) + "\n");
+  console.log("NOT included: Auth settings and provider secrets, JWT signing keys, Edge Function secrets, project settings, object user metadata and timestamps.");
   console.log(`Backup created: ${path.basename(bundle)} (${objects.length} Storage objects). Restore is NOT yet verified.`);
 } catch (error) {
   console.error(`Backup FAILED: ${redact(error.message)}`);

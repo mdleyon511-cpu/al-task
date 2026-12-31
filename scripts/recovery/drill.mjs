@@ -7,7 +7,7 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { PRODUCTION_REF, REPO_ROOT, diffRows, psql, query, readJson, run, sql } from "./lib.mjs";
+import { PRODUCTION_REF, REPO_ROOT, diffRows, psql, query, readJson, run, sha256, sql } from "./lib.mjs";
 
 if (process.env.AL_TASK_ALLOW_LOCAL_DRILL !== "true") throw new Error("Refusing to run: set AL_TASK_ALLOW_LOCAL_DRILL=true (this destroys the local stack).");
 
@@ -96,14 +96,16 @@ try {
   start(blank);
   const target = status(blank);
   const targetEnv = { TARGET_DB_URL: target.db, SUPABASE_URL: target.api, SUPABASE_SERVICE_ROLE_KEY: target.service };
-  const restoreArgs = (ref, file, report) => ["--ref", ref, "--bundle", file, "--identity", identity, "--report", report];
+  const pinned = readJson(`${bundle}.audit.json`).bundle_sha256;
+  const restoreArgs = (ref, file, report, hash = pinned) => ["--ref", ref, "--bundle", file, "--identity", identity, "--report", report, "--sha256", hash];
 
   // 5. Guards first: a corrupted bundle and a Production target must be refused.
   const corrupt = path.join(scratch, "corrupt.tar.age");
   const bytes = readFileSync(bundle);
   bytes[bytes.length - 20] ^= 0xff;
   writeFileSync(corrupt, bytes);
-  assert.throws(() => node("restore.mjs", restoreArgs("local", corrupt, path.join(scratch, "x.json")), targetEnv), /Restore FAILED/);
+  assert.throws(() => node("restore.mjs", restoreArgs("local", corrupt, path.join(scratch, "x.json")), targetEnv), /does not match the audit record/);
+  assert.throws(() => node("restore.mjs", restoreArgs("local", corrupt, path.join(scratch, "x.json"), sha256(bytes)), targetEnv), /Restore FAILED/);
   assert.throws(() => node("restore.mjs", restoreArgs(PRODUCTION_REF, bundle, path.join(scratch, "x.json")), targetEnv));
   summary("Guards: corrupted bundle refused; Production ref refused.");
 
@@ -112,7 +114,7 @@ try {
   node("restore.mjs", restoreArgs("local", bundle, report), targetEnv);
   const r = readJson(report);
   assert.ok(r.passed);
-  summary(`Restore into blank stack: ${r.schema_objects_checked} schema objects, ${r.tables_counted} table row counts and ${r.foreign_keys_checked} foreign keys matched; ${r.storage_objects_verified} Storage checksums matched; ${r.seconds}s.`);
+  summary(`Restore into blank stack: ${r.schema_objects_checked} schema objects, ${r.tables_and_sequences_compared} table contents and sequences and ${r.foreign_keys_checked} foreign keys matched; ${r.storage_objects_verified} Storage checksums matched; ${r.seconds}s.`);
 
   // 7. Behaviour after restore.
   // The blocking child processes above left dead keep-alive sockets to the old stack in fetch's pool.
@@ -144,6 +146,12 @@ try {
   assert.ifError(created.error);
   assert.equal(query(target.db, ["-c", `select count(*) from public.profiles where id = '${created.data.user.id}'`])[0][0], "1", "signup trigger must work after restore");
   summary("After restore: password sign-in works, user ids preserved, RLS isolates profiles and private files, signup trigger fires.");
+
+  const checks = () => query(target.db, ["-f", sql("data-checks.sql")]);
+  const clean = checks();
+  psql(target.db, ["-c", `update auth.users set raw_user_meta_data = '{"tampered":true}' where id = '${ids[0]}'`]);
+  assert.ok(diffRows(clean, checks()).changed.includes("auth.users"), "a changed value with the same row count must be detected");
+  summary("Content check detects a changed value even when row counts are identical.");
 
   assert.throws(() => node("restore.mjs", restoreArgs("local", bundle, report), targetEnv), /not blank/);
   summary("Second restore into the same target refused (not blank). SYNTHETIC drill PASSED. No hosted project was contacted.");

@@ -56,17 +56,30 @@ export const redact = (text) => String(text)
 // The connection string goes through PG* variables, so it never shows up in the process list of psql.
 export function psql(dbUrl, args) {
   const u = new URL(dbUrl);
+  // Inherited PG* variables (PGHOSTADDR, PGSERVICE, ...) could redirect psql away from the validated host.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("PG")));
+  const ca = process.env.AL_TASK_DB_SSLROOTCERT;
   const env = {
-    ...process.env, PGHOST: u.hostname, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username),
+    ...inherited, ...(ca && !LOCAL.has(u.hostname) ? { PGSSLROOTCERT: ca } : {}), PGHOST: u.hostname, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username),
     PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: u.pathname.slice(1) || "postgres",
-    PGSSLMODE: LOCAL.has(u.hostname) ? "disable" : "require",
+    PGSSLMODE: LOCAL.has(u.hostname) ? "disable" : ca ? "verify-full" : "require",
   };
   return run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], { env });
 }
 
 export const query = (dbUrl, args) => psql(dbUrl, ["-A", "-t", "-F", "\t", ...args]).split("\n").filter(Boolean).map((l) => l.split("\t"));
 
+// With a handler installed a signal no longer kills the process outright, so `finally` can remove plaintext.
+let interrupted = false;
+export function trapSignals() {
+  for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => { interrupted = true; });
+}
+export function checkInterrupted() {
+  if (interrupted) throw new Error("Interrupted by signal.");
+}
+
 export function run(cmd, args, options = {}) {
+  checkInterrupted();
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 1 << 28, ...options });
   if (r.status !== 0) throw new Error(`${path.basename(cmd)} failed: ${redact(r.stderr || r.error?.message || "unknown error").slice(-3000)}`);
   return r.stdout;
