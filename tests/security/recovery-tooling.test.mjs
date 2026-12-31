@@ -18,6 +18,7 @@ const OTHER = "abcdefghijklmnopqrst";
 const STORAGE_REFERENCE_SQL = readFileSync(new URL("../../supabase/recovery/storage-references.sql", import.meta.url), "utf8");
 const PHASE0506_PRECHECK = readFileSync(new URL("../../supabase/prechecks/phase05_06_reconciliation_precheck.sql", import.meta.url), "utf8");
 const RECOVERY_LIB = readFileSync(new URL("../../scripts/recovery/lib.mjs", import.meta.url), "utf8");
+const RECOVERY_BACKUP = readFileSync(new URL("../../scripts/recovery/backup.mjs", import.meta.url), "utf8");
 
 test("recovered Phase 10 migrations still match the Production ledger byte for byte", () => {
   for (const [file, md5] of Object.entries(RECOVERED)) {
@@ -107,6 +108,11 @@ test("tampered or escaping bundle files are rejected", async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("backup mutation-detection errors suppress Storage object paths", () => {
+  assert.match(RECOVERY_BACKUP, /sensitive diff details were suppressed/);
+  assert.doesNotMatch(RECOVERY_BACKUP, /moved\.slice\(0,\s*10\).*join/);
 });
 
 test("database and file-integrity errors suppress user data and Storage paths", () => {

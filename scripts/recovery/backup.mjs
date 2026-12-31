@@ -91,7 +91,7 @@ try {
   const after = snapshot();
   const moved = [diffRows(before.counts, after.counts), diffRows(before.objects, after.objects),
     diffRows(before.storageReferences, after.storageReferences)].flatMap((d) => Object.values(d).flat());
-  if (moved.length) throw new Error(`Data changed while the backup ran (${moved.slice(0, 10).join("; ")}). Turn on maintenance mode, stop jobs and retry.`);
+  if (moved.length) throw new Error("Data changed while the backup ran. Turn on maintenance mode, stop jobs and retry; sensitive diff details were suppressed.");
   const counts = before.counts;
 
   const names = ["roles.sql", "schema.sql", "data.sql", "history_schema.sql", "history_data.sql", "custom.sql"];
