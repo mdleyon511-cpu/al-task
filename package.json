@@ -43,6 +43,6 @@
       "minimatch": "11.0.25"
     },
     "js-yaml": "4.3.3",
-    "@isaacs/nonrecursive-glob-match": "1.1.11"
+    "@isaacs/nonrecursive-glob-match": "1.1.14"
   }
 }
