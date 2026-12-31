@@ -86,7 +86,10 @@ export function checkInterrupted() {
 export function run(cmd, args, options = {}) {
   checkInterrupted();
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 1 << 28, ...options });
-  if (r.status !== 0) throw new Error(`${path.basename(cmd)} failed: ${redact(r.stderr || r.error?.message || "unknown error").slice(-3000)}`);
+  if (r.status !== 0) {
+    // Command diagnostics may contain user-controlled rows or Storage paths; keep logs value-free.
+    throw new Error(`${path.basename(cmd)} failed (exit code ${r.status ?? "unknown"}); diagnostic output suppressed.`);
+  }
   return r.stdout;
 }
 
@@ -108,7 +111,13 @@ export async function verifyFiles(dir, manifest) {
   for (const f of manifest.files) {
     const file = path.resolve(dir, f.path);
     if (!file.startsWith(path.resolve(dir) + path.sep)) throw new Error("Recovery bundle contains an unsafe file path; restore stopped.");
-    if ((await sha256File(file)) !== f.sha256) throw new Error(`Checksum mismatch: ${f.path}. Restore stopped.`);
+    let actual;
+    try {
+      actual = await sha256File(file);
+    } catch {
+      throw new Error("Recovery bundle is missing a required file; restore stopped.");
+    }
+    if (actual !== f.sha256) throw new Error("Recovery bundle checksum mismatch; restore stopped.");
   }
 }
 

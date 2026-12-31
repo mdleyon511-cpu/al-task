@@ -59,7 +59,12 @@ try {
   let verifiedObjects = 0;
   for (const o of manifest.objects) {
     checkInterrupted();
-    const bytes = readFileSync(safeObjectPath(path.join(work, "storage"), o.bucket, o.name));
+    let bytes;
+    try {
+      bytes = readFileSync(safeObjectPath(path.join(work, "storage"), o.bucket, o.name));
+    } catch {
+      throw new Error(`Recovery bundle is missing a Storage object in bucket ${o.bucket}; object path suppressed.`);
+    }
     const options = { upsert: false, contentType: o.type || "application/octet-stream" };
     const cache = /max-age=(\d+)/.exec(o.cache || "");
     if (cache) options.cacheControl = cache[1];

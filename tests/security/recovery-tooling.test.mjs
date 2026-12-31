@@ -106,7 +106,8 @@ test("tampered or escaping bundle files are rejected", async () => {
 });
 
 test("database and file-integrity errors suppress user data and Storage paths", () => {
-  assert.match(RECOVERY_LIB, /PostgreSQL command failed; detailed diagnostics were suppressed/);
+  assert.match(RECOVERY_LIB, /diagnostic output suppressed/);
+  assert.doesNotMatch(RECOVERY_LIB, /redact\(r\.stderr/);
   assert.match(RECOVERY_LIB, /Recovery bundle checksum mismatch; restore stopped/);
   assert.doesNotMatch(RECOVERY_LIB, /Checksum mismatch: \$\{f\.path\}/);
 });

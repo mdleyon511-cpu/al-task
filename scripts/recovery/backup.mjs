@@ -80,8 +80,12 @@ try {
     if (bytes.length !== o.size) throw new Error(`Storage size mismatch in bucket ${o.bucket}.`);
     o.sha256 = sha256(bytes);
     const file = safeObjectPath(path.join(work, "storage"), o.bucket, o.name);
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, bytes, { flag: "wx" });
+    try {
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, bytes, { flag: "wx" });
+    } catch {
+      throw new Error(`Unable to stage a Storage object from bucket ${o.bucket}; object path suppressed.`);
+    }
   }
 
   const after = snapshot();
