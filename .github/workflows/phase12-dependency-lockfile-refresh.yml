@@ -1,0 +1,65 @@
+name: Phase 1.2 — Dependency Lockfile Resolver
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+    paths:
+      - package.json
+      - .github/workflows/phase12-dependency-lockfile-refresh.yml
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-lockfile:
+    if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'fix/phase-1.2-dependency-security-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout dependency-fix branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Regenerate lockfile with declared-compatible dependency versions
+        run: npm install --package-lock-only --ignore-scripts --no-audit --fund=false
+      - name: Require zero moderate or high advisories
+        run: npm audit --audit-level=moderate
+      - name: Verify all patched packages and semver constraints
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
+          const entries = Object.entries(lock.packages);
+          const get = (name) => entries.filter(([path]) => path === `node_modules/${name}` || path.endsWith(`/node_modules/${name}`));
+          const version = (actual, minimum) => {
+            const a = actual.split('.').map(Number), b = minimum.split('.').map(Number);
+            for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+            return true;
+          };
+          const check = (name, minimum) => {
+            const found = get(name);
+            if (!found.length) throw new Error(`Missing ${name}`);
+            for (const [path, info] of found) if (!version(info.version, minimum)) throw new Error(`${path} is ${info.version}, requires ${minimum}+`);
+            return found;
+          };
+          check('js-yaml', '4.3.3');
+          const mm = check('minimatch', '11.0.25').filter(([,p]) => p.version.startsWith('11.'));
+          if (!mm.length || mm.some(([,p]) => p.dependencies?.['@isaacs/nonrecursive-glob-match'] !== '^1.1.13')) throw new Error('minimatch matcher semver range mismatch');
+          check('@isaacs/nonrecursive-glob-match', '1.1.14');
+          console.log('Patched package versions and declared dependency ranges verified.');
+          NODE
+      - name: Emit regenerated lockfile for GitHub review
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const encoded = (await readFile('package-lock.json')).toString('base64');
+          console.log('BEGIN_PHASE12_LOCK_BASE64');
+          for (let i = 0; i < encoded.length; i += 3000) console.log(encoded.slice(i, i + 3000));
+          console.log('END_PHASE12_LOCK_BASE64');
+          NODE
