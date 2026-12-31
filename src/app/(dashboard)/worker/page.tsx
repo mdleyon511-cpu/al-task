@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AccountNotice, ActivityCard, Amount, ActionLink, PageSkeleton, ProfileCard, SectionError, StatCard, WalletCard, WeeklyChart } from "@/components/dashboard/parts";
 import { WorkerProgressOverview } from "@/components/dashboard/WorkerProgress";
 import { requireMode } from "@/lib/dashboard/access";
@@ -18,6 +19,9 @@ export default function WorkerDashboardPage() {
 }
 
 async function WorkerDashboard() {
+  // This page depends on the signed-in request. Do not prerender auth/session reads.
+  await connection();
+
   // Re-validated here as well: layouts are not re-run on every client navigation.
   const { db, userId, email } = await requireMode("worker", "/worker");
   const [d, progress] = await Promise.all([
