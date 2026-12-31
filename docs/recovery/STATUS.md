@@ -13,11 +13,22 @@
 | 5 | Restore test | সিন্থেটিক **VERIFIED**, hosted **BLOCKED** | ফাঁকা লোকাল stack-এ রিস্টোর; অনুমোদিত disposable hosted target নেই |
 | 6 | DB integrity | সিন্থেটিক **VERIFIED**, Production **NOT VERIFIED** | 2850 schema object, 107টি table content/sequence, 186 foreign key মিলেছে |
 | 7 | Auth verification | **PARTIALLY VERIFIED** | password sign-in, user id, RLS, signup trigger মিলেছে; MFA, OAuth, পুরোনো session পরীক্ষা হয়নি |
-| 8 | Storage checksum | সিন্থেটিক **VERIFIED** (14/14), Production **NOT VERIFIED** | Production-এ ৩টি ফাইল (463,266 bytes) আছে |
+| 8 | Storage checksum | সিন্থেটিক **VERIFIED** (15/15), Production **NOT VERIFIED** | নতুন synthetic profile-avatar reference ও byte-check; Production file copy হয়নি |
 | 9 | Migration replay | replay **VERIFIED** (54/54), Production-এর সাথে মিল **FAILED** | 4 missing, 188 extra, 5 different (নিচে) |
 | 10 | Security findings | নিচে দেখুন | |
 
 RPO ও RTO: **মাপা হয়নি**। ড্রিলের 8s ব্যাকআপ ও 2s রিস্টোর ছোট সিন্থেটিক ডেটার, এগুলো RTO নয়।
+
+## Production schema drift — read-only recheck (31 December 2026)
+
+The connected Supabase project metadata was checked again:
+- Production is `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002, with 50 migrations; Phase 05/06 versions `20261117120000`, `20261124120000`, `20261124120100`, `20261124120200` are still absent from its ledger.
+- Staging is `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.012, with 13 migrations and a different A.3 history. It remains unsuitable as a blank/equivalent restore target.
+- Production's table inventory shows `public.pro_campaign_requests` already exists, so the historical Phase 06 migration's plain `CREATE TABLE` would collide if replayed.
+- Production has `private.rate_limit_buckets` from Phase 17.3; do not restore legacy `private.rate_limits` / `public.consume_rate_limit` blindly.
+- No Production migration, data mutation or hosted Backup/Restore was run.
+
+See [Phase 05/06 Production reconciliation gate](PHASE05-06-PRODUCTION-RECONCILIATION.md) and the SELECT-only precheck.
 
 ## Production ও repository-র অমিল (আগে ঠিক করা দরকার)
 - Production-এর migration ledger-এ Phase 05 ও 06-এর migration নেই। ফলে ৫টি table (`network_account_events`, `network_account_screenshots`, `campaign_events`, `private.rate_limits`, `private.identifier_backfill_log`) ও ১৭টি function Production-এ নেই।
@@ -37,11 +48,11 @@ RPO ও RTO: **মাপা হয়নি**। ড্রিলের 8s ব্
 7. বাকি সীমাবদ্ধতা: [RUNBOOK.md — Known limits](RUNBOOK.md#known-limits); আংশিক রিস্টোর resume হয় না।
 8. নতুন `js-yaml` advisory (high) `npm audit fix` দিয়ে ঠিক হয়েছে (শুধু lockfile)। কিছু moderate dev-dependency advisory রয়ে গেছে।
 
-## চেক (commit 3c61b29)
+## চেক (PR #96 latest validated head: 6c599cd3)
 | চেক | ফল |
 |---|---|
-| Synthetic recovery drill (PostgreSQL 17, local Supabase) | পাস |
-| Node test (CI) | 991: 917 পাস, 0 ফেল, **74 skipped** (scratch database env লাগে) |
+| Synthetic recovery drill (PostgreSQL 17, local Supabase) | পাস — 15/15 Storage checksums; missing referenced avatar refused; restored avatar path/content checked |
+| Node test (CI) | 992: 918 পাস, 0 ফেল, **74 skipped** (scratch database env লাগে) |
 | Integration-helper test | পাস; আলাদা ধাপের কিছু test skipped |
 | ESLint, TypeScript, production build, route smoke, browser test | পাস (CI) |
 | লোকাল build | এই sandbox-এ Google Fonts বন্ধ থাকায় ব্যর্থ; CI-তে পাস |
@@ -52,16 +63,16 @@ RPO ও RTO: **মাপা হয়নি**। ড্রিলের 8s ব্
 
 ## 11–12. লিংক
 - PR: https://github.com/mdleyon511-cpu/al-task/pull/96
-- Recovery drill: https://github.com/mdleyon511-cpu/al-task/actions/runs/52919802112
-- Quality ও browser: https://github.com/mdleyon511-cpu/al-task/actions/runs/52919802095
-- A.6.4: https://github.com/mdleyon511-cpu/al-task/actions/runs/52919802078
-- CodeQL: https://github.com/mdleyon511-cpu/al-task/actions/runs/52919802164
+- Recovery drill: https://github.com/mdleyon511-cpu/al-task/actions/runs/52925235398
+- Quality & Security: https://github.com/mdleyon511-cpu/al-task/actions/runs/52925235416
+- A.6.4: https://github.com/mdleyon511-cpu/al-task/actions/runs/52925235418
+- CodeQL: https://github.com/mdleyon511-cpu/al-task/actions/runs/52925235392
 
 ## 13. বাকি বাধা
 - Production ডেটা এক্সপোর্টের অনুমোদন নেই।
 - প্রাইভেট ব্যাকআপ repository, secrets ও age key নেই।
 - ফাঁকা disposable restore target নেই (Staging ফাঁকা নয়, history আলাদা)।
-- Phase 05/06 drift।
+- Phase 05/06 drift; see the SELECT-only owner precheck and reconciliation gate.
 
 ## 14. মালিক/প্রাপ্তবয়স্ক administrator-এর করণীয় (ক্রমানুসারে)
 1. PR #96 রিভিউ করে merge-এর সিদ্ধান্ত নিন (PR #95-এর সাথে `tests/content/security.test.mjs`-এ conflict হতে পারে)।

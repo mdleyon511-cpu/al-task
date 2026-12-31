@@ -16,6 +16,7 @@ const RECOVERED = {
 };
 const OTHER = "abcdefghijklmnopqrst";
 const STORAGE_REFERENCE_SQL = readFileSync(new URL("../../supabase/recovery/storage-references.sql", import.meta.url), "utf8");
+const PHASE0506_PRECHECK = readFileSync(new URL("../../supabase/prechecks/phase05_06_reconciliation_precheck.sql", import.meta.url), "utf8");
 
 test("recovered Phase 10 migrations still match the Production ledger byte for byte", () => {
   for (const [file, md5] of Object.entries(RECOVERED)) {
@@ -44,6 +45,29 @@ test("Storage reference audit covers every AL Task file-path column without retu
   assert.match(STORAGE_REFERENCE_SQL, /select s\.source/i);
   assert.doesNotMatch(STORAGE_REFERENCE_SQL.split(/select s\.source/i).at(-1), /r\.object_path\s*,/i,
     "the query result must expose aggregate counts, not object paths");
+});
+
+test("Phase 05/06 Production reconciliation precheck is strictly read-only and covers known drift", () => {
+  const executable = PHASE0506_PRECHECK
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*--.*$/gm, "");
+  const statements = executable.split(";").map((statement) => statement.trim()).filter(Boolean);
+  assert.ok(statements.length >= 8, "expected multiple independent inventory queries");
+  assert.ok(statements.every((statement) => /^(with|select)\b/i.test(statement)),
+    "precheck may contain only SELECT or WITH statements");
+  for (const objectName of [
+    "public.network_account_events",
+    "public.network_account_screenshots",
+    "public.campaign_events",
+    "public.pro_campaign_requests",
+    "private.rate_limits",
+    "private.identifier_backfill_log",
+    "private.rate_limit_buckets",
+  ]) {
+    assert.ok(PHASE0506_PRECHECK.includes(objectName), `missing reconciliation inventory item: ${objectName}`);
+  }
+  assert.match(PHASE0506_PRECHECK, /duplicate_verification_code_hash_groups/);
+  assert.match(PHASE0506_PRECHECK, /live_identifier_rows_with_percent_escapes/);
 });
 
 test("restore never targets Production and hosted targets need explicit approval", () => {

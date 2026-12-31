@@ -22,6 +22,10 @@ The bundle is age-encrypted. It still contains credentials material, so treat th
 
 Before creating a bundle, the backup checks every allow-listed AL Task Storage reference against `storage.objects`. Covered sources are profile avatars, legacy network-verification screenshots/evidence, Phase 06 verification screenshot metadata, task proof screenshots, deposit proof screenshots, support attachments, account-appeal evidence, and active temporary-file cleanup references. The backup stops if any source table/column is unavailable or a referenced object is missing. Restore repeats the audit after upload and includes the source/count-only result in its verification report.
 
+## Production migration drift is a separate gate
+
+Before any future Production schema reconciliation, review [Phase 05/06 Production schema reconciliation](PHASE05-06-PRODUCTION-RECONCILIATION.md) and its SELECT-only precheck at `supabase/prechecks/phase05_06_reconciliation_precheck.sql`. Do not replay the historical Phase 05/06 migrations as a batch or repair the ledger just because their versions are absent.
+
 ## One-time setup (owner)
 1. On a trusted computer: `age-keygen -o al-task-recovery.key`. Keep two offline copies. Only the `age1...` public line goes to GitHub. Losing the key makes every backup unreadable.
 2. Create a **private** GitHub repository. Copy `private-backup-workflow.yml` to `.github/workflows/backup.yml`.
