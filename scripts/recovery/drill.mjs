@@ -45,6 +45,12 @@ try {
   assert.equal(Number(applied), migrations, "every tracked migration must be recorded");
   summary(`Full migration replay on a clean database: ${applied}/${migrations} applied.`);
 
+  // Execute the exact owner-facing SELECT-only Phase 05/06 drift precheck against the synthetic replay.
+  // This validates SQL syntax and its assumptions without touching the hosted Production database.
+  const precheck = query(source.db, ["-f", path.join(REPO_ROOT, "supabase/prechecks/phase05_06_reconciliation_precheck.sql")]);
+  assert.ok(precheck.length >= 8, "Phase 05/06 read-only precheck must emit its inventory rows");
+  summary(`Phase 05/06 SELECT-only reconciliation precheck executed on synthetic replay: ${precheck.length} inventory rows.`);
+
   // Compare the replayed schema with the read-only Production fingerprint (drift is reported, not hidden).
   const expected = readFileSync(sql("production-fingerprint.tsv"), "utf8").trim().split("\n").map((l) => l.split("\t"));
   const drift = diffRows(expected, query(source.db, ["-f", sql("fingerprint.sql")]));

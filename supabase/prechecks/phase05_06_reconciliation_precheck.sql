@@ -1,7 +1,7 @@
 -- AL Task Phase 05/06 Production reconciliation precheck.
 -- READ ONLY. Run in the Supabase SQL editor only for inventory; it applies no migrations.
 -- It deliberately returns object names, booleans, aggregate counts and bucket settings only.
--- It never returns user IDs, account names, identifiers, hashes, file paths or row contents.
+-- It never returns user IDs, account names, identifiers, hashes of user data, file paths or row contents.
 --
 -- IMPORTANT:
 -- * Missing migration-ledger entries do not prove that every object from a migration is absent.
