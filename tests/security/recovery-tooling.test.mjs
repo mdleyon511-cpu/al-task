@@ -57,7 +57,7 @@ test("Phase 05/06 Production reconciliation precheck is strictly read-only and c
   // Check the inventory starts with its expected CTE and reject mutating SQL verbs at statement boundaries.
   assert.match(executable, /^with expected\(version, name\) as/i);
   assert.match(executable, /select e\.version, e\.name/i);
-  assert.match(executable, /select has_column_privilege/i);
+  assert.match(executable, /select\s+has_column_privilege/i);
   assert.doesNotMatch(executable, /(?:^|;)\s*(?:insert|update|delete|create|alter|drop|truncate|grant|revoke|call|copy)\b/i,
     "precheck may contain only SELECT or WITH statements");
   for (const objectName of [
@@ -102,7 +102,7 @@ test("tampered or escaping bundle files are rejected", async () => {
         return true;
       },
     );
-    await assert.rejects(verifyFiles(dir, { files: [{ path: "../x", sha256: sha256("x") }] }), /escapes/);
+    await assert.rejects(verifyFiles(dir, { files: [{ path: "../x", sha256: sha256("x") }] }), /unsafe file path/i);
     assert.throws(() => safeObjectPath(dir, "bucket", "a/../../x"), /Unsafe/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
