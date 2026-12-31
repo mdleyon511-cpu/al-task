@@ -127,7 +127,7 @@ begin
 end
 $audit$;
 
-select s.source, s.available::text,
+select s.source, s.available,
        count(r.object_path)::text,
        count(r.object_path) filter (where o.name is null)::text
 from al_task_storage_reference_sources s
