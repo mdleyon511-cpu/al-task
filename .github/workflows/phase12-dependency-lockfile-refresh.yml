@@ -49,8 +49,12 @@ jobs:
             return found;
           };
           check('js-yaml', '4.3.3');
-          const mm = check('minimatch', '11.0.25').filter(([,p]) => p.version.startsWith('11.'));
-          if (!mm.length || mm.some(([,p]) => p.dependencies?.['@isaacs/nonrecursive-glob-match'] !== '^1.1.13')) throw new Error('minimatch matcher semver range mismatch');
+          const mm = get('minimatch').filter(([,p]) => p.version.startsWith('11.'));
+          if (!mm.length) throw new Error('Missing minimatch v11');
+          for (const [path, info] of mm) {
+            if (!version(info.version, '11.0.25')) throw new Error(`${path} is ${info.version}, requires 11.0.25+`);
+            if (info.dependencies?.['@isaacs/nonrecursive-glob-match'] !== '^1.1.13') throw new Error(`${path} matcher dependency range mismatch`);
+          }
           check('@isaacs/nonrecursive-glob-match', '1.1.14');
           console.log('Patched package versions and declared dependency ranges verified.');
           NODE
