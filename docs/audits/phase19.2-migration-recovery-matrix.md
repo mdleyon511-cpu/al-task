@@ -4,6 +4,7 @@
 **Static source size:** 942 lines  
 **Review status:** Inventory prepared; independent reviewer approval required  
 **Execution status:** Not applied by A.6.4. No rollback SQL generated or executed.  
+**Hosted migration ledger (read-only, 28 December 2026):** Production records this migration as applied; Staging does not list it. Production has 50 migration records; Staging has 13.  
 **Production status:** NO-GO.
 
 This is a recovery-planning inventory, not an executable down migration. It is intentionally written without destructive SQL. It must be reviewed against a verified pre-migration schema/data snapshot before the migration is ever considered for an environment.
@@ -44,7 +45,7 @@ The following fifteen function definitions use `CREATE OR REPLACE`; recovery req
 14. `public.create_pro_campaign_request(public.pro_campaign_category, text, text, text, text, integer, uuid)`
 15. `public.admin_review_pro_campaign_request(uuid, boolean, text)`
 
-A rollback cannot safely replace these with guessed historical implementations. The prior live definitions and grants must be captured from the exact target baseline before any application.
+A rollback cannot safely replace these with guessed historical implementations. For any future non-production application, capture the exact target baseline before applying. For the already-migrated Production project, a historical rollback requires a verified pre-migration backup/PITR point containing the previous definitions and grants. A current post-migration catalog is not a substitute; A.6.4 did not export or verify such a pre-migration restore point.
 
 ## 3. Campaign-charge path — separate financial blocker
 
@@ -55,7 +56,7 @@ A rollback cannot safely replace these with guessed historical implementations. 
 - Updates the Pro request to approved
 - Creates an advertiser notification and an Admin audit event
 
-A test or rollback drill must not invoke the approval branch. No wallet, balance, campaign-charge, Pro approval or settlement operation was executed during A.6.4. The function's presence and EXECUTE grant must receive a separate security/financial review before this migration is considered for application. Keep this route disabled or otherwise inaccessible until that review and owner authorization are complete.
+A test or rollback drill must not invoke the approval branch. No wallet, balance, campaign-charge, Pro approval or settlement operation was executed during A.6.4. The Production function's presence and authenticated EXECUTE grant require a separate security/financial review before any further rollout or live financial use. A.6.4 did not invoke the function or test its financial branch.
 
 ## 4. Required pre-apply evidence
 
@@ -82,6 +83,6 @@ Because there is no paired rollback file in `supabase/rollback`, this matrix doe
 
 ## 6. Decision
 
-**Phase 19.2 status: DO NOT APPLY — rollback pairing missing; embedded campaign-charge RPC needs separate review.**
+**Phase 19.2 status: ALREADY APPLIED IN PRODUCTION — do not re-run or propagate to Staging/another environment.** No paired rollback file or approved data-aware forward-recovery plan exists; the embedded campaign-charge RPC still requires separate security/financial review.
 
 A.6.4's disposable PostgreSQL 17.12 archive/restore test does not test this migration, its rollback, Supabase Auth or Supabase Storage. Full hosted Supabase restore remains **not restore-verified**. Production remains NO-GO.
