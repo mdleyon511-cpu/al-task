@@ -6,7 +6,7 @@ on:
       - security/phase-a6.2-database-security-scratch-2026-12-27
   pull_request:
     branches:
-      - security/phase-a6.1-qa-baseline-2026-12-27
+      - main
   workflow_dispatch:
 
 permissions:
