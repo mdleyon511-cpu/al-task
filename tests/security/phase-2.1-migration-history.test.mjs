@@ -50,7 +50,28 @@ test('Phase 05/06 reconciliation precheck is SELECT-only', () => {
   const sql = readRepoFile('supabase/prechecks/phase05_06_reconciliation_precheck.sql')
     .replace(/--.*$/gm, '')
     .trim();
-  const statements = sql.split(';').map((statement) => statement.trim()).filter(Boolean);
+  const statements = [];
+  let current = '';
+  let inSingleQuotedString = false;
+
+  // SQL string literals may contain semicolons (for example, a descriptive label).
+  // Split only on statement terminators outside single-quoted literals.
+  for (let i = 0; i < sql.length; i += 1) {
+    const character = sql[i];
+    if (character === "'" && inSingleQuotedString && sql[i + 1] === "'") {
+      current += "''";
+      i += 1;
+      continue;
+    }
+    if (character === "'") inSingleQuotedString = !inSingleQuotedString;
+    if (character === ';' && !inSingleQuotedString) {
+      if (current.trim()) statements.push(current.trim());
+      current = '';
+    } else {
+      current += character;
+    }
+  }
+  if (current.trim()) statements.push(current.trim());
 
   assert.equal(statements.length, 8, 'precheck should contain the eight documented read-only queries');
   for (const statement of statements) {
