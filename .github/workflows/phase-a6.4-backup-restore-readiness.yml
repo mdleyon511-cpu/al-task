@@ -3,10 +3,10 @@ name: AL Task — A.6.4 Backup, Restore & Recovery Readiness
 on:
   push:
     branches:
-      - security/phase-a6.4-backup-restore-readiness-2026-12-27
+      - security/a6.4-main-integration-2026-12-28
   pull_request:
     branches:
-      - security/phase-a6.3-browser-beta-2026-12-27
+      - main
   workflow_dispatch:
 
 permissions:
