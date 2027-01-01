@@ -242,6 +242,13 @@ begin
   if not found then
     raise exception 'network_account_not_found' using errcode = 'no_data_found';
   end if;
+  -- Trigger-level backstop for all evidence writers, including service_role.
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_acc.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
   if v_acc.status not in ('pending', 'manual_review') then
     raise exception 'network_account_not_awaiting_verification' using errcode = 'check_violation';
   end if;

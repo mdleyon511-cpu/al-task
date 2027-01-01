@@ -16,7 +16,18 @@
     "qa:release-preflight": "node scripts/release/preflight.mjs",
     "qa:production-safety": "node scripts/release/production-safety.mjs",
     "qa:phase-a6.4-backup-restore": "node --test tests/security/phase-a6.4-backup-restore-readiness.test.mjs",
-    "qa:phase-a6.4-local-postgres-drill": "bash scripts/backup/phase-a6.4-local-postgres-drill.sh"
+    "qa:phase-a6.4-local-postgres-drill": "bash scripts/backup/phase-a6.4-local-postgres-drill.sh",
+    "qa:phase-a4-scratch": "node scripts/qa/phase-a4-nonfinancial-scratch-replay.mjs",
+    "qa:phase-a5-phase07-scratch": "node scripts/qa/phase-a5-phase07-support-scratch-replay.mjs",
+    "qa:phase-a5.2-scratch": "node scripts/qa/phase-a5.2-phase06-campaign-scratch-replay.mjs",
+    "qa:phase-a5.3-task-rpc-scratch": "node scripts/qa/phase-a5.3-task-rpc-scratch-replay.mjs",
+    "qa:phase-a5.4-task-proof-storage-scratch": "node scripts/qa/phase-a5.4-task-proof-storage-scratch-replay.mjs",
+    "qa:phase-a5.5-email-outbox-mock": "node --test tests/security/phase-a5.5-email-outbox-mock.test.mjs",
+    "qa:phase-a5.6-cron-observability": "node --test tests/security/phase-a5.6-cron-observability.test.mjs",
+    "qa:phase-a6.1-qa-baseline": "node --test tests/security/phase-a6.1-qa-baseline.test.mjs",
+    "qa:phase-a6.2-db-security-scratch": "node scripts/qa/phase-a6.2-database-security-scratch.mjs",
+    "qa:phase-a6.3-browser-beta": "node --test tests/security/phase-a6.3-browser-beta.test.mjs",
+    "qa:phase-a5-scratch": "node scripts/qa/phase-a5-phase06-07-nonfinancial-scratch-replay.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

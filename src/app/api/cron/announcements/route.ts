@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeCron, runScheduler } from "@/lib/notifications/core/cron";
 import { createServiceClient } from "@/lib/supabase/service";
+import { logOperationalEvent } from "@/lib/observability/logger";
 
 /** Scheduler: publishes due scheduled announcements, delivers bounded batches, expires finished ones. Protected by CRON_SECRET. */
 async function handle(req: Request) {
@@ -9,8 +10,14 @@ async function handle(req: Request) {
   try {
     const out = await runScheduler(createServiceClient());
     return NextResponse.json(out.ok ? { ok: true, result: out.result } : { ok: false }, { status: out.ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });
-  } catch (e) {
-    console.error("[altask] announcement scheduler failed:", e instanceof Error ? e.message : "unknown");
+  } catch {
+    logOperationalEvent("error", "announcement_scheduler_failed", {
+      route: "/api/cron/announcements",
+      routeType: "route",
+      method: req.method,
+      outcome: "failed",
+      failureCode: "scheduler_failed",
+    });
     return NextResponse.json({ ok: false }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }

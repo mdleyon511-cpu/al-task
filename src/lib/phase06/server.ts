@@ -16,11 +16,23 @@ export async function sessionDeps(): Promise<{ supabase: SB; base: BaseDeps }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
   const user = error ? null : data.user;
+  // Fail closed when the own-profile status cannot be read. RLS permits the
+  // authenticated user to read their own account_status; this is deliberately
+  // not part of the shared gate because suspended users must still reach Support.
+  let accountActive = false;
+  if (user) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("account_status")
+      .eq("id", user.id)
+      .maybeSingle();
+    accountActive = !profileError && profile?.account_status === "active";
+  }
   return {
     supabase,
     base: {
       client: supabase as unknown as RpcClient,
-      user: user ? { id: user.id, emailConfirmed: !!user.email_confirmed_at } : null,
+      user: user ? { id: user.id, emailConfirmed: !!user.email_confirmed_at, accountActive } : null,
       limiter,
       ip: await clientIp(),
       onError: (e) => console.error("[altask] unexpected failure:", e instanceof Error ? e.message : "unknown"),
@@ -44,7 +56,17 @@ export async function readImageField(fd: FormData, key: string): Promise<{ bytes
 export function storageFor(bucket: "network-evidence" | "task-proofs" | "deposit-proofs"): EvidenceStorage {
   return {
     async upload(path, bytes, mime) {
-      const { error } = await createServiceClient().storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "private, max-age=0" });
+      // Service-role Storage bypasses RLS. Re-check the owner immediately before
+      // upload so a profile suspension after sessionDeps() cannot reuse stale state.
+      const ownerId = path.split("/")[0];
+      if (!ownerId) return false;
+      const service = createServiceClient();
+      const { data: accountIsActive, error: profileError } = await service.rpc(
+        "service_is_account_active",
+        { p_user_id: ownerId },
+      );
+      if (profileError || accountIsActive !== true) return false;
+      const { error } = await service.storage.from(bucket).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "private, max-age=0" });
       return !error;
     },
     async remove(path) { await createServiceClient().storage.from(bucket).remove([path]); },
@@ -55,8 +77,13 @@ export function verifyServiceClient(): ServiceClient {
   const svc = createServiceClient();
   return {
     rpc: (fn, args) => svc.rpc(fn, args) as unknown as ReturnType<ServiceClient["rpc"]>,
-    requestRow: (id) => svc.from("network_account_verification_requests").select("id,user_id,code_hash").eq("id", id).maybeSingle() as unknown as ReturnType<ServiceClient["requestRow"]>,
-    insertAttempt: (row) => svc.from("network_account_verification_attempts").insert(row).select("attempt_number").maybeSingle() as unknown as ReturnType<ServiceClient["insertAttempt"]>,
+    requestRow: (id) => svc.rpc("service_get_verification_request", { p_request_id: id }) as unknown as ReturnType<ServiceClient["requestRow"]>,
+    insertAttempt: (row) => svc.rpc("service_record_verification_attempt", {
+      p_request_id: row.request_id,
+      p_screenshot_path: row.screenshot_path,
+      p_result: row.result,
+      p_failure_reason: row.failure_reason ?? null,
+    }) as unknown as ReturnType<ServiceClient["insertAttempt"]>,
   };
 }
 

@@ -1,0 +1,40 @@
+name: AL Task — A.5.5 Email Outbox & SMTP Mock Validation
+
+on:
+  push:
+    branches:
+      - security/phase-a5.5-email-outbox-mock-2026-12-27
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a5-5-email-outbox-mock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  email-outbox-mock:
+    name: SMTP isolation, email outbox and cron source regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify the mock-only A.5.5 source and delivery contract
+        run: npm run qa:phase-a5.5-email-outbox-mock
+
+      - name: Verify the established SMTP, Auth and outbox regression suites
+        run: node --test tests/admin/email-infrastructure.test.mjs tests/email-delivery.test.mjs tests/auth/email-security.test.mjs tests/phase16/notification-announcement-email-automation.test.mjs tests/phase16/job-execution-engine.test.mjs
+
+      - name: Verify the full Node regression suite
+        run: npm test

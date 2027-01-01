@@ -4,6 +4,7 @@ import { generateCode, hashCode, canonicalCode, isWellFormedCode, expiryFrom, co
 import { validateImage, MAX_BYTES } from "../../src/lib/verification/core/image.ts";
 import { findCode, findUsername, matchScreenshot } from "../../src/lib/verification/core/ocr.ts";
 import { CAPABILITIES, capabilityFor } from "../../src/lib/verification/core/capability.ts";
+import { startVerificationFlow, submitScreenshotFlow } from "../../src/lib/verification/core/pipeline.ts";
 import { png, jpeg, webp, sha } from "./helpers.mjs";
 
 test("code: well formed, 80 bits, unique over 20,000 draws, no look-alike characters", () => {
@@ -102,6 +103,49 @@ test("ocr: engine absent/throws -> unavailable; low confidence -> unclear; good 
   assert.equal((await matchScreenshot({ recognize: async () => ({ text: "AL7K2M9QXD4H8RVTN3 sam", confidence: 10 }) }, b, "image/png", has, "sam")).status, "unclear");
   const ok = await matchScreenshot({ recognize: async () => ({ text: "sam\nAL-7K2M-9QXD-4H8R-VTN3", confidence: 91.4 }) }, b, "image/png", has, "sam");
   assert.deepEqual([ok.status, ok.codeFound, ok.usernameFound, ok.confidence], ["ok", true, true, 91]);
+});
+
+test("inactive account: verification code and screenshot flows stop before service-role or Storage calls", async () => {
+  let limiterCalls = 0;
+  let serviceCalls = 0;
+  let clientCalls = 0;
+  let uploads = 0;
+  const deps = {
+    user: { id: "11111111-1111-4111-8111-111111111111", emailConfirmed: true, accountActive: false },
+    limiter: { hit: async () => { limiterCalls++; return { ok: true, retryAfterSec: 0 }; } },
+    ip: null,
+    client: {
+      rpc: async () => { clientCalls++; throw new Error("inactive account reached session RPC"); },
+      from: () => { clientCalls++; throw new Error("inactive account reached session table read"); },
+    },
+    service: {
+      rpc: async () => { serviceCalls++; throw new Error("inactive account reached service RPC"); },
+      requestRow: async () => { serviceCalls++; throw new Error("inactive account reached service request read"); },
+      insertAttempt: async () => { serviceCalls++; throw new Error("inactive account reached service attempt write"); },
+    },
+    storage: {
+      upload: async () => { uploads++; return true; },
+      remove: async () => {},
+    },
+    ocr: null,
+    adapterCtx: { fetch: async () => { throw new Error("inactive account reached external adapter"); }, env: {} },
+  };
+
+  const code = await startVerificationFlow(deps, { accountId: "22222222-2222-4222-8222-222222222222" });
+  assert.equal(code.status, "error");
+  assert.match(code.message, /account cannot do this right now/i);
+
+  const screenshot = await submitScreenshotFlow(deps, {
+    accountId: "22222222-2222-4222-8222-222222222222",
+    file: { bytes: new Uint8Array([1, 2, 3]) },
+  });
+  assert.equal(screenshot.status, "error");
+  assert.match(screenshot.message, /account cannot do this right now/i);
+
+  assert.equal(limiterCalls, 0, "inactive account is rejected before rate-limit/session work");
+  assert.equal(clientCalls, 0, "inactive account must not call user-session RPC/table access");
+  assert.equal(serviceCalls, 0, "inactive account must not call service-role verification RPCs");
+  assert.equal(uploads, 0, "inactive account must not upload verification evidence");
 });
 
 test("capability matrix: exactly the 20 approved networks in the approved order", () => {

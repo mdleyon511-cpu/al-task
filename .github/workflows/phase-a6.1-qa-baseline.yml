@@ -1,0 +1,68 @@
+name: AL Task — A.6.1 Full QA Baseline
+
+on:
+  push:
+    branches:
+      - security/phase-a6.1-qa-baseline-2026-12-27
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-1-qa-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa-baseline:
+    name: Unit, security, integration, lint, type, build and loopback smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify A.6.1 workflow and local-smoke safety contracts
+        run: node --test tests/security/phase-a6.1-qa-baseline.test.mjs
+
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
+
+      - name: Unit and regression tests
+        run: npm test
+
+      - name: Integration-helper regression tests
+        run: npm run test:integration-helper
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Production build using local fake Supabase configuration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run build
+
+      - name: Production route smoke and bounded loopback GET performance check
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run qa:production-smoke
+
+      - name: Production release workflow safety audit
+        run: npm run qa:production-safety
