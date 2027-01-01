@@ -169,11 +169,12 @@ test("Phase 19.2 remains blocked because its paired rollback is missing and cont
     assert.match(doc, /campaign_charge/);
     assert.match(doc, /not applied/i);
   }
-  assert.match(report, /remains blocked pending/i);
-  assert.match(runbook, /do not apply/i);
+  assert.match(report, /recorded as applied in Production/i);
+  assert.match(report, /do not re-run it in Production or propagate it to Staging/i);
+  assert.match(runbook, /do not re-run it there or propagate it to Staging/i);
 });
 
-test("Phase 19.2 object-by-object recovery matrix remains non-executable and keeps the migration blocked", async () => {
+test("Phase 19.2 object-by-object recovery matrix records the live ledger state and remains non-executable", async () => {
   const matrix = await read("docs/audits/phase19.2-migration-recovery-matrix.md");
   for (const name of [
     "private.available_tasks_for(uuid)",
@@ -186,12 +187,14 @@ test("Phase 19.2 object-by-object recovery matrix remains non-executable and kee
     "deposit-proofs",
   ]) assert.ok(matrix.includes(name), "missing Phase 19.2 recovery inventory item: " + name);
 
-  assert.match(matrix, /DO NOT APPLY/);
+  assert.match(matrix, /ALREADY APPLIED IN PRODUCTION/i);
+  assert.match(matrix, /Staging does not list it/i);
   assert.match(matrix, /campaign_charge/);
   assert.match(matrix, /no paired rollback file/i);
   assert.match(matrix, /not a substitute/i);
   assert.match(matrix, /forward-only/i);
-  assert.match(matrix, /pre-migration definitions and privileges/i);
+  assert.match(matrix, /pre-migration/i);
+  assert.match(matrix, /do not re-run or propagate/i);
 });
 
 
@@ -245,3 +248,12 @@ test("Storage backup/restore binds object paths to validated manifest bucket ide
   assert.match(restore, /\[a-f0-9\]\{64\}/);
   assert.match(restore, /expectedRelativePath/);
 });
+
+ 
+test("A.6.4 standalone review workflow targets main without a stacked A.6.3 base", async () => {
+  const workflow = await read(".github/workflows/phase-a6.4-backup-restore-readiness.yml");
+  assert.match(workflow, /push:\s*\n\s+branches:\s*\n\s+- security\/a6\.4-main-integration-2026-12-28/);
+  assert.match(workflow, /pull_request:\s*\n\s+branches:\s*\n\s+- main/);
+  assert.doesNotMatch(workflow, /phase-a6\.3-browser-beta-2026-12-27/);
+});
+
