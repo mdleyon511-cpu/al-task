@@ -19,12 +19,16 @@ test("migration: later than Phase 08, additive on the Phase 02 tables, no destru
   const files = readdirSync(new URL("../../supabase/migrations", import.meta.url)).filter((f) => f.endsWith(".sql")).sort();
   const stamps = files.map((f) => f.slice(0, 14)); assert.equal(new Set(stamps).size, stamps.length);
   assert.ok(MIG.split("/").pop().slice(0, 14) > "20261208120100");
-  // Phase 10 core schema is already installed in the connected Supabase project.
-  // Its original SQL sources were not present in this repository; do not recreate
-  // inaccurate drafts. The only Phase 10 SQL source committed here is the additive,
-  // live-applied restricted-account Support migration.
-  assert.ok(files.includes("20261219084556_phase10_restricted_support_review.sql"));
-  assert.equal(files.filter((f) => /phase10/i.test(f)).length, 1);
+  // Phase 10 core sources were restored byte-for-byte from the Production
+  // migration ledger in Day 2.1. Keep every canonical source and the later
+  // restricted-account Support follow-up in the timestamped migration history.
+  for (const file of [
+    "20261219055922_phase10_account_appeals_trust.sql",
+    "20261219071843_phase10_trust_user_read_api.sql",
+    "20261219072030_phase10_evidence_path_hardening.sql",
+    "20261219072908_phase10_restriction_state_safety.sql",
+    "20261219084556_phase10_restricted_support_review.sql",
+  ]) assert.ok(files.includes(file), file);
   const phase10Doc = read("docs/phase-10-live-database.md");
   for (const version of ["20261219055922", "20261219071843", "20261219072030", "20261219072908", "20261219084556"]) assert.ok(phase10Doc.includes(version), version);
   assert.ok(files.includes("20261219095138_phase11_user_settings.sql"), "Phase 11.2 user settings migration is present");
