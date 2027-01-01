@@ -53,4 +53,13 @@ The permission codes are `trust_appeals.view`, `trust_appeals.review`, `trust_re
 - Evidence is served only after the caller's session, permission/ownership, and registered object path are verified; signed links expire quickly.
 - Restricted users can open and reply to a dedicated Support review ticket, without unlocking general Worker or Advertiser actions.
 
-The original Phase 10 base schema migrations were already applied in Supabase when this code integration began and were not present in the Git repository. They have not been reconstructed from guesses. The repository includes the exact additive migration for the restricted-account Support path applied on 19 December 2026.
+The four canonical Phase 10 base SQL sources were restored to `supabase/migrations/` on 1 January 2027 in PR #101. Each file was recovered from the Production `supabase_migrations.schema_migrations.statements` record and independently verified against the hosted ledger by MD5. They were not reconstructed from guesses.
+
+| Version | Canonical source | Production-ledger MD5 |
+|---|---|---|
+| `20261219055922` | `phase10_account_appeals_trust` | `11cb55eef97fbcda3ae2f16a586a755d` |
+| `20261219071843` | `phase10_trust_user_read_api` | `fba08b9f900f9cd1fad5a432b0202d06` |
+| `20261219072030` | `phase10_evidence_path_hardening` | `8256626ebea25546422dc452234c6f37` |
+| `20261219072908` | `phase10_restriction_state_safety` | `4bdbef09c23b8ed6989d4b39bacd91ac` |
+
+**Do not apply these four migrations again to Production:** the live Production ledger already records them as applied. Their recovery only repairs repository source history and clean-replay dependency visibility. The separate 19 December 2026 `20261219084556_phase10_restricted_support_review` migration remains the later additive Support path.
