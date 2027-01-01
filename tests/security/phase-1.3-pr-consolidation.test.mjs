@@ -48,7 +48,7 @@ test("consolidated PostgreSQL, security and browser workflows run for PRs into m
 
   for (const path of workflows) {
     const source = await read(path);
-    assert.match(source, /pull_request:\\s*\\n\\s*branches:\\s*\\n\\s*- main/, path);
+    assert.ok(source.includes(["  pull_request:", "    branches:", "      - main"].join("\n")), path);
   }
 });
 
