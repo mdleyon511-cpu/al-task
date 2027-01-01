@@ -6,7 +6,7 @@ on:
       - security/phase-a5-phase06-07-scratch-2026-12-27
   pull_request:
     branches:
-      - security/phase-a4-postgres-scratch-replay-2026-12-27
+      - main
   workflow_dispatch:
 
 permissions:
