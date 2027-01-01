@@ -1,5 +1,8 @@
 # A.6.4 — Backup, Restore & Recovery Runbook
 
+> Full database, Auth and Storage recovery tooling now lives in [recovery/RUNBOOK.md](recovery/RUNBOOK.md). Prefer it over the PowerShell export described below, which omits migration history.
+
+
 **Purpose:** controlled recovery planning for AL Task. This document separates local synthetic PostgreSQL verification from a real Supabase recovery operation.
 
 ## What the automated drill proves
