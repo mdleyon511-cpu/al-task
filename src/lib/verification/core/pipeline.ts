@@ -117,8 +117,10 @@ export async function submitScreenshotFlow(d: VerifyDeps, raw: SubmitInput): Pro
   const uuid = d.uuid ?? randomUUID;
   let storedPath: string | null = null;
   try {
-    const budget = await d.client.rpc("consume_rate_limit", { p_bucket: "verify-shot", p_max: 12, p_window_seconds: 3600 });
-    if (budget.error || budget.data === false) return err("Too many screenshots in the last hour. Please try again later.");
+    // Keep the hourly evidence budget on the same atomic, HMAC-backed store as all other production limits.
+    // The old consume_rate_limit RPC is not present in the hosted catalog and must not be recreated.
+    const budget = await d.limiter.hit(`verify-shot-hour:${d.user!.id}`, 12, 60 * 60_000);
+    if (!budget.ok) return err(`Too many screenshots in the last hour. Please wait ${budget.retryAfterSec} seconds and try again.`);
 
     const loaded = await loadAccount(d, accountId);
     if (typeof loaded === "string") return err(loaded);
@@ -199,13 +201,22 @@ export async function submitScreenshotFlow(d: VerifyDeps, raw: SubmitInput): Pro
       decision = "manual_review";
     }
 
-    const rec = await d.service.rpc("record_network_account_screenshot", {
-      p_request_id: state.request_id, p_storage_path: storedPath, p_sha256: img.sha256, p_mime: img.mime, p_size: img.size, p_width: img.width, p_height: img.height,
-      p_ocr_status: ocr.status, p_ocr_code_found: ocr.codeFound, p_ocr_username_found: ocr.usernameFound, p_ocr_confidence: ocr.confidence,
-      p_adapter: cap?.adapter ?? "manual", p_outcome: adapterOutcome, p_decision: decision, p_attempt_number: attemptNumber,
-    });
-    // A failed evidence record after a decision is made is logged by the caller; the decision itself is already committed.
-    void rec;
+    let auditWriteFailed = false;
+    try {
+      const rec = await d.service.rpc("record_network_account_screenshot", {
+        p_request_id: state.request_id, p_storage_path: storedPath, p_sha256: img.sha256, p_mime: img.mime, p_size: img.size, p_width: img.width, p_height: img.height,
+        p_ocr_status: ocr.status, p_ocr_code_found: ocr.codeFound, p_ocr_username_found: ocr.usernameFound, p_ocr_confidence: ocr.confidence,
+        p_adapter: cap?.adapter ?? "manual", p_outcome: adapterOutcome, p_decision: decision, p_attempt_number: attemptNumber,
+      });
+      auditWriteFailed = !!rec.error;
+    } catch {
+      auditWriteFailed = true;
+    }
+    // The verification attempt/decision may already be committed. Preserve its private evidence file
+    // and return the decision; only emit a safe operational marker if metadata logging failed.
+    if (auditWriteFailed) {
+      try { d.onError?.(new Error("verification_screenshot_audit_write_failed")); } catch { /* logging must never change the decision */ }
+    }
 
     if (decision === "verified") return { status: "verified", message: "Your account is verified.", attemptsRemaining: null, stamp: Date.now() };
     if (decision === "manual_review") return { status: "manual_review", message: adapterOutcome === "mismatch" ? "Automatic verification did not succeed after 3 attempts. Our team will review your account manually." : "Your screenshot was received. Our team will review this account manually.", attemptsRemaining: 0, stamp: Date.now() };

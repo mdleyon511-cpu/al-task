@@ -46,10 +46,13 @@ test("the real-browser test suites cover navigation keyboard behavior and respon
 test("production smoke starts the built app only on loopback and checks public/auth and protected cron routes", async () => {
   const script = await read("scripts/qa/production-smoke.mjs");
   assert.match(script, /127\.0\.0\.1/);
-  assert.match(script, /const supabaseMockPort = 54321/);
+  assert.match(script, /AL_TASK_QA_SUPABASE_MOCK_PORT/);
+  assert.match(script, /supabaseMockPort = configuredSupabaseMockPort === undefined \? 0 : Number\(configuredSupabaseMockPort\)/);
+  assert.match(script, /supabaseMockPort !== 0 && supabaseMockPort < 1024/);
   assert.match(script, /\/rest\/v1\/site_settings/);
   assert.match(script, /\/auth\/v1\/user/);
   assert.match(script, /supabaseMock\.listen\(supabaseMockPort, "127\.0\.0\.1"/);
+  assert.match(script, /NEXT_PUBLIC_SUPABASE_URL: "http:\/\/127\.0\.0\.1:" \+ mockAddress\.port/);
   assert.match(script, /next",\s*"dist",\s*"bin",\s*"next"/);
   assert.match(script, /\/login/);
   assert.match(script, /\/signup/);
