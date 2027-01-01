@@ -18,6 +18,7 @@ export const TASK_ERRORS: Readonly<Record<string, string>> = {
   campaign_not_active: "This task is no longer active.",
   proof_screenshot_already_used: "This screenshot was already used as proof. Please take a new one.",
   proof_screenshot_required: "Upload a screenshot as proof.",
+  proof_screenshot_path_invalid: "The screenshot could not be verified. Please upload it again.",
   reservation_expired: "Your time for this task ran out. The task was released.",
   reservation_not_active: "This task is not in progress any more.",
   reservation_not_found: "This task was not found.",
@@ -64,6 +65,9 @@ export type SubmitRaw = { reservationId?: unknown; note?: unknown; file?: { byte
 /** Validates and stores the proof screenshot privately, then submits. The path is built from the SESSION user, never from the form. */
 export async function submitTaskFlow(d: TaskDeps, raw: SubmitRaw): Promise<ActionState> {
   const b = await gate(d, "task-submit", LIMIT); if (b) return b;
+  // Do not let a suspended account reach the service-role proof uploader.
+  // The database submit_task RPC independently enforces require_active_user().
+  if (d.user?.accountActive !== true) return fail("Your AL Task account cannot do this right now.");
   if (!isUuid(raw.reservationId)) return fail("This task was not found.");
   if (!raw.file) return fail("Upload a screenshot as proof.", { file: "Choose a screenshot." });
   const note = typeof raw.note === "string" ? raw.note.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";

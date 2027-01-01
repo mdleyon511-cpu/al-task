@@ -1,0 +1,94 @@
+name: AL Task — A.6.2 Database Security & Storage Scratch Regression
+
+on:
+  push:
+    branches:
+      - security/phase-a6.2-database-security-scratch-2026-12-27
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-2-database-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-security-scratch:
+    name: PostgreSQL 17.12 RLS, Admin authorization and Storage regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: a62-local-only-password
+          POSTGRES_DB: al_task_a4_scratch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d al_task_a4_scratch"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      A4_SCRATCH_DATABASE_URL: postgresql://postgres:a62-local-only-password@127.0.0.1:5432/al_task_a4_scratch
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes postgresql-client
+          psql --version
+
+      - name: Rebuild the verified A.4 non-financial database baseline
+        run: npm run qa:phase-a4-scratch
+
+      - name: Verify A.4 RLS, Admin and Storage source contracts
+        run: node --test tests/security/phase-a4-nonfinancial-scratch-source.test.mjs
+
+      - name: Replay A.5.1 Phase07 Support schema and RLS regression
+        run: npm run qa:phase-a5-phase07-scratch
+
+      - name: Verify A.5.1 Support security source contracts
+        run: node --test tests/security/phase-a5-phase07-support-source.test.mjs
+
+      - name: Replay A.5.2 finance-excluded Phase06 campaign/task schema
+        run: npm run qa:phase-a5.2-scratch
+
+      - name: Verify A.5.2 campaign/task source contracts
+        run: node --test tests/security/phase-a5.2-phase06-source.test.mjs
+
+      - name: Replay A.5.3 non-financial Worker lifecycle RPCs
+        run: npm run qa:phase-a5.3-task-rpc-scratch
+
+      - name: Verify A.5.3 RPC privilege and lifecycle source contracts
+        run: node --test tests/security/phase-a5.3-task-rpc-source.test.mjs
+
+      - name: Replay A.5.4 private Worker proof Storage lifecycle
+        run: npm run qa:phase-a5.4-task-proof-storage-scratch
+
+      - name: Verify A.5.4 Storage ownership source contracts
+        run: node --test tests/security/phase-a5.4-task-proof-storage-source.test.mjs
+
+      - name: Run A.6.2 cross-phase database/RLS/Admin/Storage invariants
+        run: npm run qa:phase-a6.2-db-security-scratch
+
+      - name: Verify A.6.2 regression source and read-only safety contracts
+        run: node --test tests/security/phase-a6.2-database-security-scratch.test.mjs
+
+      - name: Verify Worker submission and Admin evidence regression contracts
+        run: node --test tests/phase06/cores.test.mjs tests/admin/evidence.test.mjs

@@ -38,19 +38,16 @@ returns uuid
 language plpgsql
 stable
 set search_path = ''
-as $$
+as $
 declare
-  v_uid uuid := (select auth.uid());
+  v_uid uuid := private.require_active_user();
 begin
-  if v_uid is null then
-    raise exception 'not_authenticated' using errcode = '28000';
-  end if;
   if not private.has_admin_permission(p_permission) then
     raise exception 'missing_admin_permission:%', p_permission using errcode = '42501';
   end if;
   return v_uid;
 end;
-$$;
+$;
 
 create or replace function private.is_super_admin()
 returns boolean
@@ -58,14 +55,17 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1
     from public.admin_user_roles aur
     join public.admin_roles ar on ar.id = aur.role_id
-    where aur.user_id = (select auth.uid()) and ar.code = 'super_admin'
+    join public.profiles p on p.id = aur.user_id
+    where aur.user_id = (select auth.uid())
+      and p.account_status = 'active'
+      and ar.code = 'super_admin'
   );
-$$;
+$;
 
 -- -----------------------------------------------------------------------------
 -- Notifications on account restriction (fires for any code path)
@@ -114,6 +114,12 @@ begin
    for update;
   if not found then
     raise exception 'verification_request_not_found' using errcode = 'no_data_found';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
   end if;
   if v_req.status <> 'pending' then
     raise exception 'verification_request_not_open' using errcode = 'check_violation';
@@ -267,6 +273,12 @@ begin
   if not found then
     raise exception 'verification_request_not_found' using errcode = 'no_data_found';
   end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.user_id and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
   if v_req.user_id = v_admin then
     raise exception 'cannot_review_own_request' using errcode = '42501';
   end if;
@@ -325,6 +337,8 @@ declare
   v_source public.verification_method;
   v_id     uuid;
 begin
+  -- Authorize the trusted writer before resolving the target account id.
+  -- This prevents unauthorized callers from probing another account's state.
   if v_uid is null then
     if (select auth.role()) is distinct from 'service_role' then
       raise exception 'not_authorised' using errcode = '42501';
@@ -332,11 +346,28 @@ begin
     v_source := 'automatic';
   else
     perform private.require_admin_permission('verification.review');
-    select a.user_id into v_owner from public.user_network_accounts a where a.id = p_account_id;
-    if v_owner = v_uid then
-      raise exception 'cannot_review_own_request' using errcode = '42501';
-    end if;
     v_source := 'manual';
+  end if;
+
+  -- service_role bypasses RLS, so target ownership/account state must be checked
+  -- explicitly before any automatic or manual evidence write.
+  select a.user_id into v_owner
+  from public.user_network_accounts a
+  where a.id = p_account_id;
+
+  if not found then
+    raise exception 'network_account_not_found' using errcode = 'no_data_found';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_owner and p.account_status = 'active'
+  ) then
+    raise exception 'account_not_active' using errcode = '42501';
+  end if;
+
+  if v_uid is not null and v_owner = v_uid then
+    raise exception 'cannot_review_own_request' using errcode = '42501';
   end if;
   if p_profile_photo_present is null or p_profile_is_public is null
      or p_public_post_count is null or p_public_post_count < 0

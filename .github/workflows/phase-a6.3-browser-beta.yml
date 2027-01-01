@@ -1,0 +1,82 @@
+name: AL Task — A.6.3 Browser, Route & Synthetic Beta Validation
+
+on:
+  push:
+    branches:
+      - security/phase-a6.3-browser-beta-2026-12-27
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-a6-3-browser-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-route-beta:
+    name: Chromium UI, local production routes and bounded synthetic beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Verify A.6.3 test and non-mutating route contracts
+        run: npm run qa:phase-a6.3-browser-beta
+
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
+
+      - name: Unit and regression tests
+        run: npm test
+
+      - name: Integration-helper regression tests
+        run: npm run test:integration-helper
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Production build using isolated local fake Supabase configuration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run build
+
+      # Browser-only packages are installed in the ephemeral runner and never saved
+      # to package.json or package-lock.json. The UI harness uses synthetic data.
+      - name: Install ephemeral Chromium test tooling
+        run: npm install --no-save --no-package-lock esbuild playwright
+
+      - name: Install Chromium runtime
+        run: npx playwright install --with-deps chromium
+
+      - name: Run real Chromium component-browser regressions
+        env:
+          TEST_NODE_MODULES: ${{ github.workspace }}/node_modules
+        run: npm run test:browser
+
+      - name: Run local production route, auth-boundary and bounded GET smoke
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+        run: npm run qa:production-smoke
+
+      - name: Production release workflow safety audit
+        run: npm run qa:production-safety

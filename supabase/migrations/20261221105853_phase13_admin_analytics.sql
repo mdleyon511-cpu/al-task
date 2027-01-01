@@ -31,14 +31,9 @@ begin
     raise exception 'invalid_granularity' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1
-    from public.admin_user_roles ur
-    join public.admin_role_permissions rp on rp.role_id = ur.role_id
-    join public.admin_permissions ap on ap.id = rp.permission_id
-    where ur.user_id = v_actor
-      and ap.code = 'analytics.view'
-  ) then
+  -- The shared guard includes active-account status and the exact permission.
+  perform private.require_active_user();
+  if not private.has_admin_permission('analytics.view') then
     raise exception 'insufficient_privilege' using errcode = '42501';
   end if;
 
