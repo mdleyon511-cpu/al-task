@@ -171,8 +171,12 @@ test("npm overrides and committed lockfile pin patched transitive security depen
   const packageJson = JSON.parse(read("package.json"));
   const lock = JSON.parse(read("package-lock.json"));
   assert.equal(packageJson.overrides?.["cross-spawn"], "7.1.2");
-  assert.equal(packageJson.overrides?.["@typescript-eslint/typescript-estree"]?.minimatch, "11.0.21");
+  assert.equal(packageJson.overrides?.["@typescript-eslint/typescript-estree"]?.minimatch, "11.0.25");
+  assert.equal(packageJson.overrides?.["js-yaml"], "4.3.3");
+  assert.equal(packageJson.overrides?.["@isaacs/nonrecursive-glob-match"], "1.1.14");
   assert.equal(lock.packages?.["node_modules/cross-spawn"]?.version, "7.1.2");
-  assert.equal(lock.packages?.["node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"]?.version, "11.0.21");
+  assert.equal(lock.packages?.["node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"]?.version, "11.0.25");
+  assert.equal(lock.packages?.["node_modules/@isaacs/nonrecursive-glob-match"]?.version, "1.1.14");
+  assert.equal(lock.packages?.["node_modules/js-yaml"]?.version, "4.3.3");
   assert.equal(lock.packages?.["node_modules/minimatch"]?.version, "3.1.5");
 });
